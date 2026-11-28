@@ -182,6 +182,7 @@ internal static class ActionRouter
                     toolsRoot,
                     vmDirectory,
                     GetArg(arguments, "-DiskPath"),
+                    HasSwitch(arguments, "-GoldenGateProfile"),
                     cancellation);
             case "SetIdentity":
                 return NativeOpenCoreService.SetIdentityAsync(engineRoot, toolsRoot, vmDirectory, input ?? "", cancellation);
@@ -189,6 +190,10 @@ internal static class ActionRouter
                 return NativeOpenCoreService.GenerateIdentityAsync(engineRoot, toolsRoot, vmDirectory, cancellation);
             case "ApplyBootProfile":
                 return NativeOpenCoreService.ApplyBootProfileAsync(engineRoot, toolsRoot, vmDirectory, cancellation);
+            case "EnableGoldenGateProfile":
+                return NativeOpenCoreService.ApplyGoldenGateProfileAsync(engineRoot, toolsRoot, vmDirectory, enable: true, cancellation);
+            case "DisableGoldenGateProfile":
+                return NativeOpenCoreService.ApplyGoldenGateProfileAsync(engineRoot, toolsRoot, vmDirectory, enable: false, cancellation);
             case "EnableGuestBridge":
                 return NativeOpenCoreService.ApplyGuestBridgeAsync(
                     engineRoot, toolsRoot, vmDirectory, enable: true, null, null, cancellation);

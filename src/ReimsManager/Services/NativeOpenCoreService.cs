@@ -25,7 +25,7 @@ internal static partial class NativeOpenCoreService
     internal static async Task<string> PrepareOpenCoreAsync(
         string engineRoot, string toolsRoot, string vmDirectory,
         bool generateIdentity = false, string? identityJson = null, bool applyBootProfile = false,
-        bool rebuild = false, string firmwareDirectory = "", CancellationToken cancellation = default)
+        bool rebuild = false, string firmwareDirectory = "", string goldenGateProfile = "Keep", CancellationToken cancellation = default)
     {
         string resultMessage = "";
         await Task.Run(() => AtomicFileStore.WithNamedMutex(
@@ -35,7 +35,7 @@ internal static partial class NativeOpenCoreService
             () => {
                 resultMessage = PrepareOpenCoreCoreAsync(
                     engineRoot, toolsRoot, vmDirectory, generateIdentity, identityJson,
-                    applyBootProfile, rebuild, firmwareDirectory, cancellation).GetAwaiter().GetResult();
+                    applyBootProfile, rebuild, firmwareDirectory, cancellation, goldenGateProfile).GetAwaiter().GetResult();
             }), cancellation).ConfigureAwait(false);
         return resultMessage;
     }
@@ -52,6 +52,9 @@ internal static partial class NativeOpenCoreService
 
     internal static async Task<string> ApplyBootProfileAsync(string engineRoot, string toolsRoot, string vmDirectory, CancellationToken cancellation = default) =>
         await PrepareOpenCoreAsync(engineRoot, toolsRoot, vmDirectory, applyBootProfile: true, rebuild: true, cancellation: cancellation).ConfigureAwait(false);
+
+    internal static async Task<string> ApplyGoldenGateProfileAsync(string engineRoot, string toolsRoot, string vmDirectory, bool enable, CancellationToken cancellation = default) =>
+        await PrepareOpenCoreAsync(engineRoot, toolsRoot, vmDirectory, rebuild: true, goldenGateProfile: enable ? "Enable" : "Disable", cancellation: cancellation).ConfigureAwait(false);
 
     internal static async Task<string> ApplyGuestBridgeAsync(
         string engineRoot, string toolsRoot, string vmDirectory, bool enable,
@@ -148,13 +151,13 @@ internal static partial class NativeOpenCoreService
     }
 
     internal static async Task<string> ImportDiskAsync(
-        string engineRoot, string toolsRoot, string vmDirectory, string diskPath, CancellationToken cancellation = default)
+        string engineRoot, string toolsRoot, string vmDirectory, string diskPath, bool goldenGateProfile = false, CancellationToken cancellation = default)
     {
         return await Task.Run(() => AtomicFileStore.WithNamedMutex(
             $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
             5000,
             "Another VM operation is in progress. Wait for it to finish, then retry.",
-            () => ImportDiskCore(engineRoot, toolsRoot, vmDirectory, diskPath, cancellation)), cancellation).ConfigureAwait(false);
+            () => ImportDiskCore(engineRoot, toolsRoot, vmDirectory, diskPath, goldenGateProfile, cancellation)), cancellation).ConfigureAwait(false);
     }
 
     internal static async Task<string> SetHardwareWithIsoOrBridgeAsync(
@@ -355,7 +358,7 @@ internal static partial class NativeOpenCoreService
         }
     }
 
-    private static string ImportDiskCore(string engineRoot, string toolsRoot, string vmDirectory, string diskPath, CancellationToken cancellation)
+    private static string ImportDiskCore(string engineRoot, string toolsRoot, string vmDirectory, string diskPath, bool goldenGateProfile, CancellationToken cancellation)
     {
         AtomicFileStore.AssertVmStopped(vmDirectory);
         string stateDir = Path.Combine(vmDirectory, "state");
@@ -418,20 +421,24 @@ internal static partial class NativeOpenCoreService
             ["rom"] = rom
         };
         AtomicFileStore.WriteJsonAtomic(configPath, cfg, engineRoot, vmDirectory);
-        _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, true, null, false, true, "", cancellation).GetAwaiter().GetResult();
+        _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, true, null, false, true, "", cancellation, goldenGateProfile ? "Enable" : "Keep").GetAwaiter().GetResult();
         PrepareToolsCoreAsync(engineRoot, toolsRoot, vmDirectory, cancellation).GetAwaiter().GetResult();
-        return "ディスクのコピーを新しい VM に取り込みました。元のファイルは変更していません。";
+        return goldenGateProfile
+            ? "ディスクのコピーを Golden Gate (Experimental) プロファイルで新しい VM に取り込みました。元のファイルは変更していません。"
+            : "ディスクのコピーを新しい VM に取り込みました。元のファイルは変更していません。";
     }
 
     private static async Task<string> PrepareOpenCoreCoreAsync(
         string engineRoot, string toolsRoot, string vmDirectory,
         bool generateIdentity, string? identityJson, bool applyBootProfile, bool rebuild, string firmwareDirectory,
-        CancellationToken cancellation)
+        CancellationToken cancellation, string goldenGateProfile = "Keep")
     {
         AtomicFileStore.AssertVmStopped(vmDirectory);
         if (generateIdentity && !rebuild) throw new InvalidOperationException("Use -GenerateIdentity with -Rebuild.");
         if (identityJson is not null && (!rebuild || generateIdentity)) throw new InvalidOperationException("Use -IdentityFile with -Rebuild.");
         if (applyBootProfile && !rebuild) throw new InvalidOperationException("Use -ApplyBootProfile with -Rebuild.");
+        if (goldenGateProfile is not ("Keep" or "Enable" or "Disable")) throw new InvalidOperationException("Unknown Golden Gate profile mode.");
+        if (goldenGateProfile != "Keep" && !rebuild) throw new InvalidOperationException("Use -GoldenGateProfile with -Rebuild.");
 
         string supportRoot = Path.Combine(vmDirectory, "support");
         string downloads = Path.Combine(supportRoot, "downloads");
@@ -555,6 +562,22 @@ internal static partial class NativeOpenCoreService
             outputMsg = $"起動項目を APFS / HFS に限定しました。変更前の設定: {backup}";
         }
 
+        if (goldenGateProfile != "Keep") {
+            string backup = BackupOpenCorePlist(vmDirectory, plist, "golden-gate-profile");
+            string candidate = backup + ".candidate";
+            string ggPy = NativeStatusService.ResolveScriptAssetPath("opencore/golden-gate-profile.py");
+            try {
+                await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", ggPy, plist, candidate, goldenGateProfile], cancellation: cancellation).ConfigureAwait(false);
+                await NativeToolRunner.RunCheckedAsync(ocvalidate, [candidate], cancellation: cancellation).ConfigureAwait(false);
+                File.Move(candidate, plist, overwrite: true);
+            } finally {
+                if (File.Exists(candidate)) try { File.Delete(candidate); } catch { }
+            }
+            outputMsg = goldenGateProfile == "Enable"
+                ? $"Golden Gate (Experimental) プロファイルを適用しました（Darwin 25 用 GPU ブリッジ無効化）。変更前の設定: {backup}"
+                : $"Golden Gate (Experimental) プロファイルを解除し標準プロファイルへ戻しました。変更前の設定: {backup}";
+        }
+
         if (identityJson is not null) {
             string backup = BackupOpenCorePlist(vmDirectory, plist, "edit");
             string candidate = backup + ".candidate";
@@ -616,6 +639,11 @@ internal static partial class NativeOpenCoreService
         if (rebuild || !File.Exists(image))
             await BuildAndVerifyOpenCoreImageAsync(qemuImg, efiRoot, image, cancellation).ConfigureAwait(false);
 
+        string? resolvedProfile = goldenGateProfile switch {
+            "Enable" => "golden-gate-poc",
+            "Disable" => null,
+            _ => active?["boot_profile"]?.GetValue<string>()
+        };
         var nextManifest = new JsonObject {
             ["schema"] = 1,
             ["version"] = version,
@@ -633,6 +661,8 @@ internal static partial class NativeOpenCoreService
             ["firmware_source"] = fwSource,
             ["validated"] = true
         };
+        if (!string.IsNullOrEmpty(resolvedProfile))
+            nextManifest["boot_profile"] = resolvedProfile;
         AtomicFileStore.WriteJsonAtomic(manifestPath, nextManifest, engineRoot, vmDirectory);
         return string.IsNullOrEmpty(outputMsg) ? nextManifest.ToJsonString() : outputMsg;
     }
@@ -668,6 +698,9 @@ internal static partial class NativeOpenCoreService
         string ocvalidate = AtomicFileStore.AssertArtifactPath(oc["ocvalidate"]!.GetValue<string>(), engineRoot, vmDirectory);
         string python = NativeToolRunner.ResolvePythonExecutable(engineRoot, toolsRoot);
         string patchPy = NativeStatusService.ResolveScriptAssetPath("opencore/guest-bridge.py");
+
+        if (mode == "Enable" && string.Equals(oc["boot_profile"]?.GetValue<string>(), "golden-gate-poc", StringComparison.Ordinal))
+            throw new InvalidOperationException("Golden Gate PoC プロファイルが有効な間は Darwin 25 向け GPU 互換ブリッジを適用できません。先に Golden Gate 設定を解除してください。");
 
         if (mode == "Enable") {
             await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", patchPy, "check-release", ".", pinPath], cancellation: cancellation).ConfigureAwait(false);

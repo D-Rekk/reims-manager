@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 [CmdletBinding()]
 param([ValidateSet('Enable','Disable')][string]$Mode='Enable', [string]$Archive, [string]$Sha256)
 . "$PSScriptRoot/start.ps1" -FunctionsOnly
@@ -26,6 +26,7 @@ foreach ($item in @((Get-Item -LiteralPath $sourceRoot)) + @(Get-ChildItem -Lite
 $python=Get-ReimsTool 'python.exe'
 $patch=Join-Path $PSScriptRoot 'opencore/guest-bridge.py'
 if ($Mode -eq 'Enable') {
+    if ($oc.boot_profile -eq 'golden-gate-poc') { throw 'Golden Gate PoC プロファイルが有効な間は Darwin 25 向け GPU 互換ブリッジを適用できません。先に Golden Gate 設定を解除してください。' }
     Invoke-ReimsTool $python @('-X','utf8',$patch,'check-release','.',$pinPath)
     if (!(Test-ReimsGuestBridgeEngine $pin $script:ReimsEngine)) { throw 'Select the matching portable engine package before applying this guest bridge.' }
 }

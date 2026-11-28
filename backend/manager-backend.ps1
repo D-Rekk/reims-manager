@@ -5,7 +5,7 @@ param(
     [string]$Qemu,
     [string]$ToolsRoot,
     [string]$VmDirectory,
-    [ValidateSet('Status','GetPrerequisites','GetNetworkUplinks','GetWifiMacNat','InstallWifiDriver','PrepareWifi','DisableWifi','HideHostCursor','ShowHostCursor','EnableCursorAid','DisableCursorAid','MoveCursorToMainDisplay','MoveCursorToExtendedDisplay','LightenExtendedDisplay','RestoreExtendedDisplay','Setup','ImportDisk','GetIdentity','SetIdentity','PrepareUpdates','ListUsb','InstallUsbDk','AttachUsb','DetachUsb','ResetIphoneUsb','BuildEngine','EnableWhpx','Start','PowerOff','Restart','Exit','ForceExit','Pause','Resume','SnapshotCreate','SnapshotRestore','GenerateIdentity','EnableAppleAccount','DisableAppleAccount','ApplyBootProfile','EnableGuestBridge','DisableGuestBridge','SetResolution','ApplyResolution','SetNetwork','SetHardware','ExpandDisk','OptimizeDisk','CreateBridge','RemoveBridge','InstallTap','Pair','CollectLogs')][string]$Action = 'Status',
+    [ValidateSet('Status','GetPrerequisites','GetNetworkUplinks','GetWifiMacNat','InstallWifiDriver','PrepareWifi','DisableWifi','HideHostCursor','ShowHostCursor','EnableCursorAid','DisableCursorAid','MoveCursorToMainDisplay','MoveCursorToExtendedDisplay','LightenExtendedDisplay','RestoreExtendedDisplay','Setup','ImportDisk','GetIdentity','SetIdentity','PrepareUpdates','ListUsb','InstallUsbDk','AttachUsb','DetachUsb','ResetIphoneUsb','BuildEngine','EnableWhpx','Start','PowerOff','Restart','Exit','ForceExit','Pause','Resume','SnapshotCreate','SnapshotRestore','GenerateIdentity','EnableAppleAccount','DisableAppleAccount','ApplyBootProfile','EnableGoldenGateProfile','DisableGoldenGateProfile','EnableGuestBridge','DisableGuestBridge','SetResolution','ApplyResolution','SetNetwork','SetHardware','ExpandDisk','OptimizeDisk','CreateBridge','RemoveBridge','InstallTap','Pair','CollectLogs')][string]$Action = 'Status',
     [string]$DiskPath,
     [ValidateRange(0,255)][int]$UsbBus, [ValidateRange(1,127)][int]$UsbAddress = 1,
     [string]$UsbId, [string]$UsbResultPath,
@@ -24,6 +24,7 @@ param(
     [ValidateSet('winusb','usbdk')][string]$UsbBackend = 'winusb',
     [switch]$WithInstaller,
     [switch]$PreserveNetwork,
+    [switch]$GoldenGateProfile,
     [Alias('AcceptDriverTerms')][switch]$AcceptPacketFilterTerms
 )
 $ErrorActionPreference='Stop'
@@ -313,9 +314,12 @@ switch ($Action) {
             rom=Get-ReimsEnginePath 'rom' '.work/target/dist-vulkan/share/reims-vgpu/ReimsVgpu.rom'
         }
         Write-ReimsJson (Join-Path $VmRoot 'state/config.json') $config
-        & "$PSScriptRoot/prepare-opencore.ps1" -GenerateIdentity -Rebuild | Out-Null
+        $ocParams = @{ GenerateIdentity = $true; Rebuild = $true }
+        if ($GoldenGateProfile) { $ocParams.GoldenGateProfile = 'Enable' }
+        & "$PSScriptRoot/prepare-opencore.ps1" @ocParams | Out-Null
         & "$PSScriptRoot/prepare-tools.ps1" | Out-Null
-        'ディスクのコピーを新しい VM に取り込みました。元のファイルは変更していません。'
+        if ($GoldenGateProfile) { 'ディスクのコピーを Golden Gate (Experimental) プロファイルで新しい VM に取り込みました。元のファイルは変更していません。' }
+        else { 'ディスクのコピーを新しい VM に取り込みました。元のファイルは変更していません。' }
     }
     InstallUsbDk {
         $usbInstallArguments=@{}
@@ -384,6 +388,8 @@ print(json.dumps(dict(model=g['SystemProductName'],serial=g['SystemSerialNumber'
     EnableGuestBridge { & "$PSScriptRoot/prepare-guest-bridge.ps1" -Mode Enable }
     DisableGuestBridge { & "$PSScriptRoot/prepare-guest-bridge.ps1" -Mode Disable }
     ApplyBootProfile { & "$PSScriptRoot/prepare-opencore.ps1" -ApplyBootProfile -Rebuild }
+    EnableGoldenGateProfile { & "$PSScriptRoot/prepare-opencore.ps1" -GoldenGateProfile Enable -Rebuild }
+    DisableGoldenGateProfile { & "$PSScriptRoot/prepare-opencore.ps1" -GoldenGateProfile Disable -Rebuild }
     GenerateIdentity { & "$PSScriptRoot/prepare-opencore.ps1" -GenerateIdentity -Rebuild }
     EnableAppleAccount { & "$PSScriptRoot/prepare-opencore.ps1" -AppleAccountCompatibility Enable -Rebuild }
     DisableAppleAccount { & "$PSScriptRoot/prepare-opencore.ps1" -AppleAccountCompatibility Disable -Rebuild }

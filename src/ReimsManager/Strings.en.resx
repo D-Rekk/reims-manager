@@ -2811,4 +2811,19 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
   <data name="保存していない設定があります。「変更を保存」または「破棄」で確定してから起動してください。" xml:space="preserve">
     <value>You have unsaved changes. Save or discard them before starting.</value>
   </data>
+  <data name="Golden Gate (Experimental) を適用" xml:space="preserve">
+    <value>Apply Golden Gate (Experimental)</value>
+  </data>
+  <data name="Golden Gate 設定を解除" xml:space="preserve">
+    <value>Revert Golden Gate profile</value>
+  </data>
+  <data name="Golden Gate PoC 設定を適用" xml:space="preserve">
+    <value>Apply Golden Gate PoC profile</value>
+  </data>
+  <data name="Golden Gate PoC 設定を解除" xml:space="preserve">
+    <value>Revert Golden Gate PoC profile</value>
+  </data>
+  <data name="Golden Gate (Experimental): 外部生成のルートA構成向け。SIP/AMFI/SSV を緩和し Darwin 25 向け GPU ブリッジを無効化します（Tahoe 用 VM では解除してください）。" xml:space="preserve">
+    <value>Golden Gate (Experimental): For externally built Route A images. Relaxes SIP/AMFI/SSV and disables the Darwin 25 GPU bridge (keep reverted on Tahoe VMs).</value>
+  </data>
 </root>

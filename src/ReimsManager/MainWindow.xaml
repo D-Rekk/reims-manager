@@ -1025,8 +1025,11 @@
                                   <Button x:Name="ApplyBootProfileButton" Content="{local:Loc '起動設定を再適用'}" Tag="ApplyBootProfile" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,6"/>
                                   <Button x:Name="EnableGuestBridgeButton" Content="{local:Loc 'GPU 互換ブリッジを適用'}" Tag="EnableGuestBridge" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,6"/>
                                   <Button x:Name="DisableGuestBridgeButton" Content="{local:Loc 'GPU ブリッジを解除'}" Tag="DisableGuestBridge" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,6"/>
-                                  <Button x:Name="PrepareUpdatesButton" Content="{local:Loc 'macOS 更新互換を設定'}" Tag="PrepareUpdates" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,0,6"/>
+                                  <Button x:Name="PrepareUpdatesButton" Content="{local:Loc 'macOS 更新互換を設定'}" Tag="PrepareUpdates" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,6"/>
+                                  <Button x:Name="EnableGoldenGateProfileButton" Content="{local:Loc 'Golden Gate (Experimental) を適用'}" Tag="EnableGoldenGateProfile" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,6"/>
+                                  <Button x:Name="DisableGoldenGateProfileButton" Content="{local:Loc 'Golden Gate 設定を解除'}" Tag="DisableGoldenGateProfile" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,0,6"/>
                                 </WrapPanel>
+                                <TextBlock Text="{local:Loc 'Golden Gate (Experimental): 外部生成のルートA構成向け。SIP/AMFI/SSV を緩和し Darwin 25 向け GPU ブリッジを無効化します（Tahoe 用 VM では解除してください）。'}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" Margin="0,4,0,0"/>
                               </StackPanel>
                             </Border>
 

@@ -70,6 +70,64 @@ class OpenCorePatches(unittest.TestCase):
             self.assertEqual(plistlib.loads(destination.read_bytes()), expected)
             self.assertEqual(source.read_bytes(), before)
 
+    def test_golden_gate_poc_profile_relaxes_and_reverts_cleanly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, enabled_p, reverted_p = root/'source.plist', root/'enabled.plist', root/'reverted.plist'
+            original = {
+                'Kernel': {
+                    'Add': [
+                        {'BundlePath': 'Lilu.kext', 'Enabled': True},
+                        {'BundlePath': 'ReimsMetalCompat.kext', 'Enabled': True},
+                    ],
+                    'Patch': [{'Comment': 'Keep kernel patch'}],
+                },
+                'Misc': {'Security': {'ScanPolicy': 0x301, 'SecureBootModel': 'x86legacy', 'DmgLoading': 'Signed'}},
+                'NVRAM': {
+                    'Add': {APPLE: {'boot-args': '-v keepsyms=1 -reimsmetal', 'csr-active-config': bytes(4)}},
+                    'Delete': {APPLE: ['boot-args']},
+                },
+                'PlatformInfo': {'Generic': {'SystemUUID': 'fixture-identity'}},
+            }
+            source.write_bytes(plistlib.dumps(original))
+            def run_script(*args):
+                previous = sys.argv
+                try:
+                    sys.argv = ['golden-gate-profile.py', *map(str, args)]
+                    runpy.run_path(str(SCRIPTS/'golden-gate-profile.py'), run_name='__main__')
+                finally:
+                    sys.argv = previous
+
+            run_script(source, enabled_p, 'Enable')
+            enabled = plistlib.loads(enabled_p.read_bytes())
+            self.assertEqual(enabled['PlatformInfo'], original['PlatformInfo'])
+            self.assertEqual(enabled['Kernel']['Patch'], original['Kernel']['Patch'])
+            self.assertEqual(enabled['Misc']['Security']['SecureBootModel'], 'Disabled')
+            self.assertEqual(enabled['Misc']['Security']['DmgLoading'], 'Any')
+            self.assertEqual(enabled['NVRAM']['Add'][APPLE]['csr-active-config'], bytes([0x03, 0x08, 0x00, 0x00]))
+            args_enabled = enabled['NVRAM']['Add'][APPLE]['boot-args'].split()
+            for token in ('-lilubetaall', 'amfi_get_out_of_my_way=1', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
+                self.assertIn(token, args_enabled)
+            self.assertNotIn('-reimsmetal', args_enabled)
+            self.assertFalse(enabled['Kernel']['Add'][1]['Enabled'])
+            self.assertIn('csr-active-config', enabled['NVRAM']['Delete'][APPLE])
+
+            # Idempotent re-enable
+            re_enabled_p = root/'re_enabled.plist'
+            run_script(enabled_p, re_enabled_p, 'Enable')
+            self.assertEqual(plistlib.loads(re_enabled_p.read_bytes()), enabled)
+
+            # Revert restores strict security and CSR
+            run_script(enabled_p, reverted_p, 'Disable')
+            reverted = plistlib.loads(reverted_p.read_bytes())
+            self.assertEqual(reverted['Misc']['Security']['SecureBootModel'], 'x86legacy')
+            self.assertEqual(reverted['Misc']['Security']['DmgLoading'], 'Signed')
+            self.assertEqual(reverted['NVRAM']['Add'][APPLE]['csr-active-config'], bytes(4))
+            args_reverted = reverted['NVRAM']['Add'][APPLE]['boot-args'].split()
+            for token in ('-lilubetaall', 'amfi_get_out_of_my_way=1', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
+                self.assertNotIn(token, args_reverted)
+            self.assertEqual(reverted['PlatformInfo'], original['PlatformInfo'])
+
 
 if __name__ == '__main__':
     unittest.main()

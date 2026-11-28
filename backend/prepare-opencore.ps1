@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.8',
@@ -7,6 +7,7 @@ param(
     [switch]$GenerateIdentity,
     [string]$IdentityFile,
     [ValidateSet('Keep','Enable','Disable')][string]$AppleAccountCompatibility = 'Keep',
+    [ValidateSet('Keep','Enable','Disable')][string]$GoldenGateProfile = 'Keep',
     [switch]$ApplyBootProfile,
     [switch]$Rebuild
 )
@@ -17,6 +18,7 @@ Assert-ReimsVmStopped
 if ($GenerateIdentity -and !$Rebuild) { throw 'Use -GenerateIdentity with -Rebuild.' }
 if ($IdentityFile -and (!$Rebuild -or $GenerateIdentity)) { throw 'Use -IdentityFile with -Rebuild, without -GenerateIdentity.' }
 if ($AppleAccountCompatibility -ne 'Keep' -and !$Rebuild) { throw 'Use -AppleAccountCompatibility with -Rebuild.' }
+if ($GoldenGateProfile -ne 'Keep' -and !$Rebuild) { throw 'Use -GoldenGateProfile with -Rebuild.' }
 if ($ApplyBootProfile -and !$Rebuild) { throw 'Use -ApplyBootProfile with -Rebuild.' }
 $downloads = Join-Path $ReimsSupportRoot 'downloads'
 New-Item -ItemType Directory -Force -Path $downloads | Out-Null
@@ -164,6 +166,19 @@ if ($AppleAccountCompatibility -ne 'Keep') {
     Move-Item -LiteralPath $candidate -Destination $plist -Force
     "Apple Account compatibility: $AppleAccountCompatibility (Darwin 25.4.0 only). Backup: $backup"
 }
+if ($GoldenGateProfile -ne 'Keep') {
+    $backup = Backup-ReimsOpenCoreConfig $VmRoot $plist 'golden-gate-profile'
+    $candidate = "$backup.candidate"
+    & $python -X utf8 "$PSScriptRoot/opencore/golden-gate-profile.py" $plist $candidate $GoldenGateProfile
+    if ($LASTEXITCODE -ne 0) { throw 'Golden Gate profile update failed; the original config is unchanged.' }
+    Invoke-ReimsTool $validate @($candidate) | Out-Null
+    Move-Item -LiteralPath $candidate -Destination $plist -Force
+    if ($GoldenGateProfile -eq 'Enable') {
+        "Golden Gate (Experimental) プロファイルを適用しました（Darwin 25 用 GPU ブリッジ無効化）。変更前の設定: $backup"
+    } else {
+        "Golden Gate (Experimental) プロファイルを解除し標準プロファイルへ戻しました。変更前の設定: $backup"
+    }
+}
 $validation = Invoke-ReimsTool $validate @($plist)
 $validation | Set-Content -LiteralPath (Join-Path $destination 'ocvalidate.log') -Encoding utf8NoBOM
 $configHash = (Get-FileHash -LiteralPath $plist).Hash
@@ -194,5 +209,11 @@ $manifest = [ordered]@{
     code_sha256 = (Get-FileHash -LiteralPath $code).Hash; vars_sha256 = (Get-FileHash -LiteralPath $varsTemplate).Hash
     firmware_source = $selectedFirmware.source; validated = $true
 }
+$resolvedProfile = switch ($GoldenGateProfile) {
+    'Enable' { 'golden-gate-poc' }
+    'Disable' { $null }
+    default { if ($active -and $active.PSObject.Properties.Match('boot_profile').Count -gt 0) { $active.boot_profile } else { $null } }
+}
+if ($resolvedProfile) { $manifest.boot_profile = $resolvedProfile }
 Write-ReimsJson $manifestPath $manifest
 $manifest | ConvertTo-Json -Depth 5

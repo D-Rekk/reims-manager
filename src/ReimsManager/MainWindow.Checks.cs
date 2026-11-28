@@ -115,7 +115,7 @@ public partial class MainWindow
             }
             currentState = "stopped"; State.Text = "完全停止"; UpdatePowerControls();
             Tabs.SelectedIndex = 3; SettingsSectionNav.SelectedIndex = 3; await ArrangeCheck();
-            foreach (var button in new[] { ApplyBootProfileButton, EnableGuestBridgeButton, DisableGuestBridgeButton }) {
+            foreach (var button in new[] { ApplyBootProfileButton, EnableGuestBridgeButton, DisableGuestBridgeButton, EnableGoldenGateProfileButton, DisableGoldenGateProfileButton }) {
                 button.BringIntoView(); await ArrangeCheck();
                 RequireInside(button, AdvancedScroll, "OpenCore reapply controls");
                 if (!button.IsEnabled) throw new Exception("An offline OpenCore control is disabled");

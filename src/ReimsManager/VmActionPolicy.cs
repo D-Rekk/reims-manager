@@ -26,7 +26,7 @@ internal static class VmActionPolicy
             "ForceExit" => state is "running" or "paused" or "prelaunch" or "suspended" or "shutdown" or "io-error" or "internal-error" or "guest-panicked" or "watchdog",
             "Console" => state is "running" or "paused" or "prelaunch" or "suspended",
             "GetIdentity" => state is "stopped" or "running" or "paused" or "shutdown" or "prelaunch" or "suspended",
-            "SetHardware" or "ExpandDisk" or "OptimizeDisk" or "SnapshotCreate" or "SnapshotRestore" or "SetIdentity" or "GenerateIdentity" or "ApplyBootProfile" or "EnableGuestBridge" or "DisableGuestBridge" or "PrepareUpdates" or "BuildEngine" or "SetResolution" or "SetNetwork" or "RemoveBridge" or "InstallTap" or "PrepareWifi" or "DisableWifi" => state == "stopped",
+            "SetHardware" or "ExpandDisk" or "OptimizeDisk" or "SnapshotCreate" or "SnapshotRestore" or "SetIdentity" or "GenerateIdentity" or "ApplyBootProfile" or "EnableGoldenGateProfile" or "DisableGoldenGateProfile" or "EnableGuestBridge" or "DisableGuestBridge" or "PrepareUpdates" or "BuildEngine" or "SetResolution" or "SetNetwork" or "RemoveBridge" or "InstallTap" or "PrepareWifi" or "DisableWifi" => state == "stopped",
             _ => false
         };
     }
@@ -47,6 +47,7 @@ internal static class VmActionPolicy
         "ExpandDisk" => UiText.T("仮想ディスクを拡張"), "OptimizeDisk" => UiText.T("ディスク差分を整理"), "Pair" => UiText.T("SSH の指紋を確認"),
         "SetIdentity" => UiText.T("Mac の識別情報を保存"), "GenerateIdentity" => UiText.T("Mac の識別情報を生成"), "CollectLogs" => UiText.T("診断ログを収集"),
         "ApplyBootProfile" => UiText.T("OpenCore の起動プロファイルを再適用"),
+        "EnableGoldenGateProfile" => UiText.T("Golden Gate PoC 設定を適用"), "DisableGoldenGateProfile" => UiText.T("Golden Gate PoC 設定を解除"),
         "EnableGuestBridge" => UiText.T("GPU 互換ブリッジを適用"), "DisableGuestBridge" => UiText.T("GPU 互換ブリッジを解除"),
         "RemoveBridge" => UiText.T("ブリッジを解除して NAT に復帰"),
         "InstallTap" => UiText.T("専用 TAP ドライバーを準備"),
