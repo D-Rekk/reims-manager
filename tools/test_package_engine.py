@@ -249,6 +249,79 @@ class PackagingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Expected x64'):
                 package.pe_imports(path)
 
+    def test_packages_golden_gate_graphics_rom_when_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            src = root/'src'
+            qemu_src = root/'qemu-src'
+            qemu_build = root/'qemu-build'
+            reims_dist = root/'dist'
+            runtime = root/'msys'
+            sevenzip = root/'7z'
+            downloads = root/'downloads'
+            out = root/'out'
+            for folder in (
+                src/'crates/reims-vgpu-c/include',
+                src/'LICENSES',
+                src/'.work/diagnostics',
+                src/'docs',
+                qemu_src/'pc-bios',
+                qemu_build,
+                reims_dist/'lib',
+                reims_dist/'include',
+                reims_dist/'share/reims-vgpu',
+                runtime/'ucrt64/bin',
+                runtime/'ucrt64/share/licenses',
+                sevenzip,
+                downloads,
+            ):
+                folder.mkdir(parents=True, exist_ok=True)
+            header = b'/* header */'
+            (src/'crates/reims-vgpu-c/include/reims_vgpu.h').write_bytes(header)
+            (reims_dist/'include/reims_vgpu.h').write_bytes(header)
+            for name in ('GPL-2.0-or-later.txt', 'GPL-3.0-or-later.txt', 'LGPL-3.0-or-later.txt'):
+                (src/'LICENSES'/name).write_text('license', encoding='utf-8')
+            (src/'.work/diagnostics/msys2-packages-current.txt').write_text('pkg 1.0', encoding='utf-8')
+            (src/'docs/engine-setup.md').write_text('readme', encoding='utf-8')
+            (qemu_src/'COPYING').write_text('copying', encoding='utf-8')
+            for name in ('bios.bin', 'bios-256k.bin', 'vgabios-stdvga.bin', 'kvmvapic.bin',
+                         'efi-e1000.rom', 'efi-e1000e.rom', 'efi-virtio.rom', 'efi-vmxnet3.rom'):
+                (qemu_src/'pc-bios'/name).write_bytes(b'bios')
+            for exe in ('qemu-system-x86_64.exe', 'qemu-img.exe', 'qemu-io.exe'):
+                (qemu_build/exe).write_bytes(pe('kernel32.dll'))
+            (reims_dist/'lib/reims_vgpu_c.dll').write_bytes(pe('kernel32.dll'))
+            (runtime/'ucrt64/bin/vulkan-1.dll').write_bytes(pe('kernel32.dll'))
+            (sevenzip/'7z.exe').write_bytes(pe('kernel32.dll'))
+            (sevenzip/'7z.dll').write_bytes(pe('kernel32.dll'))
+            for name in ('License.txt', 'readme.txt'):
+                (sevenzip/name).write_text('7z', encoding='utf-8')
+            (reims_dist/'share/reims-vgpu/ReimsVgpu.rom').write_bytes(b'vgpu-rom')
+            (reims_dist/'share/reims-vgpu/ReimsGraphics.rom').write_bytes(b'gg-rom')
+            for kext_name in ('Graft.kext', 'ReimsGraphics.kext', 'RgfxGate.kext'):
+                (src/'guest/prebuilt'/kext_name/'Contents').mkdir(parents=True)
+            (src/'guest/prebuilt/set.toml').write_text('format = 1\n', encoding='utf-8')
+            (downloads/'OpenCore.zip').write_bytes(b'oc')
+            args = argparse.Namespace(
+                source=src, qemu_source=qemu_src, qemu_build=qemu_build,
+                reims_dist=reims_dist, msys=runtime, sevenzip=sevenzip,
+                downloads=downloads, output=out,
+                libusb_source=None, libusb_build=None, iphone_driver_package=None,
+            )
+            lock = {
+                'id': 'test-engine',
+                'sources': {'reims': {'commit': 'a'*40}, 'qemu': {'commit': 'b'*40}},
+                'firmware': {'files': {}},
+                'opencore': {'file': 'OpenCore.zip'},
+            }
+            with patch.object(package, 'validate_sources'), patch.object(package, 'libusb_inputs', return_value=None):
+                package.package_engine(args, lock)
+            manifest = json.loads((out/'reims-engine.json').read_text(encoding='utf-8'))
+            self.assertEqual(manifest['paths']['graphics_rom'], 'share/reims/ReimsGraphics.rom')
+            self.assertEqual((out/'share/reims/ReimsGraphics.rom').read_bytes(), b'gg-rom')
+            self.assertEqual(manifest['paths']['graphics_kexts'], 'share/reims/kexts')
+            self.assertTrue((out/'share/reims/kexts/Graft.kext').is_dir())
+            self.assertTrue((out/'share/reims/kexts/set.toml').is_file())
+
 
 if __name__ == '__main__':
     unittest.main()

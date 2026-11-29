@@ -96,7 +96,7 @@ public partial class MainWindow : Window
             success = true;
             if (action == "SetHardware") hardwareDirty = false;
             if (action is "SetIdentity" or "GenerateIdentity") identityDirty = false;
-            if (action is "SetHardware" or "Setup" or "ImportDisk" or "SnapshotRestore" or "ExpandDisk" or "RemoveBridge") loadedHardware = false;
+            if (action is "SetHardware" or "Setup" or "ImportDisk" or "SnapshotRestore" or "ExpandDisk" or "RemoveBridge" or "EnableGoldenGateProfile" or "DisableGoldenGateProfile") loadedHardware = false;
             if (action == "SnapshotRestore") hardwareDirty = identityDirty = false;
         } catch (Exception error) { AppendLog(error.Message + "\n"); ShowError(error.Message); }
         finally {
@@ -446,7 +446,9 @@ public partial class MainWindow : Window
         if (!ManagerValidation.Integer(Cpus.Text, 1, Math.Min(64, Environment.ProcessorCount), 1, out int cpus) || !ManagerValidation.Integer(Memory.Text, 4096, 131072, 4, out int memory)) {
             ShowError(UiText.T("CPU・メモリの割り当てを確認してください。")); return;
         }
-        if (await Operate("Setup", ["-Iso", Iso.Text.Trim(), "-DiskGiB", NewDiskSize.Text.Trim(), "-Cpus", cpus.ToString(), "-MemoryMiB", memory.ToString()])) {
+        var setupArgs = new List<string> { "-Iso", Iso.Text.Trim(), "-DiskGiB", NewDiskSize.Text.Trim(), "-Cpus", cpus.ToString(), "-MemoryMiB", memory.ToString() };
+        if (GoldenGateSetupCheck?.IsChecked == true) setupArgs.Add("-GoldenGateProfile");
+        if (await Operate("Setup", [.. setupArgs])) {
             ConnectIso.IsChecked = true; loadedHardware = false; await RefreshState();
             if (StartAfterSetup.IsChecked == true && selectedEntry is { } entry) await StartPreparedVm(entry, cpus, memory);
         }
@@ -597,7 +599,15 @@ public partial class MainWindow : Window
     }
 
     private async void Pair(object sender, RoutedEventArgs e) => await Operate("Pair", ["-User", GuestUser.Text, "-Fingerprint", Fingerprint.Text]);
-    private async void GenerateIdentity(object sender, RoutedEventArgs e) { if (Confirm(UiText.T("シリアル・MLB・ROM を更新します。SystemUUID は保持します。")) && await Operate("GenerateIdentity")) await ReadIdentity(); }
+    private async void GenerateIdentity(object sender, RoutedEventArgs e)
+    {
+        string model = IdentityModel.Text.Trim();
+        string[] args = string.IsNullOrWhiteSpace(model) ? [] : ["-Model", model];
+        string prompt = string.IsNullOrWhiteSpace(model)
+            ? UiText.T("シリアル・MLB・ROM を更新します。SystemUUID は保持します。")
+            : UiText.Format($"モデル「{model}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。");
+        if (Confirm(prompt) && await Operate("GenerateIdentity", args)) await ReadIdentity();
+    }
     private async void EnableWhpx(object sender, RoutedEventArgs e) => await Operate("EnableWhpx", [], true);
     private bool Confirm(string text) => MessageBox.Show(this, text, "Reims Manager", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 

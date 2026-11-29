@@ -2826,4 +2826,25 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
   <data name="Golden Gate (Experimental): 外部生成のルートA構成向け。SIP/AMFI/SSV を緩和し Darwin 25 向け GPU ブリッジを無効化します（Tahoe 用 VM では解除してください）。" xml:space="preserve">
     <value>Golden Gate (Experimental): For externally built Route A images. Relaxes SIP/AMFI/SSV and disables the Darwin 25 GPU bridge (keep reverted on Tahoe VMs).</value>
   </data>
+  <data name="Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。" xml:space="preserve">
+    <value>Golden Gate (Experimental): Switches to macOS 27 Route A (reims-graphics-pci / relaxed profile). Keep reverted on Tahoe VMs.</value>
+  </data>
+  <data name="Golden Gate (macOS 27 / Experimental) 構成を使う" xml:space="preserve">
+    <value>Use Golden Gate (macOS 27 / Experimental) profile</value>
+  </data>
+  <data name="取り込む仮想ディスクを macOS 27 Golden Gate (Experimental / Route A) 構成にしますか？" xml:space="preserve">
+    <value>Configure the imported virtual disk for macOS 27 Golden Gate (Experimental / Route A)?</value>
+  </data>
+  <data name="「はい」: Golden Gate (reims-graphics-pci / 緩和プロファイル)" xml:space="preserve">
+    <value>Yes: Golden Gate (reims-graphics-pci / relaxed profile)</value>
+  </data>
+  <data name="「いいえ」: 標準構成 (Tahoe / apple-gfx-pci)" xml:space="preserve">
+    <value>No: Standard (Tahoe / apple-gfx-pci)</value>
+  </data>
+  <data name="仮想ディスクの取り込み構成" xml:space="preserve">
+    <value>Import disk profile</value>
+  </data>
+  <data name="モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
+    <value>Update serial, MLB, and ROM for model &quot;{0}&quot;. SystemUUID is preserved.</value>
+  </data>
 </root>

@@ -175,6 +175,7 @@ internal static class ActionRouter
                     GetIntArg(arguments, "-DiskGiB", 160),
                     GetIntArg(arguments, "-Cpus", 8),
                     GetIntArg(arguments, "-MemoryMiB", 8192),
+                    HasSwitch(arguments, "-GoldenGateProfile"),
                     cancellation);
             case "ImportDisk":
                 return NativeOpenCoreService.ImportDiskAsync(
@@ -187,7 +188,7 @@ internal static class ActionRouter
             case "SetIdentity":
                 return NativeOpenCoreService.SetIdentityAsync(engineRoot, toolsRoot, vmDirectory, input ?? "", cancellation);
             case "GenerateIdentity":
-                return NativeOpenCoreService.GenerateIdentityAsync(engineRoot, toolsRoot, vmDirectory, cancellation);
+                return NativeOpenCoreService.GenerateIdentityAsync(engineRoot, toolsRoot, vmDirectory, GetArg(arguments, "-Model"), cancellation);
             case "ApplyBootProfile":
                 return NativeOpenCoreService.ApplyBootProfileAsync(engineRoot, toolsRoot, vmDirectory, cancellation);
             case "EnableGoldenGateProfile":

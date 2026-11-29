@@ -5,7 +5,7 @@ using Microsoft.Win32;
 
 namespace ReimsManager;
 
-internal sealed record NewVmRequest(VmEntry Vm, string Installer, int DiskGiB, int Cpus, int MemoryMiB, bool AutoStart);
+internal sealed record NewVmRequest(VmEntry Vm, string Installer, int DiskGiB, int Cpus, int MemoryMiB, bool AutoStart, bool GoldenGateProfile = false);
 
 public partial class NewVmWindow : Window
 {
@@ -188,7 +188,7 @@ public partial class NewVmWindow : Window
             if (requirements!.Cpus != cpus || requirements.MemoryMiB != memory)
                 throw new IOException(UiText.T("確認した割り当てが一致しません。再確認してください。"));
             Request = new(entry, Path.GetFullPath(Installer.Text.Trim()), disk, requirements!.Cpus, requirements.MemoryMiB,
-                requirements.StartReady && StartAfterCreation.IsChecked == true);
+                requirements.StartReady && StartAfterCreation.IsChecked == true, GoldenGateProfileCheck.IsChecked == true);
             return true;
         } catch (Exception error) { Notice.Text = error.Message; return false; }
     }

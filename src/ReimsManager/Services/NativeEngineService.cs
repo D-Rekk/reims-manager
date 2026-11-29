@@ -208,13 +208,13 @@ internal static partial class NativeEngineService
             ("qemu_io", ["--version"], "qemu-io"),
             ("seven_zip", ["i"], "7-Zip"),
             ("qemu", ["-accel", "help"], "whpx"),
-            ("qemu", ["-device", "help"], "apple-gfx-pci")
+            ("qemu", ["-device", "help"], "apple-gfx-pci|reims-graphics-pci")
         };
         foreach (var (key, args, expected) in probes) {
             string tool = NativeToolRunner.ResolveEngineTool(directory, key);
             var res = await NativeToolRunner.RunAsync(tool, args, directory, null, isolatedSystemPath: true, timeoutMs: 30_000, cancellation).ConfigureAwait(false);
             string combined = res.StdOut + res.StdErr;
-            if (res.ExitCode != 0 || !combined.Contains(expected, StringComparison.OrdinalIgnoreCase))
+            if (res.ExitCode != 0 || !expected.Split('|').Any(token => combined.Contains(token, StringComparison.OrdinalIgnoreCase)))
                 throw new IOException($"Native engine check failed: {key} ({res.ExitCode}). Required DLLs or Reims/WHPX support may be missing. {combined}");
         }
     }

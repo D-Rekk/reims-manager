@@ -156,8 +156,12 @@ public partial class MainWindow
             Cpus.Text=request.Cpus.ToString(); Memory.Text=request.MemoryMiB.ToString();
             await RefreshState();
             if (entry != selectedEntry) return;
-            if (!await Operate("Setup", ["-Iso", request.Installer, "-DiskGiB", request.DiskGiB.ToString(),
-                "-Cpus", request.Cpus.ToString(), "-MemoryMiB", request.MemoryMiB.ToString()])) return;
+            var setupArgs = new List<string> {
+                "-Iso", request.Installer, "-DiskGiB", request.DiskGiB.ToString(),
+                "-Cpus", request.Cpus.ToString(), "-MemoryMiB", request.MemoryMiB.ToString()
+            };
+            if (request.GoldenGateProfile) setupArgs.Add("-GoldenGateProfile");
+            if (!await Operate("Setup", [.. setupArgs])) return;
             ConnectIso.IsChecked = true;
             if (request.AutoStart) await StartPreparedVm(entry, request.Cpus, request.MemoryMiB);
             else { StatusDetail.Text = UiText.T("VM の準備ができました。上の「起動」から macOS のインストールを始められます。"); UpdatePowerControls(); }
@@ -188,10 +192,22 @@ public partial class MainWindow
             finally { busy=false; UpdatePowerControls(); }
         }
         var disk = new OpenFileDialog { Filter = UiText.T("仮想ディスク|*.vmdk;*.qcow2;*.img;*.raw"), Title = UiText.T("完全に停止した VM のディスクを選択（元データは保持）") };
-        if (disk.ShowDialog(this) != true || CreateVm() is not { } entry) return;
+        if (disk.ShowDialog(this) != true) return;
+        var ggChoice = MessageBox.Show(
+            this,
+            UiText.T("取り込む仮想ディスクを macOS 27 Golden Gate (Experimental / Route A) 構成にしますか？") + "\n\n" +
+            UiText.T("「はい」: Golden Gate (reims-graphics-pci / 緩和プロファイル)") + "\n" +
+            UiText.T("「いいえ」: 標準構成 (Tahoe / apple-gfx-pci)"),
+            UiText.T("仮想ディスクの取り込み構成"),
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Question);
+        if (ggChoice == MessageBoxResult.Cancel || CreateVm() is not { } entry) return;
         await RefreshState();
         if (entry != selectedEntry) return;
-        if (await Operate("ImportDisk", ["-DiskPath", disk.FileName])) { await ReadIdentity(); Tabs.SelectedIndex = 0; }
+        string[] importArgs = ggChoice == MessageBoxResult.Yes
+            ? ["-DiskPath", disk.FileName, "-GoldenGateProfile"]
+            : ["-DiskPath", disk.FileName];
+        if (await Operate("ImportDisk", importArgs)) { await ReadIdentity(); Tabs.SelectedIndex = 0; }
     }
 
     private void RevealVm(object sender, RoutedEventArgs e)

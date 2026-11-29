@@ -11,7 +11,7 @@ namespace ReimsManager.Services;
 
 internal static partial class NativeOpenCoreService
 {
-    [GeneratedRegex(@"^([A-Z0-9]{12})\s*\|\s*([A-Z0-9]{17})$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^([A-Z0-9]{10,12})\s*\|\s*([A-Z0-9]{17})\s*$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex MacSerialPairRegex();
 
     [GeneratedRegex(@"^\s*Model:\s*(\S+)\s*$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
@@ -25,7 +25,8 @@ internal static partial class NativeOpenCoreService
     internal static async Task<string> PrepareOpenCoreAsync(
         string engineRoot, string toolsRoot, string vmDirectory,
         bool generateIdentity = false, string? identityJson = null, bool applyBootProfile = false,
-        bool rebuild = false, string firmwareDirectory = "", string goldenGateProfile = "Keep", CancellationToken cancellation = default)
+        bool rebuild = false, string firmwareDirectory = "", string goldenGateProfile = "Keep",
+        string? modelOverride = null, CancellationToken cancellation = default)
     {
         string resultMessage = "";
         await Task.Run(() => AtomicFileStore.WithNamedMutex(
@@ -35,7 +36,7 @@ internal static partial class NativeOpenCoreService
             () => {
                 resultMessage = PrepareOpenCoreCoreAsync(
                     engineRoot, toolsRoot, vmDirectory, generateIdentity, identityJson,
-                    applyBootProfile, rebuild, firmwareDirectory, cancellation, goldenGateProfile).GetAwaiter().GetResult();
+                    applyBootProfile, rebuild, firmwareDirectory, cancellation, goldenGateProfile, modelOverride).GetAwaiter().GetResult();
             }), cancellation).ConfigureAwait(false);
         return resultMessage;
     }
@@ -47,8 +48,8 @@ internal static partial class NativeOpenCoreService
         return "識別情報を保存しました。次回起動時に適用します。";
     }
 
-    internal static async Task<string> GenerateIdentityAsync(string engineRoot, string toolsRoot, string vmDirectory, CancellationToken cancellation = default) =>
-        await PrepareOpenCoreAsync(engineRoot, toolsRoot, vmDirectory, generateIdentity: true, rebuild: true, cancellation: cancellation).ConfigureAwait(false);
+    internal static async Task<string> GenerateIdentityAsync(string engineRoot, string toolsRoot, string vmDirectory, string? modelOverride = null, CancellationToken cancellation = default) =>
+        await PrepareOpenCoreAsync(engineRoot, toolsRoot, vmDirectory, generateIdentity: true, rebuild: true, modelOverride: modelOverride, cancellation: cancellation).ConfigureAwait(false);
 
     internal static async Task<string> ApplyBootProfileAsync(string engineRoot, string toolsRoot, string vmDirectory, CancellationToken cancellation = default) =>
         await PrepareOpenCoreAsync(engineRoot, toolsRoot, vmDirectory, applyBootProfile: true, rebuild: true, cancellation: cancellation).ConfigureAwait(false);
@@ -105,13 +106,15 @@ internal static partial class NativeOpenCoreService
                 backupPath = BackupOpenCorePlist(vmDirectory, plist, "updates");
                 string candidate = backupPath + ".candidate";
                 string python = NativeToolRunner.ResolvePythonExecutable(engineRoot, toolsRoot);
+                string maxKernel = IsGoldenGateProfile(vmDirectory) ? "27.99.99" : "25.99.99";
                 const string patchPy = """
                     import pathlib, plistlib, sys
-                    source, destination = map(pathlib.Path, sys.argv[1:])
+                    source, destination = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+                    max_kernel = sys.argv[3]
                     c = plistlib.loads(source.read_bytes())
                     names = ['Lilu', 'RestrictEvents']
                     entries = [dict(Arch='x86_64', BundlePath=n+'.kext', Comment=n+' update compatibility', Enabled=True,
-                        ExecutablePath='Contents/MacOS/'+n, MinKernel='25.0.0', MaxKernel='25.99.99', PlistPath='Contents/Info.plist') for n in names]
+                        ExecutablePath='Contents/MacOS/'+n, MinKernel='25.0.0', MaxKernel=max_kernel, PlistPath='Contents/Info.plist') for n in names]
                     c['Kernel']['Add'] = entries + [p for p in c['Kernel']['Add'] if p['BundlePath'] not in [n+'.kext' for n in names]]
                     c['Kernel']['Quirks']['DisableLinkeditJettison'] = True
                     nv = c['NVRAM']['Add']['7C436110-AB2A-4BBB-A880-FE41995C9F82']
@@ -119,7 +122,7 @@ internal static partial class NativeOpenCoreService
                     nv['boot-args'] = ' '.join(args + ['revpatch=sbvmm', 'revblock=none'])
                     destination.write_bytes(plistlib.dumps(c, sort_keys=False))
                     """;
-                NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-", plist, candidate], stdinText: patchPy, cancellation: cancellation).GetAwaiter().GetResult();
+                NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-", plist, candidate, maxKernel], stdinText: patchPy, cancellation: cancellation).GetAwaiter().GetResult();
                 NativeToolRunner.RunCheckedAsync(ocvalidate, [candidate], cancellation: cancellation).GetAwaiter().GetResult();
                 File.Move(candidate, plist, overwrite: true);
                 _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, false, null, false, true, "", cancellation).GetAwaiter().GetResult();
@@ -129,25 +132,30 @@ internal static partial class NativeOpenCoreService
     }
 
     internal static async Task<string> SetupVmAsync(
-        string engineRoot, string toolsRoot, string vmDirectory, string isoPath, int diskGiB, int cpus, int memoryMiB, CancellationToken cancellation = default)
+        string engineRoot, string toolsRoot, string vmDirectory, string isoPath, int diskGiB, int cpus, int memoryMiB,
+        bool goldenGateProfile = false, CancellationToken cancellation = default)
     {
         if (string.IsNullOrWhiteSpace(isoPath) || !File.Exists(isoPath))
             throw new InvalidOperationException("macOS インストーラーを選択してください。");
 
-        var pin = await NativeStatusService.GetQualifiedGuestBridgePinAsync(checkAvailability: false, cancellation).ConfigureAwait(false);
-        string engineManifest = Path.Combine(engineRoot, "reims-engine.json");
-        if (!File.Exists(engineManifest)) throw new InvalidOperationException("Install and select the matching portable engine before setup.");
-        string engineId = AtomicFileStore.ReadJsonNode(engineManifest, 4 * 1024 * 1024)["id"]?.GetValue<string>() ?? "";
-        if (!IsGuestBridgeCompatible(pin, engineId))
-            throw new InvalidOperationException("Install and select the matching portable engine before setup.");
+        JsonObject? pin = null;
+        string engineId = "custom";
+        if (!goldenGateProfile) {
+            pin = await NativeStatusService.GetQualifiedGuestBridgePinAsync(checkAvailability: false, cancellation).ConfigureAwait(false);
+            string engineManifest = Path.Combine(engineRoot, "reims-engine.json");
+            if (!File.Exists(engineManifest)) throw new InvalidOperationException("Install and select the matching portable engine before setup.");
+            engineId = AtomicFileStore.ReadJsonNode(engineManifest, 4 * 1024 * 1024)["id"]?.GetValue<string>() ?? "";
+            if (!IsGuestBridgeCompatible(pin, engineId))
+                throw new InvalidOperationException("Install and select the matching portable engine before setup.");
 
-        _ = await NativeStatusService.GetQualifiedGuestBridgePinAsync(checkAvailability: true, cancellation).ConfigureAwait(false);
+            _ = await NativeStatusService.GetQualifiedGuestBridgePinAsync(checkAvailability: true, cancellation).ConfigureAwait(false);
+        }
 
         return await Task.Run(() => AtomicFileStore.WithNamedMutex(
             $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
             5000,
             "Another VM operation is in progress. Wait for it to finish, then retry.",
-            () => SetupVmCore(engineRoot, toolsRoot, vmDirectory, isoPath, diskGiB, cpus, memoryMiB, pin, engineId, cancellation)), cancellation).ConfigureAwait(false);
+            () => SetupVmCore(engineRoot, toolsRoot, vmDirectory, isoPath, diskGiB, cpus, memoryMiB, pin, engineId, goldenGateProfile, cancellation)), cancellation).ConfigureAwait(false);
     }
 
     internal static async Task<string> ImportDiskAsync(
@@ -284,7 +292,7 @@ internal static partial class NativeOpenCoreService
 
     private static string SetupVmCore(
         string engineRoot, string toolsRoot, string vmDirectory, string isoPath, int diskGiB, int cpus, int memoryMiB,
-        JsonObject pin, string engineId, CancellationToken cancellation)
+        JsonObject? pin, string engineId, bool goldenGateProfile, CancellationToken cancellation)
     {
         AtomicFileStore.AssertVmStopped(vmDirectory);
         string configPath = Path.Combine(vmDirectory, "state", "config.json");
@@ -307,38 +315,53 @@ internal static partial class NativeOpenCoreService
 
         try {
             if (!File.Exists(ocPath))
-                _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, false, null, false, true, "", cancellation).GetAwaiter().GetResult();
+                _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, false, null, false, true, "", cancellation, goldenGateProfile ? "Enable" : "Keep").GetAwaiter().GetResult();
 
             var (qmpPort, sshPort) = AllocateNewVmPorts(engineRoot, vmDirectory);
-            PrepareVmMediaAndDisksAsync(engineRoot, toolsRoot, vmDirectory, isoPath, diskGiB, qmpPort, sshPort, cancellation).GetAwaiter().GetResult();
+            PrepareVmMediaAndDisksAsync(engineRoot, toolsRoot, vmDirectory, isoPath, diskGiB, qmpPort, sshPort, cancellation, goldenGateProfile).GetAwaiter().GetResult();
 
             string identityFile = Path.Combine(vmDirectory, "state", "opencore-identity.json");
             if (!existing && !File.Exists(identityFile))
-                _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, true, null, false, true, "", cancellation).GetAwaiter().GetResult();
+                _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, true, null, false, true, "", cancellation, goldenGateProfile ? "Enable" : "Keep").GetAwaiter().GetResult();
+            else if (goldenGateProfile && !IsGoldenGateProfile(vmDirectory))
+                _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, false, null, false, true, "", cancellation, "Enable").GetAwaiter().GetResult();
 
             var config = AtomicFileStore.ReadVmConfig(vmDirectory);
             config["cpus"] = cpus;
             config["memory_mib"] = memoryMiB;
             if (!existing) config["connect_installer"] = true;
+            if (goldenGateProfile) {
+                string? ggRom = TryResolveGoldenGateRomPath(engineRoot, vmDirectory);
+                if (!string.IsNullOrWhiteSpace(ggRom))
+                    config["rom"] = ggRom;
+            }
             AtomicFileStore.WriteJsonAtomic(configPath, config, engineRoot, vmDirectory);
 
             PrepareToolsCoreAsync(engineRoot, toolsRoot, vmDirectory, cancellation).GetAwaiter().GetResult();
-            _ = ApplyGuestBridgeCoreAsync(engineRoot, toolsRoot, vmDirectory, "Enable", null, null, cancellation).GetAwaiter().GetResult();
+            if (!goldenGateProfile)
+                _ = ApplyGuestBridgeCoreAsync(engineRoot, toolsRoot, vmDirectory, "Enable", null, null, cancellation).GetAwaiter().GetResult();
 
             var prep = new JsonObject {
                 ["schema"] = 1,
                 ["complete"] = true,
                 ["engine_id"] = engineId,
-                ["guest_addon_id"] = pin["id"]?.GetValue<string>(),
+                ["guest_addon_id"] = pin?["id"]?.GetValue<string>(),
                 ["macos_installation"] = "user",
                 ["prepared_utc"] = DateTime.UtcNow.ToString("O")
             };
+            if (goldenGateProfile)
+                prep["boot_profile"] = "golden-gate-poc";
             AtomicFileStore.WriteJsonAtomic(prepPath, prep, engineRoot, vmDirectory);
 
             var sb = new StringBuilder();
-            sb.AppendLine("準備完了。インストーラー付きで起動し、macOS のインストールと初回設定を行ってください。");
-            sb.AppendLine("macOS 設定後、ReimsTools の setup.command を実行して SSH・共有機能をペアリングしてください。");
-            if (pin["limitations"] is JsonArray lims) {
+            if (goldenGateProfile) {
+                sb.AppendLine("Golden Gate (Experimental / Route A) 構成で準備完了。インストーラー付きで起動し、macOS 27 のインストールと初回設定を行ってください。");
+                sb.AppendLine("macOS 設定後、ReimsTools の setup.command を実行して SSH・共有機能をペアリングしてください。");
+            } else {
+                sb.AppendLine("準備完了。インストーラー付きで起動し、macOS のインストールと初回設定を行ってください。");
+                sb.AppendLine("macOS 設定後、ReimsTools の setup.command を実行して SSH・共有機能をペアリングしてください。");
+            }
+            if (pin?["limitations"] is JsonArray lims) {
                 foreach (var l in lims) if (l?.GetValue<string>() is { } s) sb.AppendLine(s);
             }
             return sb.ToString().TrimEnd();
@@ -390,14 +413,19 @@ internal static partial class NativeOpenCoreService
         File.Move(partial, baseDisk, overwrite: false);
         NativeToolRunner.RunCheckedAsync(qemuImg, ["create", "-f", "qcow2", "-F", "qcow2", "-b", baseDisk, activeDisk], cancellation: cancellation).GetAwaiter().GetResult();
 
-        _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, false, null, false, false, "", cancellation).GetAwaiter().GetResult();
+        _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, true, null, false, true, "", cancellation, goldenGateProfile ? "Enable" : "Keep").GetAwaiter().GetResult();
         var oc = AtomicFileStore.ReadJsonNode(Path.Combine(stateDir, "opencore.json")).AsObject();
         string vars = Path.Combine(vmDirectory, "firmware", "OVMF_VARS.fd");
         Directory.CreateDirectory(Path.GetDirectoryName(vars)!);
         File.Copy(oc["firmware_vars_template"]!.GetValue<string>(), vars, overwrite: true);
 
         var (qmpPort, sshPort) = AllocateNewVmPorts(engineRoot, vmDirectory);
-        string rom = ResolveEngineFirmwareOrRomPath(engineRoot, "rom", ".work/target/dist-vulkan/share/reims-vgpu/ReimsVgpu.rom");
+        string rom = (goldenGateProfile ? TryResolveGoldenGateRomPath(engineRoot, vmDirectory) : null)
+            ?? ResolveEngineFirmwareOrRomPath(engineRoot, "rom", ".work/target/dist-vulkan/share/reims-vgpu/ReimsVgpu.rom");
+        string idJsonPath = Path.Combine(stateDir, "opencore-identity.json");
+        string mac = File.Exists(idJsonPath)
+            ? (AtomicFileStore.ReadJsonNode(idJsonPath)["mac"]?.GetValue<string>() ?? GenerateRandomMac())
+            : GenerateRandomMac();
         var cfg = new JsonObject {
             ["schema"] = 1,
             ["cpus"] = 4,
@@ -405,7 +433,7 @@ internal static partial class NativeOpenCoreService
             ["resolution"] = "1920x1080",
             ["disk_gib"] = (int)Math.Ceiling(virtualSize / (1024.0 * 1024.0 * 1024.0)),
             ["cpu"] = "Haswell-noTSX,stepping=3,vendor=GenuineIntel,+ssse3,+sse4.2,+popcnt,+avx,+avx2,+aes,+xsave,+xsaveopt,-arat,enforce",
-            ["mac"] = GenerateRandomMac(),
+            ["mac"] = mac,
             ["qmp_port"] = qmpPort,
             ["ssh_port"] = sshPort,
             ["iso"] = "",
@@ -421,7 +449,6 @@ internal static partial class NativeOpenCoreService
             ["rom"] = rom
         };
         AtomicFileStore.WriteJsonAtomic(configPath, cfg, engineRoot, vmDirectory);
-        _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, true, null, false, true, "", cancellation, goldenGateProfile ? "Enable" : "Keep").GetAwaiter().GetResult();
         PrepareToolsCoreAsync(engineRoot, toolsRoot, vmDirectory, cancellation).GetAwaiter().GetResult();
         return goldenGateProfile
             ? "ディスクのコピーを Golden Gate (Experimental) プロファイルで新しい VM に取り込みました。元のファイルは変更していません。"
@@ -431,7 +458,7 @@ internal static partial class NativeOpenCoreService
     private static async Task<string> PrepareOpenCoreCoreAsync(
         string engineRoot, string toolsRoot, string vmDirectory,
         bool generateIdentity, string? identityJson, bool applyBootProfile, bool rebuild, string firmwareDirectory,
-        CancellationToken cancellation, string goldenGateProfile = "Keep")
+        CancellationToken cancellation, string goldenGateProfile = "Keep", string? modelOverride = null)
     {
         AtomicFileStore.AssertVmStopped(vmDirectory);
         if (generateIdentity && !rebuild) throw new InvalidOperationException("Use -GenerateIdentity with -Rebuild.");
@@ -464,7 +491,6 @@ internal static partial class NativeOpenCoreService
         if (!string.Equals(File.ReadAllText(marker).Trim(), expectedHash, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("OpenCore extraction belongs to a different release.");
 
-        string qemuImg = NativeToolRunner.ResolveEngineTool(engineRoot, "qemu_img");
         string python = NativeToolRunner.ResolvePythonExecutable(engineRoot, toolsRoot);
         string destination = Path.Combine(vmDirectory, "firmware", $"opencore-{version}");
         string efiRoot = Path.Combine(destination, "root");
@@ -518,8 +544,18 @@ internal static partial class NativeOpenCoreService
         string outputMsg = "";
 
         if (generateIdentity) {
-            var vmConfig = AtomicFileStore.ReadVmConfig(vmDirectory);
+            string cfgPathForId = Path.Combine(vmDirectory, "state", "config.json");
+            string vmMac = File.Exists(cfgPathForId)
+                ? AtomicFileStore.ReadVmConfig(vmDirectory)["mac"]!.GetValue<string>()
+                : GenerateRandomMac();
             string model = (await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-c", "import plistlib,sys; print(plistlib.load(open(sys.argv[1],'rb'))['PlatformInfo']['Generic']['SystemProductName'])", plist], cancellation: cancellation).ConfigureAwait(false)).Trim();
+            if (!string.IsNullOrWhiteSpace(modelOverride)) {
+                string trimmedModel = modelOverride.Trim();
+                string modelsOut = await NativeToolRunner.RunCheckedAsync(macserial, ["-l"], cancellation: cancellation).ConfigureAwait(false);
+                if (!MacSerialModelRegex().Matches(modelsOut).Any(m => string.Equals(m.Groups[1].Value, trimmedModel, StringComparison.Ordinal)))
+                    throw new InvalidOperationException("OpenCore が認識する Mac モデルを指定してください。");
+                model = trimmedModel;
+            }
             string pairs = await NativeToolRunner.RunCheckedAsync(macserial, ["-m", model, "-n", "1"], cancellation: cancellation).ConfigureAwait(false);
             var m = MacSerialPairRegex().Match(pairs);
             if (!m.Success) throw new InvalidOperationException("macserial did not return a serial/MLB pair.");
@@ -528,7 +564,7 @@ internal static partial class NativeOpenCoreService
                 ["model"] = model,
                 ["serial"] = m.Groups[1].Value,
                 ["mlb"] = m.Groups[2].Value,
-                ["mac"] = vmConfig["mac"]!.GetValue<string>()
+                ["mac"] = vmMac
             };
             AtomicFileStore.WriteJsonAtomic(identityPath, idObj, engineRoot, vmDirectory);
             string backup = BackupOpenCorePlist(vmDirectory, plist, "identity");
@@ -538,18 +574,17 @@ internal static partial class NativeOpenCoreService
                 c = plistlib.loads(p.read_bytes())
                 i = json.loads(manifest.read_text(encoding='utf-8-sig'))
                 g = c['PlatformInfo']['Generic']
-                assert g['SystemProductName'] == i['model'], 'Keep the installed Mac model'
                 uuid.UUID(g['SystemUUID'])
                 rom = bytes.fromhex(i['mac'].replace(':', ''))
-                assert len(rom) == 6 and not rom[0] & 1, 'ROM must be a unicast VM MAC'
-                g.update(SystemSerialNumber=i['serial'], MLB=i['mlb'], ROM=rom)
+                assert len(rom) == 6 and not rom[0] & 1, 'ROM must be a nonzero unicast VM MAC'
+                g.update(SystemProductName=i['model'], SystemSerialNumber=i['serial'], MLB=i['mlb'], ROM=rom)
                 c['PlatformInfo'].update(Automatic=True, UpdateDataHub=True, UpdateNVRAM=True, UpdateSMBIOS=True)
                 i.update(uuid=g['SystemUUID'], rom=rom.hex())
                 p.write_bytes(plistlib.dumps(c, sort_keys=False))
                 manifest.write_text(json.dumps(i, indent=2) + '\n', encoding='utf-8')
                 """;
             await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-", plist, identityPath], stdinText: pyGen, cancellation: cancellation).ConfigureAwait(false);
-            outputMsg = $"Generated a VM-specific identity; preserved SystemUUID. Backup: {backup}";
+            outputMsg = $"Generated a VM-specific identity ({model}); preserved SystemUUID. Backup: {backup}";
         }
 
         if (applyBootProfile) {
@@ -563,6 +598,8 @@ internal static partial class NativeOpenCoreService
         }
 
         if (goldenGateProfile != "Keep") {
+            if (goldenGateProfile == "Enable")
+                await StageGoldenGateKextsAsync(engineRoot, vmDirectory, supportRoot, Path.Combine(efiRoot, "EFI", "OC", "Kexts"), cancellation).ConfigureAwait(false);
             string backup = BackupOpenCorePlist(vmDirectory, plist, "golden-gate-profile");
             string candidate = backup + ".candidate";
             string ggPy = NativeStatusService.ResolveScriptAssetPath("opencore/golden-gate-profile.py");
@@ -637,7 +674,7 @@ internal static partial class NativeOpenCoreService
         }
 
         if (rebuild || !File.Exists(image))
-            await BuildAndVerifyOpenCoreImageAsync(qemuImg, efiRoot, image, cancellation).ConfigureAwait(false);
+            await BuildAndVerifyOpenCoreImageAsync(efiRoot, image, cancellation).ConfigureAwait(false);
 
         string? resolvedProfile = goldenGateProfile switch {
             "Enable" => "golden-gate-poc",
@@ -664,6 +701,17 @@ internal static partial class NativeOpenCoreService
         if (!string.IsNullOrEmpty(resolvedProfile))
             nextManifest["boot_profile"] = resolvedProfile;
         AtomicFileStore.WriteJsonAtomic(manifestPath, nextManifest, engineRoot, vmDirectory);
+        string vmConfigPath = Path.Combine(vmDirectory, "state", "config.json");
+        if (goldenGateProfile != "Keep" && File.Exists(vmConfigPath)) {
+            var vmConfig = AtomicFileStore.ReadVmConfig(vmDirectory);
+            string? nextRom = goldenGateProfile == "Enable"
+                ? TryResolveGoldenGateRomPath(engineRoot, vmDirectory)
+                : TryResolveStandardRomPath(engineRoot);
+            if (!string.IsNullOrWhiteSpace(nextRom)) {
+                vmConfig["rom"] = nextRom;
+                AtomicFileStore.WriteJsonAtomic(vmConfigPath, vmConfig, engineRoot, vmDirectory);
+            }
+        }
         return string.IsNullOrEmpty(outputMsg) ? nextManifest.ToJsonString() : outputMsg;
     }
 
@@ -749,8 +797,7 @@ internal static partial class NativeOpenCoreService
             string newPlist = Path.Combine(slotRoot, "EFI", "OC", "config.plist");
             await NativeToolRunner.RunCheckedAsync(ocvalidate, [newPlist], cancellation: cancellation).ConfigureAwait(false);
             string newImage = Path.Combine(slot, "OpenCore.img");
-            string qemuImg = NativeToolRunner.ResolveEngineTool(engineRoot, "qemu_img");
-            await BuildAndVerifyOpenCoreImageAsync(qemuImg, slotRoot, newImage, cancellation).ConfigureAwait(false);
+            await BuildAndVerifyOpenCoreImageAsync(slotRoot, newImage, cancellation).ConfigureAwait(false);
 
             AtomicFileStore.AssertVmStopped(vmDirectory);
             if (!string.Equals(NativeToolRunner.ComputeSha256Upper(statePath), stateHash, StringComparison.Ordinal) ||
@@ -785,7 +832,8 @@ internal static partial class NativeOpenCoreService
 
     private static async Task PrepareVmMediaAndDisksAsync(
         string engineRoot, string toolsRoot, string vmDirectory,
-        string isoPath, int diskGiB, int qmpPort, int sshPort, CancellationToken cancellation)
+        string isoPath, int diskGiB, int qmpPort, int sshPort, CancellationToken cancellation,
+        bool goldenGateProfile = false)
     {
         var isoFile = new FileInfo(isoPath);
         if (!isoFile.Exists) throw new FileNotFoundException("Installer image not found.", isoPath);
@@ -891,7 +939,8 @@ internal static partial class NativeOpenCoreService
         Directory.CreateDirectory(Path.GetDirectoryName(vars)!);
         if (!File.Exists(vars)) File.Copy(fwTemplate, vars, overwrite: false);
 
-        string rom = ResolveEngineFirmwareOrRomPath(engineRoot, "rom", ".work/target/dist-vulkan/share/reims-vgpu/ReimsVgpu.rom");
+        string rom = (goldenGateProfile ? TryResolveGoldenGateRomPath(engineRoot, vmDirectory) : null)
+            ?? ResolveEngineFirmwareOrRomPath(engineRoot, "rom", ".work/target/dist-vulkan/share/reims-vgpu/ReimsVgpu.rom");
         var cfg = new JsonObject {
             ["schema"] = 1,
             ["cpus"] = 8,
@@ -980,24 +1029,8 @@ internal static partial class NativeOpenCoreService
         throw new InvalidDataException("FAT root volume label missing.");
     }
 
-    private static async Task BuildAndVerifyOpenCoreImageAsync(string qemuImg, string efiRoot, string destinationImage, CancellationToken cancellation)
-    {
-        string partial = destinationImage + ".partial";
-        if (File.Exists(partial)) File.Delete(partial);
-        try {
-            await NativeToolRunner.RunCheckedAsync(qemuImg, ["convert", "-f", "vvfat", "-O", "raw", "fat:" + efiRoot.Replace('\\', '/'), partial], cancellation: cancellation).ConfigureAwait(false);
-            using (var stream = File.OpenRead(partial)) {
-                stream.Seek(510, SeekOrigin.Begin);
-                if (stream.ReadByte() != 0x55 || stream.ReadByte() != 0xAA) throw new InvalidDataException("vvfat did not produce an MBR.");
-                stream.Seek(450, SeekOrigin.Begin);
-                int partType = stream.ReadByte();
-                if (partType is not (0x06 or 0x0E)) throw new InvalidDataException("Expected vvfat FAT16 partition type.");
-            }
-            File.Move(partial, destinationImage, overwrite: true);
-        } finally {
-            if (File.Exists(partial)) try { File.Delete(partial); } catch { }
-        }
-    }
+    private static Task BuildAndVerifyOpenCoreImageAsync(string efiRoot, string destinationImage, CancellationToken cancellation) =>
+        Task.Run(() => NativeOpenCoreImage.BuildAndVerifyGptFat32(efiRoot, destinationImage, "OPENCORE", cancellation), cancellation);
 
     private static (int Qmp, int Ssh) AllocateNewVmPorts(string engineRoot, string vmDirectory)
     {
@@ -1076,8 +1109,21 @@ internal static partial class NativeOpenCoreService
     {
         if (recorded is not null) return Path.GetDirectoryName(recorded["firmware_code"]!.GetValue<string>())!;
         if (NativeToolRunner.IsPortableEngine(engineRoot)) return ResolveEngineFirmwareOrRomPath(engineRoot, "firmware", "");
-        string sourceDir = Path.Combine(engineRoot, "build", "qemu", "pc-bios");
-        if (File.Exists(Path.Combine(sourceDir, "edk2-x86_64-code.fd"))) return sourceDir;
+        string[] candidates = [
+            Path.Combine(engineRoot, "build", "qemu", "pc-bios"),
+            Path.Combine(engineRoot, "share", "qemu"),
+            Path.Combine(engineRoot, "share"),
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(engineRoot)) ?? "", "share", "qemu"),
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(engineRoot)) ?? "", "share")
+        ];
+        foreach (string dir in candidates) {
+            if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "edk2-x86_64-code.fd")) && File.Exists(Path.Combine(dir, "edk2-i386-vars.fd")))
+                return dir;
+        }
+        foreach (string dir in candidates) {
+            if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "edk2-x86_64-code.fd")))
+                return dir;
+        }
         throw new FileNotFoundException("Select a firmware directory containing matched OVMF files.");
     }
 
@@ -1090,6 +1136,174 @@ internal static partial class NativeOpenCoreService
             return NativeStatusService.JoinPackagePath(engineRoot, rel);
         }
         return Path.Combine(engineRoot, sourceFallback);
+    }
+
+    internal static bool IsGoldenGateProfile(string vmDirectory)
+    {
+        string ocPath = Path.Combine(vmDirectory, "state", "opencore.json");
+        bool hasManifestKey = false;
+        if (File.Exists(ocPath)) {
+            try {
+                var oc = AtomicFileStore.ReadJsonNode(ocPath).AsObject();
+                hasManifestKey = oc.ContainsKey("boot_profile");
+                if (string.Equals(oc["boot_profile"]?.GetValue<string>(), "golden-gate-poc", StringComparison.Ordinal))
+                    return true;
+                if (hasManifestKey)
+                    return false;
+            } catch { }
+        }
+        string configPath = Path.Combine(vmDirectory, "state", "config.json");
+        if (File.Exists(configPath)) {
+            try {
+                var cfg = AtomicFileStore.ReadJsonNode(configPath).AsObject();
+                string? rom = cfg["rom"]?.GetValue<string>();
+                if (!string.IsNullOrWhiteSpace(rom) &&
+                    string.Equals(Path.GetFileName(rom), "ReimsGraphics.rom", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            } catch { }
+        }
+        return false;
+    }
+
+    internal static string? TryResolveStandardRomPath(string engineRoot)
+    {
+        try {
+            string path = ResolveEngineFirmwareOrRomPath(engineRoot, "rom", ".work/target/dist-vulkan/share/reims-vgpu/ReimsVgpu.rom");
+            return File.Exists(path) ? path : null;
+        } catch {
+            return null;
+        }
+    }
+
+    internal static string? TryResolveGoldenGateRomPath(string engineRoot, string vmDirectory, string? qemuExe = null)
+    {
+        var candidates = new List<string>();
+        string manifestPath = Path.Combine(engineRoot, "reims-engine.json");
+        if (File.Exists(manifestPath)) {
+            try {
+                var doc = AtomicFileStore.ReadJsonNode(manifestPath, 4 * 1024 * 1024).AsObject();
+                string? rel = doc["paths"]?["graphics_rom"]?.GetValue<string>();
+                if (!string.IsNullOrWhiteSpace(rel))
+                    candidates.Add(NativeStatusService.JoinPackagePath(engineRoot, rel));
+            } catch { }
+        }
+        candidates.Add(Path.Combine(engineRoot, "share", "reims", "ReimsGraphics.rom"));
+        candidates.Add(Path.Combine(engineRoot, "share", "reims-vgpu", "ReimsGraphics.rom"));
+        candidates.Add(Path.Combine(engineRoot, "share", "ReimsGraphics.rom"));
+        string? parentDir = Path.GetDirectoryName(Path.GetFullPath(engineRoot));
+        if (!string.IsNullOrEmpty(parentDir)) {
+            candidates.Add(Path.Combine(parentDir, "share", "reims", "ReimsGraphics.rom"));
+            candidates.Add(Path.Combine(parentDir, "share", "ReimsGraphics.rom"));
+        }
+        candidates.Add(Path.Combine(engineRoot, "firmware", "prebuilt", "ReimsGraphics.rom"));
+        candidates.Add(Path.Combine(engineRoot, ".work", "target", "dist-vulkan", "share", "reims-vgpu", "ReimsGraphics.rom"));
+        if (!string.IsNullOrWhiteSpace(qemuExe)) {
+            string? qemuDir = Path.GetDirectoryName(Path.GetFullPath(qemuExe));
+            if (!string.IsNullOrEmpty(qemuDir)) {
+                candidates.Add(Path.Combine(qemuDir, "ReimsGraphics.rom"));
+                string? qemuRoot = Path.GetDirectoryName(qemuDir);
+                if (!string.IsNullOrEmpty(qemuRoot)) {
+                    candidates.Add(Path.Combine(qemuRoot, "share", "ReimsGraphics.rom"));
+                    candidates.Add(Path.Combine(qemuRoot, "share", "reims", "ReimsGraphics.rom"));
+                    candidates.Add(Path.Combine(qemuRoot, "share", "reims-vgpu", "ReimsGraphics.rom"));
+                }
+            }
+        }
+        candidates.Add(Path.Combine(vmDirectory, "firmware", "ReimsGraphics.rom"));
+        foreach (string probeRoot in new[] { engineRoot, AppContext.BaseDirectory }) {
+            string? cur = Path.GetFullPath(probeRoot);
+            for (int depth = 0; depth < 5 && !string.IsNullOrEmpty(cur); depth++) {
+                candidates.Add(Path.Combine(cur, "firmware", "prebuilt", "ReimsGraphics.rom"));
+                candidates.Add(Path.Combine(cur, ".work", "target", "dist-vulkan", "share", "reims-vgpu", "ReimsGraphics.rom"));
+                candidates.Add(Path.Combine(cur, "reims", "firmware", "prebuilt", "ReimsGraphics.rom"));
+                cur = Path.GetDirectoryName(cur);
+            }
+        }
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    internal static string? TryResolveGoldenGateKextsDir(string engineRoot, string vmDirectory)
+    {
+        var candidates = new List<string>();
+        string manifestPath = Path.Combine(engineRoot, "reims-engine.json");
+        if (File.Exists(manifestPath)) {
+            try {
+                var doc = AtomicFileStore.ReadJsonNode(manifestPath, 4 * 1024 * 1024).AsObject();
+                string? rel = doc["paths"]?["graphics_kexts"]?.GetValue<string>();
+                if (!string.IsNullOrWhiteSpace(rel))
+                    candidates.Add(NativeStatusService.JoinPackagePath(engineRoot, rel));
+            } catch { }
+        }
+        candidates.Add(Path.Combine(engineRoot, "share", "reims", "kexts"));
+        candidates.Add(Path.Combine(engineRoot, "share", "reims-vgpu", "kexts"));
+        candidates.Add(Path.Combine(engineRoot, "guest", "prebuilt"));
+        candidates.Add(Path.Combine(vmDirectory, "firmware", "kexts"));
+        foreach (string probeRoot in new[] { engineRoot, AppContext.BaseDirectory }) {
+            string? cur = Path.GetFullPath(probeRoot);
+            for (int depth = 0; depth < 5 && !string.IsNullOrEmpty(cur); depth++) {
+                candidates.Add(Path.Combine(cur, "guest", "prebuilt"));
+                candidates.Add(Path.Combine(cur, "reims", "guest", "prebuilt"));
+                cur = Path.GetDirectoryName(cur);
+            }
+        }
+        return candidates.FirstOrDefault(dir =>
+            Directory.Exists(dir) &&
+            Directory.Exists(Path.Combine(dir, "Graft.kext")) &&
+            Directory.Exists(Path.Combine(dir, "ReimsGraphics.kext")) &&
+            Directory.Exists(Path.Combine(dir, "RgfxGate.kext")));
+    }
+
+    private static async Task StageGoldenGateKextsAsync(
+        string engineRoot, string vmDirectory, string supportRoot, string kextsDest, CancellationToken cancellation)
+    {
+        Directory.CreateDirectory(kextsDest);
+        string? prebuiltDir = TryResolveGoldenGateKextsDir(engineRoot, vmDirectory);
+        if (!string.IsNullOrWhiteSpace(prebuiltDir)) {
+            foreach (string bundle in new[] { "Graft.kext", "ReimsGraphics.kext", "RgfxGate.kext" }) {
+                string src = Path.Combine(prebuiltDir, bundle);
+                if (!Directory.Exists(src)) continue;
+                string dst = Path.Combine(kextsDest, bundle);
+                if (Directory.Exists(dst)) Directory.Delete(dst, recursive: true);
+                CopyDirectoryRecursive(src, dst);
+            }
+        }
+
+        string downloads = Path.Combine(supportRoot, "downloads");
+        Directory.CreateDirectory(downloads);
+        foreach (var (name, version, sha) in UpdatePackages) {
+            string bundleName = $"{name}.kext";
+            string dst = Path.Combine(kextsDest, bundleName);
+            if (Directory.Exists(dst)) continue;
+
+            if (!string.IsNullOrWhiteSpace(prebuiltDir)) {
+                string bundled = Path.Combine(prebuiltDir, bundleName);
+                if (Directory.Exists(bundled)) {
+                    CopyDirectoryRecursive(bundled, dst);
+                    continue;
+                }
+            }
+
+            string expanded = Path.Combine(supportRoot, "kexts", $"{name}-{version}");
+            string? kextDir = Directory.Exists(expanded)
+                ? Directory.EnumerateDirectories(expanded, bundleName, SearchOption.AllDirectories).FirstOrDefault()
+                : null;
+            if (kextDir is null) {
+                try {
+                    string archive = Path.Combine(downloads, $"{name}-{version}-RELEASE.zip");
+                    string url = $"https://github.com/acidanthera/{name}/releases/download/{version}/{name}-{version}-RELEASE.zip";
+                    await NativeToolRunner.DownloadVerifiedAsync(url, sha, 0, archive, null, cancellation).ConfigureAwait(false);
+                    if (Directory.Exists(expanded)) Directory.Delete(expanded, recursive: true);
+                    NativeToolRunner.ExpandZipSafely(archive, expanded, cancellation);
+                    kextDir = Directory.EnumerateDirectories(expanded, bundleName, SearchOption.AllDirectories).FirstOrDefault();
+                } catch when (!cancellation.IsCancellationRequested) {
+                    kextDir = null;
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(kextDir) && Directory.Exists(kextDir)) {
+                if (Directory.Exists(dst)) Directory.Delete(dst, recursive: true);
+                CopyDirectoryRecursive(kextDir, dst);
+            }
+        }
     }
 
     private static bool IsGuestBridgeCompatible(JsonObject pin, string engineId)

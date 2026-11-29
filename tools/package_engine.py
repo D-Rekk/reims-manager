@@ -188,6 +188,11 @@ def package_engine(args, lock):
     usb = libusb_inputs(args, lock)
     library = args.reims_dist/'lib' if args.reims_dist else qemu
     rom = args.reims_dist/'share/reims-vgpu/ReimsVgpu.rom' if args.reims_dist else qemu/'ReimsVgpu.rom'
+    graphics_rom_candidates = [
+        (args.reims_dist/'share/reims-vgpu/ReimsGraphics.rom') if args.reims_dist else (qemu/'ReimsGraphics.rom'),
+        args.source/'firmware/prebuilt/ReimsGraphics.rom',
+    ]
+    graphics_rom = next((p for p in graphics_rom_candidates if p.is_file()), None)
     if args.reims_dist:
         expected = args.source/'crates/reims-vgpu-c/include/reims_vgpu.h'
         if (args.reims_dist/'include/reims_vgpu.h').read_bytes() != expected.read_bytes():
@@ -217,6 +222,18 @@ def package_engine(args, lock):
         target = out/'share/qemu'/name.removesuffix('.bz2')
         target.write_bytes(bz2.decompress(source.read_bytes()) if name.endswith('.bz2') else source.read_bytes())
     shutil.copy2(rom, out/'share/reims/ReimsVgpu.rom')
+    if graphics_rom is not None:
+        shutil.copy2(graphics_rom, out/'share/reims/ReimsGraphics.rom')
+    prebuilt_kexts = args.source/'guest/prebuilt'
+    required_kexts = ('Graft.kext', 'ReimsGraphics.kext', 'RgfxGate.kext')
+    has_graphics_kexts = all((prebuilt_kexts/name).is_dir() for name in required_kexts)
+    if has_graphics_kexts:
+        kexts_out = out/'share/reims/kexts'
+        kexts_out.mkdir(parents=True, exist_ok=True)
+        for name in required_kexts:
+            shutil.copytree(prebuilt_kexts/name, kexts_out/name, dirs_exist_ok=True)
+        if (prebuilt_kexts/'set.toml').is_file():
+            shutil.copy2(prebuilt_kexts/'set.toml', kexts_out/'set.toml')
     shutil.copy2(args.downloads/lock['opencore']['file'], out/'downloads'/lock['opencore']['file'])
     for name in ('GPL-2.0-or-later.txt', 'GPL-3.0-or-later.txt', 'LGPL-3.0-or-later.txt'):
         # Reims uses SPDX-named LICENSES; fail rather than omit its licenses.
@@ -236,6 +253,10 @@ def package_engine(args, lock):
                  seven_zip='bin/7z.exe', firmware='share/qemu', firmware_code='share/qemu/edk2-x86_64-code.fd',
                  firmware_vars='share/qemu/edk2-i386-vars.fd', rom='share/reims/ReimsVgpu.rom',
                  opencore_archive='downloads/'+lock['opencore']['file'])
+    if graphics_rom is not None:
+        paths['graphics_rom'] = 'share/reims/ReimsGraphics.rom'
+    if has_graphics_kexts:
+        paths['graphics_kexts'] = 'share/reims/kexts'
     files = {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
              for p in sorted(out.rglob('*')) if p.is_file()}
     manifest = dict(schema=1, id=lock['id'], sources=lock['sources'], paths=paths, files=files)

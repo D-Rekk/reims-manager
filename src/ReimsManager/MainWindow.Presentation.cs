@@ -112,6 +112,7 @@ public partial class MainWindow
             field.IsEnabled = editHardware;
         if (DiskSize is not null) DiskSize.IsEnabled = !IsUiBusy && CanOperate("ExpandDisk");
         if (Iso is not null) Iso.IsEnabled = NewDiskSize.IsEnabled = StartAfterSetup.IsEnabled = !IsUiBusy && CanOperate("Setup");
+        if (GoldenGateSetupCheck is not null) GoldenGateSetupCheck.IsEnabled = !IsUiBusy && CanOperate("Setup");
         Uplink.IsEnabled = editHardware && Bridge.IsChecked == true;
         NetworkTapDetails.Visibility = Bridge.IsChecked == true && Uplink.SelectedItem is not NetworkUplink { Kind: "wifi" } && !WifiForwarderState.IsMacNat(hardwareForwarder)
             ? Visibility.Visible : Visibility.Collapsed;
@@ -126,6 +127,8 @@ public partial class MainWindow
         }
         foreach (UIElement field in new UIElement[] { IdentityModel, IdentitySerial, IdentityMlb, IdentityUuid, IdentityRom })
             field.IsEnabled = !IsUiBusy && CanOperate("SetIdentity");
+        if (GenerateIdentityButton is not null) GenerateIdentityButton.IsEnabled = !IsUiBusy && CanOperate("GenerateIdentity");
+        if (SaveIdentityButton is not null) SaveIdentityButton.IsEnabled = !IsUiBusy && identityDirty && CanOperate("SetIdentity");
 
         Tabs.IsEnabled = !IsUiBusy;
         Library.IsEnabled = LibrarySearch.IsEnabled = WorkspaceNavigation.IsEnabled = SettingsSectionNav.IsEnabled = !IsUiBusy;

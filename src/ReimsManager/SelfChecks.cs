@@ -2,8 +2,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using ReimsManager.Services;
 
 namespace ReimsManager;
 
@@ -20,6 +23,7 @@ internal static class SelfChecks
         await ManagerControlChecks.Run(Path.Combine(folder, "control-target-checks"));
         CheckSafeCreation(folder);
         CheckUsbDriverResult(folder);
+        CheckOpenCoreGptAndGoldenGateArgs(folder);
         await CheckQmp(false);
         await CheckQmp(true);
         string runtimeDirectory=Path.Combine(folder,"identity-check","state");
@@ -307,6 +311,99 @@ internal static class SelfChecks
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
         try { await BackendCommand.Run(Command("Start-Sleep -Seconds 30"), null, true, cancellation.Token); throw new Exception("Read-only helper cancellation was ignored"); }
         catch (OperationCanceledException) { }
+    }
+
+    private static void CheckOpenCoreGptAndGoldenGateArgs(string folder)
+    {
+        string work = Path.Combine(folder, "opencore-gpt-check");
+        string efiRoot = Path.Combine(work, "root");
+        Directory.CreateDirectory(Path.Combine(efiRoot, "EFI", "BOOT"));
+        Directory.CreateDirectory(Path.Combine(efiRoot, "EFI", "OC", "Drivers"));
+        Directory.CreateDirectory(Path.Combine(efiRoot, "EFI", "OC", "Kexts", "Lilu.kext", "Contents", "MacOS"));
+
+        byte[] largePayload = new byte[128 * 1024 + 37];
+        RandomNumberGenerator.Fill(largePayload);
+        File.WriteAllBytes(Path.Combine(efiRoot, "EFI", "BOOT", "BOOTX64.efi"), largePayload);
+        byte[] midPayload = new byte[64 * 1024 + 13];
+        RandomNumberGenerator.Fill(midPayload);
+        File.WriteAllBytes(Path.Combine(efiRoot, "EFI", "OC", "OpenCore.efi"), midPayload);
+        File.WriteAllText(Path.Combine(efiRoot, "EFI", "OC", "config.plist"), "<plist><dict><key>Test</key><true/></dict></plist>", Encoding.UTF8);
+        File.WriteAllBytes(Path.Combine(efiRoot, "EFI", "OC", "Empty.txt"), []);
+        File.WriteAllBytes(Path.Combine(efiRoot, "EFI", "OC", "Kexts", "Lilu.kext", "Contents", "MacOS", "Lilu"), RandomNumberGenerator.GetBytes(8192));
+        for (int i = 1; i <= 36; i++) {
+            File.WriteAllBytes(
+                Path.Combine(efiRoot, "EFI", "OC", "Drivers", $"Driver_LongName_{i:00}.efi"),
+                RandomNumberGenerator.GetBytes(512 + i * 7));
+        }
+
+        string imgPath = Path.Combine(work, "OpenCore.img");
+        NativeOpenCoreImage.BuildAndVerifyGptFat32(efiRoot, imgPath, "OPENCORE");
+        NativeOpenCoreImage.VerifyGptFat32(imgPath, efiRoot);
+
+        string corruptImg = Path.Combine(work, "Corrupt.img");
+        File.Copy(imgPath, corruptImg, overwrite: true);
+        using (var fs = new FileStream(corruptImg, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+            fs.Seek(512 + 24, SeekOrigin.Begin);
+            int b = fs.ReadByte();
+            fs.Seek(512 + 24, SeekOrigin.Begin);
+            fs.WriteByte((byte)(b ^ 0x5A));
+        }
+        bool rejectedCorrupt = false;
+        try {
+            NativeOpenCoreImage.VerifyGptFat32(corruptImg, efiRoot);
+        } catch (InvalidDataException) {
+            rejectedCorrupt = true;
+        }
+        if (!rejectedCorrupt) throw new Exception("VerifyGptFat32 failed to reject a corrupted GPT header");
+
+        string engineDir = Path.Combine(work, "engine");
+        string vmDir = Path.Combine(work, "vm");
+        string runDir = Path.Combine(vmDir, "logs", "run");
+        Directory.CreateDirectory(engineDir);
+        Directory.CreateDirectory(runDir);
+        var cfg = new JsonObject {
+            ["cpus"] = 8,
+            ["memory_mib"] = 8192,
+            ["resolution"] = "1920x1080",
+            ["cpu"] = "Haswell-noTSX",
+            ["mac"] = "52:54:00:12:34:56",
+            ["qmp_port"] = 4444,
+            ["ssh_port"] = 2222,
+            ["audio"] = "dsound",
+            ["microphone"] = false,
+            ["rom"] = Path.Combine(engineDir, "share", "reims", "ReimsVgpu.rom"),
+            ["opencore"] = imgPath,
+            ["firmware_code"] = Path.Combine(vmDir, "OVMF_CODE.fd"),
+            ["firmware_vars"] = Path.Combine(vmDir, "OVMF_VARS.fd"),
+            ["active_disk"] = Path.Combine(vmDir, "current.qcow2"),
+            ["network"] = new JsonObject { ["mode"] = "nat" }
+        };
+
+        string[] tahoeArgs = [.. NativeGuestAndLaunchService.BuildQemuArguments(engineDir, vmDir, cfg, runDir, paused: false, withoutInstaller: true, hideHostCursor: true, goldenGate: false)];
+        string tahoeLine = string.Join(" ", tahoeArgs);
+        if (!tahoeLine.Contains("apple-gfx-pci") || !tahoeLine.Contains("display-modes") ||
+            !tahoeLine.Contains("hide-host-cursor") || !tahoeLine.Contains("x-speed=16,x-width=32"))
+            throw new Exception("Standard Tahoe QEMU arguments lost expected apple-gfx-pci properties");
+        if (tahoeLine.Contains("memory-backend-ram") || tahoeLine.Contains("reims-graphics-pci"))
+            throw new Exception("Standard Tahoe QEMU arguments unexpectedly included Golden Gate options");
+        string tahoeStripped = string.Join(" ", NativeGuestAndLaunchService.StripVariableLaunchFlags(tahoeArgs));
+        if (tahoeStripped.Contains("hide-host-cursor"))
+            throw new Exception("StripVariableLaunchFlags failed to strip hide-host-cursor from apple-gfx-pci");
+
+        string ggRomPath = Path.Combine(engineDir, "share", "ReimsGraphics.rom");
+        string[] ggArgs = [.. NativeGuestAndLaunchService.BuildQemuArguments(engineDir, vmDir, cfg, runDir, paused: false, withoutInstaller: true, hideHostCursor: false, goldenGate: true, romOverride: ggRomPath)];
+        string ggLine = string.Join(" ", ggArgs);
+        if (!ggLine.Contains("reims-graphics-pci") || !ggLine.Contains("ReimsGraphics.rom") ||
+            !ggLine.Contains("q35,memory-backend=ram,max-ram-below-4g=1G") ||
+            !ggLine.Contains("memory-backend-ram,id=ram,size=8192M,share=on") ||
+            !ggLine.Contains("speed=16,width=32"))
+            throw new Exception("Golden Gate QEMU arguments missed required reims-graphics-pci or shared RAM flags");
+        if (ggLine.Contains("apple-gfx-pci") || ggLine.Contains("display-modes") ||
+            ggLine.Contains("hide-host-cursor") || ggLine.Contains("x-speed=16"))
+            throw new Exception("Golden Gate QEMU arguments included unsupported apple-gfx-pci properties");
+        string[] ggStripped = NativeGuestAndLaunchService.StripVariableLaunchFlags(ggArgs);
+        if (ggStripped.Length != ggArgs.Length)
+            throw new Exception("StripVariableLaunchFlags unexpectedly altered Golden Gate arguments");
     }
 
     private static async Task CheckQmp(bool error)

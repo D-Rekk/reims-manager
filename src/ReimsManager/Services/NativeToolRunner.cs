@@ -46,6 +46,14 @@ internal static class NativeToolRunner
         string built = Path.Combine(engineRoot, "build", "qemu", exeName);
         if (exeName.StartsWith("qemu-", StringComparison.OrdinalIgnoreCase) && File.Exists(built))
             return built;
+        foreach (string probe in new[] {
+            Path.Combine(engineRoot, exeName),
+            Path.Combine(engineRoot, "bin", exeName),
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(engineRoot)) ?? "", "bin", exeName)
+        }) {
+            if (!string.IsNullOrEmpty(probe) && File.Exists(probe))
+                return probe;
+        }
         string? msysRoot = Environment.GetEnvironmentVariable("REIMS_MSYS2_ROOT");
         if (string.IsNullOrWhiteSpace(msysRoot))
             msysRoot = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "msys64");

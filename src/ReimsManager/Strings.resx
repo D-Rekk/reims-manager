@@ -2811,4 +2811,25 @@ Windows の LAN が一時的に切断され、IP アドレスが変わる場合�
   <data name="保存していない設定があります。「変更を保存」または「破棄」で確定してから起動してください。" xml:space="preserve">
     <value>保存していない設定があります。「変更を保存」または「破棄」で確定してから起動してください。</value>
   </data>
+  <data name="Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。" xml:space="preserve">
+    <value>Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。</value>
+  </data>
+  <data name="Golden Gate (macOS 27 / Experimental) 構成を使う" xml:space="preserve">
+    <value>Golden Gate (macOS 27 / Experimental) 構成を使う</value>
+  </data>
+  <data name="取り込む仮想ディスクを macOS 27 Golden Gate (Experimental / Route A) 構成にしますか？" xml:space="preserve">
+    <value>取り込む仮想ディスクを macOS 27 Golden Gate (Experimental / Route A) 構成にしますか？</value>
+  </data>
+  <data name="「はい」: Golden Gate (reims-graphics-pci / 緩和プロファイル)" xml:space="preserve">
+    <value>「はい」: Golden Gate (reims-graphics-pci / 緩和プロファイル)</value>
+  </data>
+  <data name="「いいえ」: 標準構成 (Tahoe / apple-gfx-pci)" xml:space="preserve">
+    <value>「いいえ」: 標準構成 (Tahoe / apple-gfx-pci)</value>
+  </data>
+  <data name="仮想ディスクの取り込み構成" xml:space="preserve">
+    <value>仮想ディスクの取り込み構成</value>
+  </data>
+  <data name="モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
+    <value>モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。</value>
+  </data>
 </root>

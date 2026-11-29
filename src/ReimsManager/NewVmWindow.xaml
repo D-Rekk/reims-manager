@@ -42,6 +42,7 @@
      <TextBlock Text="{local:Loc &apos;仮想ディスクは使用量に応じて増えます。選んだフォルダーの中に VM ごとのフォルダーを作成します。&apos;}" TextWrapping="Wrap" Margin="0,10,0,0" Opacity="0.75"/>
      <TextBlock x:Name="MemoryPlan" TextWrapping="Wrap" Margin="0,20,0,8" AutomationProperties.LiveSetting="Polite"/>
      <CheckBox x:Name="StartAfterCreation" Content="{local:Loc &apos;準備ができたらインストーラーを起動する&apos;}" IsChecked="True" Margin="0,8,0,0"/>
+     <CheckBox x:Name="GoldenGateProfileCheck" Content="{local:Loc &apos;Golden Gate (macOS 27 / Experimental) 構成を使う&apos;}" IsChecked="False" Margin="0,6,0,0"/>
      <TextBlock Text="{local:Loc &apos;QEMU・OpenCore・OVMF・GPU ROM・ゲスト用アドオンを自動で準備します。macOS のインストールと初回設定は VM の画面で行ってください。&apos;}" TextWrapping="Wrap" Margin="0,16,0,0" Opacity="0.75"/>
     </StackPanel>
    </ScrollViewer>

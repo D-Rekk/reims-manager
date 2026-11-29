@@ -394,6 +394,7 @@
                             </StackPanel>
                             <CheckBox x:Name="StartAfterSetup" Content="{local:Loc '準備完了後すぐに起動する'}" IsChecked="True" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
                           </StackPanel>
+                          <CheckBox x:Name="GoldenGateSetupCheck" Content="{local:Loc 'Golden Gate (macOS 27 / Experimental) 構成を使う'}" IsChecked="False" Margin="0,0,0,12"/>
                           <Button Content="{local:Loc '仮想ディスクと OpenCore を準備'}" Tag="Setup" Click="Setup" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
                         </StackPanel>
                       </Border>
@@ -975,12 +976,13 @@
                       <TabItem Header="{local:Loc '詳細・ログ'}">
                         <ScrollViewer x:Name="AdvancedScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                           <StackPanel>
-                            <Expander x:Name="IdentityExpander" Header="{local:Loc 'Mac の識別情報 (SMBIOS)'}" Margin="0,0,0,8">
+                            <Expander x:Name="IdentityExpander" IsExpanded="True" Header="{local:Loc 'Mac の識別情報 (SMBIOS)'}" Margin="0,0,0,8">
                               <Border Style="{StaticResource SettingRowCard}" Margin="0,6,0,0">
                                 <StackPanel>
                                   <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,8">
                                     <Button Content="{local:Loc '再読み込み'}" Tag="GetIdentity" Click="LoadIdentityClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
-                                    <Button x:Name="GenerateIdentityButton" Content="{local:Loc 'ランダム生成…'}" Tag="GenerateIdentity" Click="GenerateIdentity" Style="{StaticResource CompactButton}"/>
+                                    <Button x:Name="GenerateIdentityButton" Content="{local:Loc 'ランダム生成…'}" Tag="GenerateIdentity" Click="GenerateIdentity" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
+                                    <Button x:Name="SaveIdentityButton" Content="{local:Loc '識別情報を保存'}" Click="SaveIdentity" Style="{StaticResource PrimaryButton}"/>
                                   </WrapPanel>
                                   <Grid>
                                     <Grid.ColumnDefinitions>
@@ -1029,7 +1031,7 @@
                                   <Button x:Name="EnableGoldenGateProfileButton" Content="{local:Loc 'Golden Gate (Experimental) を適用'}" Tag="EnableGoldenGateProfile" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,6"/>
                                   <Button x:Name="DisableGoldenGateProfileButton" Content="{local:Loc 'Golden Gate 設定を解除'}" Tag="DisableGoldenGateProfile" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,0,6"/>
                                 </WrapPanel>
-                                <TextBlock Text="{local:Loc 'Golden Gate (Experimental): 外部生成のルートA構成向け。SIP/AMFI/SSV を緩和し Darwin 25 向け GPU ブリッジを無効化します（Tahoe 用 VM では解除してください）。'}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" Margin="0,4,0,0"/>
+                                <TextBlock Text="{local:Loc 'Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。'}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" Margin="0,4,0,0"/>
                               </StackPanel>
                             </Border>
 

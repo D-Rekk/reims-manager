@@ -212,10 +212,11 @@ internal static partial class NativeVmControlService
         if (!hidden && state is not ("running" or "paused" or "shutdown" or "prelaunch" or "suspended" or "stopped"))
             throw new InvalidOperationException($"Cannot change host cursor policy while QEMU is {state}.");
 
+        bool goldenGate = NativeOpenCoreService.IsGoldenGateProfile(vmDirectory);
         bool? previousLive = null;
         bool attemptedQmp = false;
         try {
-            if (live) {
+            if (live && !goldenGate) {
                 try { previousLive = QmpClient.QomGetBoolAsync(port, "/machine/peripheral/gfx", "hide-host-cursor", cancellation).GetAwaiter().GetResult(); }
                 catch (Exception ex) {
                     throw new InvalidOperationException($"This engine lacks usable live host cursor control. Update the engine and use an owned Reims native window. {ex.Message}");
@@ -248,6 +249,11 @@ internal static partial class NativeVmControlService
             throw;
         }
 
+        if (goldenGate) {
+            return hidden
+                ? "Golden Gate (reims-graphics-pci) ではネイティブウィンドウがホストカーソルを制御するため設定値のみ保存しました。"
+                : "ホストカーソルの非表示設定を解除しました（Golden Gate 構成）。";
+        }
         return hidden
             ? "ホストカーソルを隠す設定を QEMU と保存値に反映しました。UI キューで処理されます。"
             : "ホストカーソルの非表示設定を解除しました。";
@@ -470,7 +476,12 @@ internal static partial class NativeVmControlService
             if (process.ExitCode != 0) throw new IOException($"macOS の操作に失敗しました ({process.ExitCode}): {combined}");
             return stdout.Trim();
         }
-        if (process.ExitCode != 0 && !string.Equals(operation, "-r", StringComparison.Ordinal))
+        bool shutdownClosedSsh = string.Equals(operation, "-h", StringComparison.Ordinal) &&
+            (process.ExitCode is 255 or -1) &&
+            (combined.Contains("closed by remote host", StringComparison.OrdinalIgnoreCase) ||
+             combined.Contains("Shutdown NOW!", StringComparison.Ordinal) ||
+             combined.Contains("System shutdown time has arrived", StringComparison.Ordinal));
+        if (process.ExitCode != 0 && !string.Equals(operation, "-r", StringComparison.Ordinal) && !shutdownClosedSsh)
             throw new IOException($"macOS の操作に失敗しました ({process.ExitCode}): {combined}");
         return "";
     }

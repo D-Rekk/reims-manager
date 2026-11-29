@@ -230,8 +230,11 @@ internal static partial class NativeGuestAndLaunchService
                 throw new InvalidOperationException("Reapply Wi-Fi preparation for IPv6 before starting this VM.");
         }
 
-        bool hideCursor = NativeStatusService.ReadHostCursorHidden(vmDirectory);
-        List<string> qemuArgs = BuildQemuArguments(engineRoot, vmDirectory, config, runDir, paused || wifiMacNat, withoutInstaller: !withInstaller, hideHostCursor: hideCursor);
+        bool goldenGate = NativeOpenCoreService.IsGoldenGateProfile(vmDirectory);
+        string? ggRom = goldenGate ? NativeOpenCoreService.TryResolveGoldenGateRomPath(engineRoot, vmDirectory, qemuExe) : null;
+        string? romOverride = goldenGate ? ggRom : null;
+        bool hideCursor = !goldenGate && NativeStatusService.ReadHostCursorHidden(vmDirectory);
+        List<string> qemuArgs = BuildQemuArguments(engineRoot, vmDirectory, config, runDir, paused || wifiMacNat, withoutInstaller: !withInstaller, hideHostCursor: hideCursor, goldenGate: goldenGate, romOverride: romOverride);
 
         var (existingRt, alive, existingQmpPort) = AtomicFileStore.ReadLiveRuntime(vmDirectory);
         if (alive && existingRt is not null) {
@@ -241,7 +244,7 @@ internal static partial class NativeGuestAndLaunchService
             string prevRunDir = AtomicFileStore.AssertArtifactPath(existingRt["run_directory"]!.GetValue<string>(), engineRoot, vmDirectory);
             var prevCmd = AtomicFileStore.ReadJsonNode(Path.Combine(prevRunDir, "command.json")).AsObject();
             string[] prevArgs = StripVariableLaunchFlags(prevCmd["arguments"]!.AsArray().Select(n => n!.GetValue<string>()));
-            string[] expectedArgs = StripVariableLaunchFlags(BuildQemuArguments(engineRoot, vmDirectory, config, prevRunDir, false, !withInstaller, hideCursor));
+            string[] expectedArgs = StripVariableLaunchFlags(BuildQemuArguments(engineRoot, vmDirectory, config, prevRunDir, false, !withInstaller, hideCursor, goldenGate: goldenGate, romOverride: romOverride));
 
             var savedUsbIds = ReadSavedUsbIds(config).OrderBy(x => x, StringComparer.Ordinal).ToArray();
             var livePeripherals = (await QmpClient.QomListAsync(existingQmpPort, "/machine/peripheral", cancellation).ConfigureAwait(false))
@@ -288,10 +291,27 @@ internal static partial class NativeGuestAndLaunchService
 
         string activeDisk = AtomicFileStore.AssertArtifactPath(config["active_disk"]!.GetValue<string>(), engineRoot, vmDirectory);
         string baseDisk = AtomicFileStore.AssertArtifactPath(config["base_disk"]!.GetValue<string>(), engineRoot, vmDirectory);
-        foreach (string key in new[] { "active_disk", "opencore", "firmware_code", "firmware_vars", "rom" }) {
+        foreach (string key in new[] { "active_disk", "opencore", "firmware_code", "firmware_vars" }) {
             string p = AtomicFileStore.AssertArtifactPath(config[key]!.GetValue<string>(), engineRoot, vmDirectory);
             if (!File.Exists(p)) throw new FileNotFoundException($"Missing VM input: {p}", p);
         }
+        string configRom = config["rom"]!.GetValue<string>();
+        string effectiveRom = romOverride ?? AtomicFileStore.AssertArtifactPath(configRom, engineRoot, vmDirectory);
+        if (romOverride is not null) {
+            string fullRom = Path.GetFullPath(effectiveRom);
+            string fullEngine = Path.GetFullPath(engineRoot).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            string fullVm = Path.GetFullPath(vmDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            if (fullRom.StartsWith(fullEngine, StringComparison.OrdinalIgnoreCase) ||
+                fullRom.StartsWith(fullVm, StringComparison.OrdinalIgnoreCase)) {
+                effectiveRom = AtomicFileStore.AssertArtifactPath(fullRom, engineRoot, vmDirectory);
+            } else if (NativeToolRunner.IsPortableEngine(engineRoot)) {
+                throw new InvalidDataException($"Golden Gate ROM escapes engine/VM boundaries: {effectiveRom}");
+            }
+        }
+        if (goldenGate && !string.Equals(Path.GetFileName(effectiveRom), "ReimsGraphics.rom", StringComparison.OrdinalIgnoreCase))
+            throw new FileNotFoundException("Golden Gate (reims-graphics-pci) に必要な ReimsGraphics.rom が見つかりません。", effectiveRom);
+        if (!File.Exists(effectiveRom))
+            throw new FileNotFoundException($"Missing VM input: {effectiveRom}", effectiveRom);
         if (withInstaller && !File.Exists(config["iso"]?.GetValue<string>() ?? ""))
             throw new FileNotFoundException("Installer is missing.");
 
@@ -306,10 +326,11 @@ internal static partial class NativeGuestAndLaunchService
         string accels = await NativeToolRunner.RunCheckedAsync(qemuExe, ["-accel", "help"], Path.GetDirectoryName(qemuExe), cancellation: cancellation).ConfigureAwait(false);
         if (!accels.Split(['\r', '\n']).Any(l => l.Trim() == "whpx"))
             throw new InvalidOperationException("This QEMU was not built with WHPX.");
-        string gfxProps = await NativeToolRunner.RunCheckedAsync(qemuExe, ["-device", "apple-gfx-pci,help"], Path.GetDirectoryName(qemuExe), cancellation: cancellation).ConfigureAwait(false);
+        string gfxDriver = goldenGate ? "reims-graphics-pci" : "apple-gfx-pci";
+        string gfxProps = await NativeToolRunner.RunCheckedAsync(qemuExe, ["-device", $"{gfxDriver},help"], Path.GetDirectoryName(qemuExe), cancellation: cancellation).ConfigureAwait(false);
         if (!gfxProps.Contains("resolution", StringComparison.Ordinal))
-            throw new InvalidOperationException("This QEMU lacks the reims apple-gfx-pci ABI.");
-        if (hideCursor && !gfxProps.Contains("hide-host-cursor", StringComparison.Ordinal))
+            throw new InvalidOperationException($"This QEMU lacks the reims {gfxDriver} ABI.");
+        if (!goldenGate && hideCursor && !gfxProps.Contains("hide-host-cursor", StringComparison.Ordinal))
             throw new InvalidOperationException("This engine lacks host cursor control.");
 
         string netMode = config["network"]?["mode"]?.GetValue<string>() ?? "nat";
@@ -544,28 +565,43 @@ internal static partial class NativeGuestAndLaunchService
         }
     }
 
-    private static List<string> BuildQemuArguments(
+    internal static List<string> BuildQemuArguments(
         string engineRoot, string vmDirectory, JsonObject config, string runDir,
-        bool paused, bool withoutInstaller, bool hideHostCursor)
+        bool paused, bool withoutInstaller, bool hideHostCursor,
+        bool goldenGate = false, string? romOverride = null)
     {
         static string QPath(string p) => p.Replace('\\', '/').Replace(",", ",,");
         string audio = config["audio"]?.GetValue<string>() ?? "none";
         if (audio is not ("none" or "dsound")) throw new InvalidDataException("Unknown Windows audio backend.");
 
         string resolution = config["resolution"]?.GetValue<string>() ?? "1920x1080";
-        var modes = new[] { $"{resolution}@60", "1280x720@60", "1920x1080@60", "2560x1440@60", "3840x2160@60" }
-            .Distinct(StringComparer.Ordinal).ToArray();
-        var gfx = new JsonObject {
-            ["driver"] = "apple-gfx-pci",
-            ["id"] = "gfx",
-            ["bus"] = "pcie.0",
-            ["addr"] = "0x4",
-            ["displays"] = 1,
-            ["resolution"] = resolution,
-            ["romfile"] = config["rom"]!.GetValue<string>().Replace('\\', '/'),
-            ["display-modes"] = new JsonArray(modes.Select(m => (JsonNode)JsonValue.Create(m)!).ToArray())
-        };
-        if (hideHostCursor) gfx["hide-host-cursor"] = true;
+        string romFile = (romOverride ?? config["rom"]!.GetValue<string>()).Replace('\\', '/');
+        JsonObject gfx;
+        if (goldenGate) {
+            gfx = new JsonObject {
+                ["driver"] = "reims-graphics-pci",
+                ["id"] = "gfx",
+                ["bus"] = "pcie.0",
+                ["addr"] = "0x4",
+                ["displays"] = 1,
+                ["resolution"] = resolution,
+                ["romfile"] = romFile
+            };
+        } else {
+            var modes = new[] { $"{resolution}@60", "1280x720@60", "1920x1080@60", "2560x1440@60", "3840x2160@60" }
+                .Distinct(StringComparer.Ordinal).ToArray();
+            gfx = new JsonObject {
+                ["driver"] = "apple-gfx-pci",
+                ["id"] = "gfx",
+                ["bus"] = "pcie.0",
+                ["addr"] = "0x4",
+                ["displays"] = 1,
+                ["resolution"] = resolution,
+                ["romfile"] = romFile,
+                ["display-modes"] = new JsonArray(modes.Select(m => (JsonNode)JsonValue.Create(m)!).ToArray())
+            };
+            if (hideHostCursor) gfx["hide-host-cursor"] = true;
+        }
 
         string netMode = config["network"]?["mode"]?.GetValue<string>() ?? "nat";
         int sshPort = config["ssh_port"]!.GetValue<int>();
@@ -577,7 +613,14 @@ internal static partial class NativeGuestAndLaunchService
 
         string fwDir = NativeToolRunner.IsPortableEngine(engineRoot)
             ? NativeStatusService.JoinPackagePath(engineRoot, AtomicFileStore.ReadJsonNode(Path.Combine(engineRoot, "reims-engine.json"), 4 * 1024 * 1024)["paths"]!["firmware"]!.GetValue<string>())
-            : Path.Combine(engineRoot, "vendor", "qemu", "pc-bios");
+            : new[] {
+                Path.Combine(engineRoot, "vendor", "qemu", "pc-bios"),
+                Path.Combine(engineRoot, "share", "qemu"),
+                Path.Combine(engineRoot, "share"),
+                Path.Combine(Path.GetDirectoryName(Path.GetFullPath(engineRoot)) ?? "", "share", "qemu"),
+                Path.Combine(Path.GetDirectoryName(Path.GetFullPath(engineRoot)) ?? "", "share")
+            }.FirstOrDefault(d => !string.IsNullOrEmpty(d) && Directory.Exists(d) && File.Exists(Path.Combine(d, "efi-virtio.rom")))
+              ?? Path.Combine(engineRoot, "vendor", "qemu", "pc-bios");
 
         int cpus = config["cpus"]!.GetValue<int>();
         int mem = config["memory_mib"]!.GetValue<int>();
@@ -587,11 +630,21 @@ internal static partial class NativeGuestAndLaunchService
 
         var args = new List<string> {
             "-L", QPath(fwDir),
-            "-name", "reims-windows", "-machine", "q35", "-accel", "whpx,hyperv=off",
-            "-cpu", cpu, "-smp", $"{cpus},sockets=1,cores={cpus},threads=1", "-m", $"{mem}M",
+            "-name", "reims-windows",
+            "-machine", goldenGate ? "q35,memory-backend=ram,max-ram-below-4g=1G" : "q35",
+            "-accel", "whpx,hyperv=off",
+            "-cpu", cpu, "-smp", $"{cpus},sockets=1,cores={cpus},threads=1", "-m", $"{mem}M"
+        };
+        if (goldenGate) {
+            args.Add("-object");
+            args.Add($"memory-backend-ram,id=ram,size={mem}M,share=on");
+        }
+        args.AddRange([
             "-global", "ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off",
             "-global", "ICH9-LPC.disable_s3=1", "-global", "ICH9-LPC.disable_s4=1",
-            "-device", "pcie-root-port,bus=pcie.0,addr=0x1,slot=1,x-speed=16,x-width=32",
+            "-device", goldenGate
+                ? "pcie-root-port,bus=pcie.0,addr=0x1,slot=1,speed=16,width=32"
+                : "pcie-root-port,bus=pcie.0,addr=0x1,slot=1,x-speed=16,x-width=32",
             "-device", "isa-applesmc,osk=ourhardworkbythesewordsguardedpleasedontsteal(c)AppleComputerInc",
             "-drive", $"if=pflash,format=raw,readonly=on,file={QPath(config["firmware_code"]!.GetValue<string>())}",
             "-drive", $"if=pflash,format=raw,file={QPath(config["firmware_vars"]!.GetValue<string>())}",
@@ -613,7 +666,7 @@ internal static partial class NativeGuestAndLaunchService
             "-serial", $"file:{QPath(Path.Combine(runDir, "serial.log"))}",
             "-msg", "timestamp=on",
             "-qmp", $"tcp:127.0.0.1:{qmpPort},server=on,wait=off"
-        };
+        ]);
 
         if (config["microphone"]?.GetValue<bool>() ?? false) {
             args.AddRange(["-audiodev", "dsound,id=mic0,in.voices=1", "-device", "usb-audio,id=microphone,input=on,audiodev=mic0,bus=xhci.0"]);
@@ -651,7 +704,7 @@ internal static partial class NativeGuestAndLaunchService
         return args;
     }
 
-    private static string[] StripVariableLaunchFlags(IEnumerable<string> args)
+    internal static string[] StripVariableLaunchFlags(IEnumerable<string> args)
     {
         var list = args.ToArray();
         var clean = new List<string>(list.Length);
@@ -660,7 +713,7 @@ internal static partial class NativeGuestAndLaunchService
             if (list[i] == "-device" && i + 1 < list.Length && list[i + 1].StartsWith('{')) {
                 var obj = JsonNode.Parse(list[i + 1])?.AsObject();
                 if (obj?["driver"]?.GetValue<string>() == "usb-host") { i++; continue; }
-                if (obj?["driver"]?.GetValue<string>() == "apple-gfx-pci" && obj["id"]?.GetValue<string>() == "gfx") {
+                if (obj?["driver"]?.GetValue<string>() is "apple-gfx-pci" or "reims-graphics-pci" && obj["id"]?.GetValue<string>() == "gfx") {
                     obj.Remove("hide-host-cursor");
                     clean.Add("-device");
                     clean.Add(obj.ToJsonString());

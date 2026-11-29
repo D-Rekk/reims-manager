@@ -102,11 +102,12 @@ class OpenCorePatches(unittest.TestCase):
             enabled = plistlib.loads(enabled_p.read_bytes())
             self.assertEqual(enabled['PlatformInfo'], original['PlatformInfo'])
             self.assertEqual(enabled['Kernel']['Patch'], original['Kernel']['Patch'])
+            self.assertTrue(enabled['Kernel']['Quirks']['DisableLinkeditJettison'])
             self.assertEqual(enabled['Misc']['Security']['SecureBootModel'], 'Disabled')
             self.assertEqual(enabled['Misc']['Security']['DmgLoading'], 'Any')
             self.assertEqual(enabled['NVRAM']['Add'][APPLE]['csr-active-config'], bytes([0x03, 0x08, 0x00, 0x00]))
             args_enabled = enabled['NVRAM']['Add'][APPLE]['boot-args'].split()
-            for token in ('-lilubetaall', 'amfi_get_out_of_my_way=1', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
+            for token in ('-lilubetaall', '-crypt_force_avx', 'amfi_get_out_of_my_way=1', 'amfi_force_policy=8', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
                 self.assertIn(token, args_enabled)
             self.assertNotIn('-reimsmetal', args_enabled)
             self.assertFalse(enabled['Kernel']['Add'][1]['Enabled'])
@@ -124,9 +125,57 @@ class OpenCorePatches(unittest.TestCase):
             self.assertEqual(reverted['Misc']['Security']['DmgLoading'], 'Signed')
             self.assertEqual(reverted['NVRAM']['Add'][APPLE]['csr-active-config'], bytes(4))
             args_reverted = reverted['NVRAM']['Add'][APPLE]['boot-args'].split()
-            for token in ('-lilubetaall', 'amfi_get_out_of_my_way=1', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
+            for token in ('-lilubetaall', '-crypt_force_avx', 'amfi_get_out_of_my_way=1', 'amfi_force_policy=8', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
                 self.assertNotIn(token, args_reverted)
             self.assertEqual(reverted['PlatformInfo'], original['PlatformInfo'])
+
+    def test_golden_gate_profile_registers_staged_kexts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            oc_dir = root/'EFI'/'OC'
+            kexts_dir = oc_dir/'Kexts'
+            for name in ('Graft.kext', 'ReimsGraphics.kext', 'RgfxGate.kext', 'Lilu.kext', 'RestrictEvents.kext'):
+                (kexts_dir/name/'Contents').mkdir(parents=True)
+            plist = oc_dir/'config.plist'
+            enabled_p = oc_dir/'enabled.plist'
+            reverted_p = oc_dir/'reverted.plist'
+            original = {
+                'Kernel': {
+                    'Add': [{'BundlePath': 'ReimsMetalCompat.kext', 'Enabled': True}],
+                    'Quirks': {'DisableLinkeditJettison': False},
+                },
+                'Misc': {'Security': {'ScanPolicy': 0x301, 'SecureBootModel': 'x86legacy', 'DmgLoading': 'Signed'}},
+                'NVRAM': {
+                    'Add': {APPLE: {'boot-args': '-v keepsyms=1 -reimsmetal', 'csr-active-config': bytes(4)}},
+                    'Delete': {APPLE: ['boot-args']},
+                },
+            }
+            plist.write_bytes(plistlib.dumps(original))
+            previous = sys.argv
+            try:
+                sys.argv = ['golden-gate-profile.py', str(plist), str(enabled_p), 'Enable']
+                runpy.run_path(str(SCRIPTS/'golden-gate-profile.py'), run_name='__main__')
+                sys.argv = ['golden-gate-profile.py', str(enabled_p), str(reverted_p), 'Disable']
+                runpy.run_path(str(SCRIPTS/'golden-gate-profile.py'), run_name='__main__')
+            finally:
+                sys.argv = previous
+
+            enabled = plistlib.loads(enabled_p.read_bytes())
+            bundles = [(e['BundlePath'], e['Enabled']) for e in enabled['Kernel']['Add']]
+            self.assertEqual(bundles, [
+                ('Lilu.kext', True),
+                ('RestrictEvents.kext', True),
+                ('Graft.kext', True),
+                ('ReimsGraphics.kext', True),
+                ('RgfxGate.kext', True),
+                ('ReimsMetalCompat.kext', False),
+            ])
+            reverted = plistlib.loads(reverted_p.read_bytes())
+            by_name = {e['BundlePath']: e['Enabled'] for e in reverted['Kernel']['Add']}
+            self.assertFalse(by_name['Graft.kext'])
+            self.assertFalse(by_name['ReimsGraphics.kext'])
+            self.assertFalse(by_name['RgfxGate.kext'])
+            self.assertTrue(by_name['Lilu.kext'])
 
 
 if __name__ == '__main__':

@@ -339,16 +339,21 @@ internal static partial class NativeUsbService
             throw new InvalidOperationException("iPhone 転送には WinUSB 方式で VM を起動してください。USB 設定を変更し、VM を完全終了して起動し直してください。");
 
         VerifyQemuHostInstanceSupport(qmpPort, cancellation);
-        NativeStatusService.VerifyEnginePackage(engineRoot);
-
         string qemuPath = runtime["executable"]?.GetValue<string>() ?? "";
-        string expectedQemu = NativeStatusService.ResolveEngineToolPath(engineRoot, "qemu", out string libusbRel);
-        if (!string.Equals(Path.GetFullPath(qemuPath), Path.GetFullPath(expectedQemu), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("実行中 VM と検証済みエンジンが一致しません。");
-        if (string.IsNullOrEmpty(libusbRel))
-            throw new InvalidOperationException("検証済みエンジンに iPhone 用 USB ライブラリーがありません。");
-
-        string libusbFull = NativeStatusService.JoinPackagePath(engineRoot, libusbRel);
+        string libusbFull;
+        if (NativeToolRunner.IsPortableEngine(engineRoot)) {
+            NativeStatusService.VerifyEnginePackage(engineRoot);
+            string expectedQemu = NativeStatusService.ResolveEngineToolPath(engineRoot, "qemu", out string libusbRel);
+            if (!string.Equals(Path.GetFullPath(qemuPath), Path.GetFullPath(expectedQemu), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("実行中 VM と検証済みエンジンが一致しません。");
+            if (string.IsNullOrEmpty(libusbRel))
+                throw new InvalidOperationException("検証済みエンジンに iPhone 用 USB ライブラリーがありません。");
+            libusbFull = NativeStatusService.JoinPackagePath(engineRoot, libusbRel);
+        } else {
+            libusbFull = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(qemuPath))!, "libusb-1.0.dll");
+            if (!File.Exists(libusbFull))
+                throw new InvalidOperationException("選択された QEMU フォルダーに libusb-1.0.dll がありません。");
+        }
         string driverPkgDir = Path.Combine(toolsRoot, "iphone-usb-driver");
         AssertOrdinaryPath(driverPkgDir, allowMissing: false);
         if (!File.Exists(Path.Combine(driverPkgDir, "manifest.json")))
@@ -737,7 +742,9 @@ internal static partial class NativeUsbService
         string backend = config["usb_backend"]?.GetValue<string>() ?? "winusb";
         if (backend is not ("winusb" or "usbdk"))
             throw new InvalidDataException("Invalid saved USB backend; select WinUSB or UsbDk in VM settings.");
-        string qemuExe = NativeStatusService.ResolveEngineToolPath(engineRoot, "qemu", out _);
+        string qemuExe = NativeToolRunner.IsPortableEngine(engineRoot)
+            ? NativeStatusService.ResolveEngineToolPath(engineRoot, "qemu", out _)
+            : NativeToolRunner.ResolveEngineTool(engineRoot, "qemu");
         var info = new ProcessStartInfo(qemuExe) {
             UseShellExecute = false,
             CreateNoWindow = true,
