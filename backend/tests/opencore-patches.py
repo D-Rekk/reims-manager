@@ -177,6 +177,60 @@ class OpenCorePatches(unittest.TestCase):
             self.assertFalse(by_name['RgfxGate.kext'])
             self.assertTrue(by_name['Lilu.kext'])
 
+    def test_golden_gate_profile_stages_apfs_cryptex_commpage_haoexec_and_patches(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            oc_dir = root/'EFI'/'OC'
+            kexts_dir = oc_dir/'Kexts'
+            drivers_dir = oc_dir/'Drivers'
+            drivers_dir.mkdir(parents=True)
+            (drivers_dir/'apfs.efi').write_bytes(b'MZfake-apfs')
+            for name in ('Lilu.kext', 'RestrictEvents.kext', 'CryptexFixup.kext', 'IntelCommpage.kext',
+                         'HaoExec.kext', 'Graft.kext', 'ReimsGraphics.kext', 'RgfxGate.kext'):
+                (kexts_dir/name/'Contents').mkdir(parents=True)
+            plist = oc_dir/'config.plist'
+            enabled_p = oc_dir/'enabled.plist'
+            patches_p = root/'patches.json'
+            patches_p.write_text(json.dumps({
+                'schema': 1,
+                'patches': [
+                    {
+                        'Arch': 'x86_64', 'Comment': 'Initialize early VM range before reservation',
+                        'Enabled': True, 'Find': '48c705', 'Replace': '50488d',
+                        'Identifier': 'kernel', 'MinKernel': '27.2.0', 'MaxKernel': '27.2.0',
+                    },
+                    {
+                        'Arch': 'x86_64', 'Comment': 'hao: hardened programs keep the dyld environment policy (AMFI)',
+                        'Enabled': True, 'Find': '4531e4', 'Replace': '909090',
+                        'Identifier': 'com.apple.driver.AppleMobileFileIntegrity', 'MinKernel': '27.2.0', 'MaxKernel': '27.2.0',
+                    },
+                ],
+            }), encoding='utf-8')
+            original = {
+                'Kernel': {'Add': [], 'Patch': [], 'Quirks': {}},
+                'UEFI': {'Drivers': [{'Path': 'OpenRuntime.efi', 'Enabled': True, 'Arguments': '', 'Comment': ''}]},
+                'Misc': {'Security': {'ScanPolicy': 0x301, 'SecureBootModel': 'x86legacy', 'DmgLoading': 'Signed'}},
+                'NVRAM': {'Add': {APPLE: {'boot-args': '-v'}}, 'Delete': {APPLE: []}},
+            }
+            plist.write_bytes(plistlib.dumps(original))
+            previous = sys.argv
+            try:
+                sys.argv = ['golden-gate-profile.py', str(plist), str(enabled_p), 'Enable', '--kernel-patches', str(patches_p)]
+                runpy.run_path(str(SCRIPTS/'golden-gate-profile.py'), run_name='__main__')
+            finally:
+                sys.argv = previous
+
+            enabled = plistlib.loads(enabled_p.read_bytes())
+            self.assertEqual([e['BundlePath'] for e in enabled['Kernel']['Add']], [
+                'Lilu.kext', 'RestrictEvents.kext', 'CryptexFixup.kext', 'IntelCommpage.kext',
+                'HaoExec.kext', 'Graft.kext', 'ReimsGraphics.kext', 'RgfxGate.kext',
+            ])
+            drv_paths = [d['Path'] for d in enabled['UEFI']['Drivers'] if d.get('Enabled')]
+            self.assertIn('apfs.efi', drv_paths)
+            self.assertEqual(len(enabled['Kernel']['Patch']), 2)
+            self.assertEqual(enabled['Kernel']['Patch'][0]['Find'], b'\x48\xc7\x05')
+
 
 if __name__ == '__main__':
     unittest.main()

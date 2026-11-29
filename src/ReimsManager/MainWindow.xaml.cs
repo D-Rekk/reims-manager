@@ -341,11 +341,18 @@ public partial class MainWindow : Window
         ResetVmContext(); UpdatePowerControls();
     }
 
-    private bool SelectSetupEngine(bool continueToVm = false)
+    private bool SelectSetupEngine(bool continueToVm = false, string lockFile = "engine-lock.json", bool configureDefault = true)
     {
-        var dialog = new EngineSetupWindow(continueToVm) { Owner = this };
+        var dialog = new EngineSetupWindow(continueToVm, lockFile) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.InstalledDirectory is not { } folder) return false;
-        ConfigureEngine(folder); return true;
+        if (configureDefault) ConfigureEngine(folder);
+        return true;
+    }
+
+    private string? SelectOrDownloadEngineFolder(string lockFile)
+    {
+        var dialog = new EngineSetupWindow(continueToVm: false, lockFile: lockFile) { Owner = this };
+        return dialog.ShowDialog() == true ? dialog.InstalledDirectory : null;
     }
 
     private async void SetupEngine(object sender, RoutedEventArgs e)

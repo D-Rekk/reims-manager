@@ -22,7 +22,15 @@ internal static class ActionRouter
         CancellationToken cancellation = default)
     {
         string toolsRoot = Path.Combine(AppContext.BaseDirectory, "runtimes");
-        (engineRoot, qemuExecutable) = ResolveVmExecutionTarget(action, engineRoot, vmDirectory, hasVm, qemuExecutable);
+        string explicitEngine = GetArg(arguments, "-EngineRootOverride");
+        if (!string.IsNullOrWhiteSpace(explicitEngine) && Path.IsPathFullyQualified(explicitEngine) && Directory.Exists(explicitEngine)) {
+            engineRoot = Path.GetFullPath(explicitEngine);
+            qemuExecutable = NativeToolRunner.IsPortableEngine(engineRoot)
+                ? Path.GetFullPath(NativeStatusService.ResolveEngineToolPath(engineRoot, "qemu", out _))
+                : Path.GetFullPath(NativeToolRunner.ResolveEngineTool(engineRoot, "qemu"));
+        } else {
+            (engineRoot, qemuExecutable) = ResolveVmExecutionTarget(action, engineRoot, vmDirectory, hasVm, qemuExecutable);
+        }
 
         if (!elevate || action is "EnableWhpx" or "InstallUsbDk") {
             Task<string>? nativeTask = TryRunNativeAsync(action, arguments, engineRoot, vmDirectory, toolsRoot, hasVm, qemuExecutable, input, cancellation);

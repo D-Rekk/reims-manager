@@ -384,14 +384,22 @@ internal static partial class NativeStatusService
             ["message"] = hasPython ? "同梱 Python を検出しました。" : "Manager の完全な配布パッケージを再展開してください。同梱 Python がありません。"
         });
 
-        try {
-            string pinId = await CheckGuestBridgeReleaseAsync(cancellation).ConfigureAwait(false);
+        bool isGgEngine = IsGoldenGateEngine(engineRoot);
+        if (isGgEngine) {
             checks.Add(new JsonObject {
                 ["id"] = "guest_addon", ["label"] = "Metal / WebGL guest addon", ["ready"] = true,
-                ["message"] = $"資格確認済みの addon {pinId} を取得できます。フレームペーシングには制限があります。"
+                ["message"] = "Golden Gate (ReimsGraphics) 用のゲスト拡張がエンジンに同梱されています。"
             });
-        } catch (Exception ex) {
-            checks.Add(new JsonObject { ["id"] = "guest_addon", ["label"] = "Metal / WebGL guest addon", ["ready"] = false, ["message"] = ex.Message });
+        } else {
+            try {
+                string pinId = await CheckGuestBridgeReleaseAsync(cancellation).ConfigureAwait(false);
+                checks.Add(new JsonObject {
+                    ["id"] = "guest_addon", ["label"] = "Metal / WebGL guest addon", ["ready"] = true,
+                    ["message"] = $"資格確認済みの addon {pinId} を取得できます。フレームペーシングには制限があります。"
+                });
+            } catch (Exception ex) {
+                checks.Add(new JsonObject { ["id"] = "guest_addon", ["label"] = "Metal / WebGL guest addon", ["ready"] = false, ["message"] = ex.Message });
+            }
         }
 
         bool usbdkReady = File.Exists(Path.Combine(Environment.SystemDirectory, "drivers", "UsbDk.sys"));
@@ -507,15 +515,46 @@ internal static partial class NativeStatusService
         return inScripts;
     }
 
+    internal static JsonObject ResolveMatchingEnginePin(JsonObject doc)
+    {
+        if (doc["schema"]?.GetValue<int>() != 1)
+            throw new InvalidDataException("Unsupported engine package. Use the engine version paired with this manager.");
+        string? docId = doc["id"]?.GetValue<string>();
+        foreach (string file in new[] { "engine-lock.json", "golden-gate-engine-lock.json" }) {
+            string path = ResolveScriptAssetPath(file);
+            if (!File.Exists(path)) continue;
+            var pin = AtomicFileStore.ReadJsonNode(path, 65536).AsObject();
+            if (string.Equals(docId, pin["id"]?.GetValue<string>(), StringComparison.Ordinal))
+                return pin;
+        }
+        throw new InvalidDataException("Unsupported engine package. Use the engine version paired with this manager.");
+    }
+
+    internal static bool IsGoldenGateEngine(string engineRoot)
+    {
+        if (string.IsNullOrWhiteSpace(engineRoot) || !Directory.Exists(engineRoot)) return false;
+        string manifestPath = Path.Combine(engineRoot, "reims-engine.json");
+        if (File.Exists(manifestPath)) {
+            try {
+                var doc = AtomicFileStore.ReadJsonNode(manifestPath, 4 * 1024 * 1024).AsObject();
+                if (string.Equals(doc["kind"]?.GetValue<string>(), "golden-gate", StringComparison.OrdinalIgnoreCase))
+                    return true;
+                var files = doc["files"]?.AsObject();
+                if (files is not null && files.ContainsKey("share/reims/ReimsGraphics.rom"))
+                    return true;
+            } catch { }
+        }
+        return File.Exists(Path.Combine(engineRoot, "share", "reims", "ReimsGraphics.rom")) ||
+               File.Exists(Path.Combine(engineRoot, "firmware", "prebuilt", "ReimsGraphics.rom"));
+    }
+
     internal static string ResolveEngineToolPath(string engineRoot, string key, out string libusbRelPath)
     {
         string manifestPath = Path.Combine(engineRoot, "reims-engine.json");
         if (!File.Exists(manifestPath))
             throw new InvalidOperationException("先に対応エンジンをセットアップしてください。");
         var doc = AtomicFileStore.ReadJsonNode(manifestPath, 4 * 1024 * 1024).AsObject();
-        var pin = AtomicFileStore.ReadJsonNode(ResolveScriptAssetPath("engine-lock.json"), 65536).AsObject();
-        if (doc["schema"]?.GetValue<int>() != 1 || doc["id"]?.GetValue<string>() != pin["id"]?.GetValue<string>())
-            throw new InvalidDataException("Unsupported engine package. Use the engine version paired with this manager.");
+        _ = ResolveMatchingEnginePin(doc);
         var paths = doc["paths"]?.AsObject() ?? throw new InvalidDataException("Missing engine paths.");
         var files = doc["files"]?.AsObject() ?? throw new InvalidDataException("Missing engine files.");
         string rel = paths[key]?.GetValue<string>() ?? throw new InvalidDataException($"Engine component is missing: {key}");
@@ -532,9 +571,7 @@ internal static partial class NativeStatusService
         if (!File.Exists(manifestPath))
             throw new InvalidOperationException("先に対応エンジンをセットアップしてください。");
         var doc = AtomicFileStore.ReadJsonNode(manifestPath, 4 * 1024 * 1024).AsObject();
-        var pin = AtomicFileStore.ReadJsonNode(ResolveScriptAssetPath("engine-lock.json"), 65536).AsObject();
-        if (doc["schema"]?.GetValue<int>() != 1 || doc["id"]?.GetValue<string>() != pin["id"]?.GetValue<string>())
-            throw new InvalidDataException("Unsupported engine package. Use the engine version paired with this manager.");
+        var pin = ResolveMatchingEnginePin(doc);
 
         if (pin["sources"]?.AsObject() is JsonObject pinSources && doc["sources"]?.AsObject() is JsonObject docSources) {
             foreach (var kv in pinSources) {

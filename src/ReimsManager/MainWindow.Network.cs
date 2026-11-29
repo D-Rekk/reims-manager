@@ -11,6 +11,7 @@ public partial class MainWindow
     private string? wifiStatusError;
     private string hardwareForwarder = "";
     private bool networkDraftRefreshPending;
+    private bool syncingNetworkSelection;
 
     private void RebaseNetworkDraft()
     {
@@ -123,7 +124,42 @@ public partial class MainWindow
         PacketFilterTerms.IsEnabled = !IsUiBusy;
     }
 
-    private void WifiSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateWifiControls();
+    private void WifiSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!loadingHardware && !syncingNetworkSelection && Bridge.IsChecked == true &&
+            Physical.SelectedValue is string physId && physId.Length > 0 && string.IsNullOrEmpty(SelectedUplink)) {
+            syncingNetworkSelection = true;
+            try { SelectSavedUplink(physId); }
+            finally { syncingNetworkSelection = false; }
+        }
+        UpdateWifiControls();
+    }
+
+    private void UplinkSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!loadingHardware && !syncingNetworkSelection && Uplink.SelectedValue is string uplinkId && uplinkId.Length > 0) {
+            syncingNetworkSelection = true;
+            try { Physical.SelectedValue = uplinkId; }
+            finally { syncingNetworkSelection = false; }
+        }
+        UpdateWifiControls();
+    }
+
+    private void BridgeModeChecked(object sender, RoutedEventArgs e)
+    {
+        if (loadingHardware || syncingNetworkSelection) return;
+        syncingNetworkSelection = true;
+        try {
+            if (string.IsNullOrEmpty(SelectedUplink) && Physical.SelectedValue is string physId && physId.Length > 0)
+                SelectSavedUplink(physId);
+            if (Tap.SelectedItem is null || (Tap.SelectedItem is string s && s.Length == 0)) {
+                var taps = Tap.Items.OfType<string>().Where(t => !string.IsNullOrWhiteSpace(t)).ToArray();
+                if (taps.Length == 1) Tap.SelectedItem = taps[0];
+            }
+        } finally { syncingNetworkSelection = false; }
+        UpdateWifiControls();
+    }
+
     private void WifiTermsChanged(object sender, RoutedEventArgs e) => UpdatePowerControls();
 
     private bool CanCommitWifiOperation()

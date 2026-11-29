@@ -46,9 +46,10 @@ internal static partial class NativeEngineService
         string? localArchive,
         string? explicitSha256,
         Action<string, double?>? progress = null,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default,
+        string lockFileName = "engine-lock.json")
     {
-        var pin = AtomicFileStore.ReadJsonNode(NativeStatusService.ResolveScriptAssetPath("engine-lock.json"), 65536).AsObject();
+        var pin = AtomicFileStore.ReadJsonNode(NativeStatusService.ResolveScriptAssetPath(lockFileName), 65536).AsObject();
         destination = Path.GetFullPath(destination).TrimEnd('\\', '/');
         string root = Path.GetPathRoot(destination)?.TrimEnd('\\', '/') ?? "";
         if (string.IsNullOrEmpty(destination) || destination == root || Path.Exists(destination))
@@ -120,6 +121,33 @@ internal static partial class NativeEngineService
                 try { Directory.Delete(work, recursive: true); } catch { }
             }
         }
+    }
+
+    internal static string? TryFindInstalledGoldenGateEngine(IEnumerable<string>? candidateRoots = null)
+    {
+        var roots = new List<string>();
+        if (candidateRoots is not null)
+            roots.AddRange(candidateRoots.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        foreach (string parent in new[] {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Reims", "Engines"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Reims", "Engines"),
+            @"D:\Reims\Engines",
+            @"C:\Reims\Engines"
+        }) {
+            if (!Directory.Exists(parent)) continue;
+            try { roots.AddRange(Directory.EnumerateDirectories(parent)); } catch { }
+        }
+
+        foreach (string root in roots.Distinct(StringComparer.OrdinalIgnoreCase)) {
+            if (!NativeStatusService.IsGoldenGateEngine(root)) continue;
+            string exe = Path.Combine(root, "bin", "qemu-system-x86_64.exe");
+            string rootExe = Path.Combine(root, "qemu-system-x86_64.exe");
+            string buildExe = Path.Combine(root, "build", "qemu", "qemu-system-x86_64.exe");
+            if (File.Exists(exe) || File.Exists(rootExe) || File.Exists(buildExe))
+                return Path.GetFullPath(root);
+        }
+        return null;
     }
 
     internal static async Task<string> EnableWhpxElevatedAsync(CancellationToken cancellation = default)

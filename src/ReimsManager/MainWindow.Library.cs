@@ -139,21 +139,27 @@ public partial class MainWindow
     {
         if (IsUiBusy || !DiscardPendingChanges()) return;
         NewVmRequest? request = null;
+        string? ggEngineRoot = null;
         busy = true; UpdatePowerControls();
         try {
             if (!HasEngine && !SelectSetupEngine(continueToVm: true)) return;
             var wizard = new NewVmWindow((action, arguments, elevate, cancellation) =>
                 Execute(action, arguments, elevate, cancellation: cancellation)) { Owner = this };
             if (wizard.ShowDialog() == true) request = wizard.Request;
-        } catch (Exception error) { ShowError(error.Message); }
+            if (request is not null && (request.GoldenGateProfile || request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase))) {
+                ggEngineRoot = ResolveOrInstallGoldenGateEngineRoot();
+                if (ggEngineRoot is null) return;
+            }
+        } catch (Exception error) { ShowError(error.Message); return; }
         finally { busy = false; UpdatePowerControls(); }
         if (request is null) return;
         try {
             var entry = VmLibrary.Create(request.Vm.File, request.Vm.Directory);
             hardwareDirty = identityDirty = false;
             if (!AddVm(entry)) return;
-            Iso.Text=request.Installer; NewDiskSize.Text=request.DiskGiB.ToString();
-            Cpus.Text=request.Cpus.ToString(); Memory.Text=request.MemoryMiB.ToString();
+            Iso.Text = request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase) ? "" : request.Installer;
+            NewDiskSize.Text = request.DiskGiB.ToString();
+            Cpus.Text = request.Cpus.ToString(); Memory.Text = request.MemoryMiB.ToString();
             await RefreshState();
             if (entry != selectedEntry) return;
             var setupArgs = new List<string> {
@@ -161,11 +167,35 @@ public partial class MainWindow
                 "-Cpus", request.Cpus.ToString(), "-MemoryMiB", request.MemoryMiB.ToString()
             };
             if (request.GoldenGateProfile) setupArgs.Add("-GoldenGateProfile");
+            if (!string.IsNullOrWhiteSpace(ggEngineRoot)) {
+                setupArgs.Add("-EngineRootOverride");
+                setupArgs.Add(ggEngineRoot);
+            }
             if (!await Operate("Setup", [.. setupArgs])) return;
-            ConnectIso.IsChecked = true;
+            ConnectIso.IsChecked = !request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase);
             if (request.AutoStart) await StartPreparedVm(entry, request.Cpus, request.MemoryMiB);
-            else { StatusDetail.Text = UiText.T("VM の準備ができました。上の「起動」から macOS のインストールを始められます。"); UpdatePowerControls(); }
+            else { StatusDetail.Text = UiText.T("VM の準備ができました。上の「起動」から macOS のインストール・起動を始められます。"); UpdatePowerControls(); }
         } catch (Exception error) { ShowError(error.Message); }
+    }
+
+    private string? ResolveOrInstallGoldenGateEngineRoot()
+    {
+        var candidateRoots = new List<string>();
+        if (!string.IsNullOrWhiteSpace(settings.EngineRoot))
+            candidateRoots.Add(settings.EngineRoot);
+        foreach (var vm in machines) {
+            try {
+                string cfg = Path.Combine(vm.Directory, "state", "config.json");
+                if (File.Exists(cfg)) {
+                    var node = ReimsManager.Services.AtomicFileStore.ReadJsonNode(cfg).AsObject();
+                    if (node["engine_root"]?.GetValue<string>() is { Length: > 0 } root)
+                        candidateRoots.Add(root);
+                }
+            } catch { }
+        }
+        if (ReimsManager.Services.NativeEngineService.TryFindInstalledGoldenGateEngine(candidateRoots) is { } existing)
+            return existing;
+        return SelectOrDownloadEngineFolder("golden-gate-engine-lock.json");
     }
 
     private async Task StartPreparedVm(VmEntry entry, int cpus, int memory)
@@ -201,13 +231,27 @@ public partial class MainWindow
             UiText.T("仮想ディスクの取り込み構成"),
             MessageBoxButton.YesNoCancel,
             MessageBoxImage.Question);
-        if (ggChoice == MessageBoxResult.Cancel || CreateVm() is not { } entry) return;
+        if (ggChoice == MessageBoxResult.Cancel) return;
+        string? ggEngineRoot = null;
+        if (ggChoice == MessageBoxResult.Yes) {
+            busy = true; UpdatePowerControls();
+            try { ggEngineRoot = ResolveOrInstallGoldenGateEngineRoot(); }
+            catch (Exception error) { ShowError(error.Message); return; }
+            finally { busy = false; UpdatePowerControls(); }
+            if (ggEngineRoot is null) return;
+        }
+        if (CreateVm() is not { } entry) return;
         await RefreshState();
         if (entry != selectedEntry) return;
-        string[] importArgs = ggChoice == MessageBoxResult.Yes
-            ? ["-DiskPath", disk.FileName, "-GoldenGateProfile"]
-            : ["-DiskPath", disk.FileName];
-        if (await Operate("ImportDisk", importArgs)) { await ReadIdentity(); Tabs.SelectedIndex = 0; }
+        var importArgs = new List<string> { "-DiskPath", disk.FileName };
+        if (ggChoice == MessageBoxResult.Yes) {
+            importArgs.Add("-GoldenGateProfile");
+            if (!string.IsNullOrWhiteSpace(ggEngineRoot)) {
+                importArgs.Add("-EngineRootOverride");
+                importArgs.Add(ggEngineRoot);
+            }
+        }
+        if (await Operate("ImportDisk", [.. importArgs])) { await ReadIdentity(); Tabs.SelectedIndex = 0; }
     }
 
     private void RevealVm(object sender, RoutedEventArgs e)

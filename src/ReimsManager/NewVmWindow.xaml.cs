@@ -156,8 +156,22 @@ public partial class NewVmWindow : Window
 
     private void BrowseInstaller(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = UiText.T("macOS インストーラー|*.iso;*.img"), Title = UiText.T("macOS のインストーラーを選択") };
+        var dialog = new OpenFileDialog {
+            Filter = UiText.T("macOS インストーラー / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw"),
+            Title = UiText.T("macOS のインストーラーまたは IPSW を選択")
+        };
         if (dialog.ShowDialog(this) == true) Installer.Text = dialog.FileName;
+    }
+    private void InstallerPathChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (GoldenGateProfileCheck is null || VmName is null || Notice is null) return;
+        string path = Installer.Text.Trim();
+        if (path.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase)) {
+            GoldenGateProfileCheck.IsChecked = true;
+            if (string.Equals(VmName.Text.Trim(), "macOS Tahoe", StringComparison.Ordinal))
+                VmName.Text = "macOS Golden Gate";
+            Notice.Text = UiText.T("IPSW を選択しました。ローカルの macOS VM を使って Golden Gate 仮想ディスクと OpenCore を自動構築し、Golden Gate エンジン（reims-graphics-pci）を自動で準備します。");
+        }
     }
     private void BrowseFolder(object sender, RoutedEventArgs e)
     {
@@ -179,16 +193,18 @@ public partial class NewVmWindow : Window
         try {
             var entry = VmLibrary.PlanCreate(ParentFolder.Text, VmName.Text.Trim());
             string installer = Installer.Text.Trim();
-            if (!Path.IsPathFullyQualified(installer) || !File.Exists(installer) || Path.GetExtension(installer).ToLowerInvariant() is not (".iso" or ".img"))
-                throw new IOException(UiText.T("macOS の ISO / IMG を参照ボタンから選択するか、完全なパスを指定してください。"));
+            string ext = Path.GetExtension(installer).ToLowerInvariant();
+            if (!Path.IsPathFullyQualified(installer) || !File.Exists(installer) || ext is not (".iso" or ".img" or ".ipsw"))
+                throw new IOException(UiText.T("macOS の ISO / IMG / IPSW を参照ボタンから選択するか、完全なパスを指定してください。"));
             if (!ManagerValidation.Integer(Capacity.Text, 64, 2048, 1, out int disk)) throw new ArgumentException(UiText.T("ディスク容量は 64〜2048 GiB の整数で指定してください。"));
             if (File.Exists(entry.File) || Directory.Exists(entry.Directory) && Directory.EnumerateFileSystemEntries(entry.Directory).Any())
                 throw new IOException(UiText.T("この保存先にはデータがあります。別の名前または親フォルダーを選んでください。"));
             if (!await ReadRequirements()) { ChangePage(false); return false; }
             if (requirements!.Cpus != cpus || requirements.MemoryMiB != memory)
                 throw new IOException(UiText.T("確認した割り当てが一致しません。再確認してください。"));
+            bool isGoldenGate = GoldenGateProfileCheck.IsChecked == true || ext == ".ipsw";
             Request = new(entry, Path.GetFullPath(Installer.Text.Trim()), disk, requirements!.Cpus, requirements.MemoryMiB,
-                requirements.StartReady && StartAfterCreation.IsChecked == true, GoldenGateProfileCheck.IsChecked == true);
+                requirements.StartReady && StartAfterCreation.IsChecked == true, isGoldenGate);
             return true;
         } catch (Exception error) { Notice.Text = error.Message; return false; }
     }

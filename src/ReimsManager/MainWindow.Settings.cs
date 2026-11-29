@@ -81,7 +81,63 @@ public partial class MainWindow
         UpdatePowerControls(); return true;
     }
 
-    private async void ApplySettings(object sender, RoutedEventArgs e) => await ApplySettingsDrafts();
+    private async void ApplySettings(object sender, RoutedEventArgs e) => await ApplySettingsInteractiveAsync();
+
+    private async Task ApplySettingsInteractiveAsync()
+    {
+        if (IsUiBusy || !HasVm) return;
+        if (!selfTest && hardwareDirty && RequireAction("SetHardware")) {
+            if (Bridge.IsChecked == true && string.IsNullOrEmpty(SelectedUplink) && Physical.SelectedValue is string pId && pId.Length > 0) {
+                syncingNetworkSelection = true;
+                try { SelectSavedUplink(pId); }
+                finally { syncingNetworkSelection = false; }
+            }
+            if (NetworkDraftChanged) {
+                if (Bridge.IsChecked == true && (Uplink.SelectedItem is NetworkUplink { Kind: "wifi" } || WifiForwarderState.IsMacNat(hardwareForwarder))) {
+                    string savedId = latest.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                        latest.TryGetProperty("network_uplink_id", out var idProp) ? idProp.GetString() ?? "" : "";
+                    bool needsWifiPrepare = !string.IsNullOrEmpty(SelectedUplink) &&
+                        (wifiForwarder is not { Kind: WifiForwarderState.MacNat, Configured: true, Ipv6Enabled: true } || SelectedUplink != savedId);
+                    if (needsWifiPrepare && wifiForwarder is { KnownKind: true }) {
+                        syncingNetworkSelection = true;
+                        try { Physical.SelectedValue = SelectedUplink; }
+                        finally { syncingNetworkSelection = false; }
+                        UpdateWifiControls();
+                        bool termsAccepted = wifiForwarder.Installed || PacketFilterTerms.IsChecked == true;
+                        string prompt = termsAccepted
+                            ? UiText.T("Wi-Fi ブリッジを使うには、先に管理者権限で「Wi-Fi 互換接続の準備」を実行してから設定を保存する必要があります。\n\n今すぐ準備を実行して、変更を保存しますか？")
+                            : UiText.T("Wi-Fi ブリッジを使うには、Windows パケットフィルタードライバー（WinpkFilter / ntkernel.com）の導入条件に同意し、管理者権限で互換接続を準備する必要があります。\n\n条件に同意して、今すぐ準備と設定保存を実行しますか？");
+                        var answer = MessageBox.Show(this, prompt, UiText.T("Wi-Fi 互換接続の準備"), MessageBoxButton.YesNo, MessageBoxImage.Question);
+                        if (answer != MessageBoxResult.Yes) {
+                            OpenBridgeTab(this, new RoutedEventArgs());
+                            return;
+                        }
+                        if (!termsAccepted) {
+                            PacketFilterTerms.IsChecked = true;
+                            UpdateWifiControls();
+                        }
+                        if (!await PrepareWifiCore()) return;
+                        if (!hardwareDirty && !identityDirty) return;
+                    }
+                } else if (WifiForwarderState.IsMacNat(hardwareForwarder) && Nat.IsChecked == true &&
+                           wifiForwarder is { KnownKind: true }) {
+                    var answer = MessageBox.Show(
+                        this,
+                        UiText.T("NAT へ切り替える前に、管理者権限で「Wi-Fi 互換接続を解除」して専用 TAP 設定を復元する必要があります。\n\n今すぐ解除して設定を保存しますか？"),
+                        UiText.T("Wi-Fi 互換接続の解除"),
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Question);
+                    if (answer != MessageBoxResult.Yes) {
+                        OpenBridgeTab(this, new RoutedEventArgs());
+                        return;
+                    }
+                    if (!await DisableWifiCore()) return;
+                    if (!hardwareDirty && !identityDirty) return;
+                }
+            }
+        }
+        await ApplySettingsDrafts();
+    }
 
     private async Task<bool> ApplySettingsDrafts()
     {

@@ -261,7 +261,7 @@ public partial class MainWindow
         else if (Keyboard.Modifiers == ModifierKeys.Control) {
             if (e.Key == Key.N) { e.Handled = true; NewVm(sender, e); }
             else if (e.Key == Key.O) { e.Handled = true; OpenVm(sender, e); }
-            else if (e.Key == Key.S && HasVm && (hardwareDirty || identityDirty)) { e.Handled = true; ApplySettings(sender, e); }
+            else if (e.Key == Key.S && HasVm && (hardwareDirty || identityDirty)) { e.Handled = true; await ApplySettingsInteractiveAsync(); }
         }
     }
 

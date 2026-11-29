@@ -425,6 +425,15 @@ internal static class SelfChecks
         if (!string.Equals(resolvedSetup.EngineRoot, engineDir, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(resolvedSetup.QemuExecutable, defaultQemu, StringComparison.OrdinalIgnoreCase))
             throw new Exception("ResolveVmExecutionTarget unexpectedly overrode Setup target");
+
+        string ggRomFile = Path.Combine(customEngine, "share", "reims", "ReimsGraphics.rom");
+        Directory.CreateDirectory(Path.GetDirectoryName(ggRomFile)!);
+        File.WriteAllBytes(ggRomFile, [0x55, 0xaa]);
+        if (!NativeStatusService.IsGoldenGateEngine(customEngine))
+            throw new Exception("IsGoldenGateEngine failed to detect ReimsGraphics.rom");
+        var ggPinDoc = new JsonObject { ["schema"] = 1, ["id"] = "gg-engine-37ac03a0-0b4dff0c-1" };
+        if (NativeStatusService.ResolveMatchingEnginePin(ggPinDoc)["asset"]?.GetValue<string>() != "GoldenGateEngine-win-x64.zip")
+            throw new Exception("ResolveMatchingEnginePin failed to match Golden Gate engine lock");
     }
 
     private static async Task CheckQmp(bool error)

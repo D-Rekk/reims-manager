@@ -870,7 +870,7 @@
                               <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                                   <RadioButton x:Name="Nat" Content="NAT" Margin="0,0,18,0" VerticalAlignment="Center"/>
-                                  <RadioButton x:Name="Bridge" Content="{local:Loc 'ブリッジ / LAN 共有'}" VerticalAlignment="Center"/>
+                                  <RadioButton x:Name="Bridge" Content="{local:Loc 'ブリッジ / LAN 共有'}" Checked="BridgeModeChecked" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel>
                                   <TextBlock Text="{local:Loc 'ネットワーク方式'}" Style="{StaticResource SettingTitle}"/>
@@ -882,7 +882,7 @@
                             <Border Style="{StaticResource SettingRowCard}">
                               <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                                  <ComboBox x:Name="Uplink" Width="230" SelectedValuePath="Id" DisplayMemberPath="DisplayName" Margin="0,0,6,0"/>
+                                  <ComboBox x:Name="Uplink" Width="230" SelectedValuePath="Id" DisplayMemberPath="DisplayName" SelectionChanged="UplinkSelectionChanged" Margin="0,0,6,0"/>
                                   <Button Content="{local:Loc '更新'}" Click="ReloadNetworkChoices" Style="{StaticResource CompactButton}"/>
                                 </StackPanel>
                                 <StackPanel>

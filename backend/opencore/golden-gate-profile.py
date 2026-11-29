@@ -1,5 +1,6 @@
 """Apply or revert the experimental macOS 27 Golden Gate Route A OpenCore relaxation profile."""
 import copy
+import json
 import pathlib
 import plistlib
 import sys
@@ -98,12 +99,70 @@ def _reconcile_golden_gate_kexts(kernel: dict, kexts_dir: pathlib.Path | None) -
         kernel['Add'] = others
 
 
-def patch_config(config: dict, enable: bool, kexts_dir: pathlib.Path | None = None) -> dict:
+def _reconcile_golden_gate_drivers(uefi: dict, drivers_dir: pathlib.Path | None) -> None:
+    if drivers_dir is None or not (drivers_dir / 'apfs.efi').is_file():
+        return
+    drivers = [entry for entry in uefi.get('Drivers', []) if isinstance(entry, dict)]
+    apfs_entry = next((entry for entry in drivers if entry.get('Path') == 'apfs.efi'), None)
+    if apfs_entry is None:
+        drivers.append({
+            'Arguments': '',
+            'Comment': 'APFS driver (Golden Gate / local donor)',
+            'Enabled': True,
+            'LoadEarly': False,
+            'Path': 'apfs.efi',
+        })
+    else:
+        apfs_entry['Enabled'] = True
+    uefi['Drivers'] = drivers
+
+
+def _reconcile_golden_gate_patches(kernel: dict, kernel_patches: list[dict] | None) -> None:
+    if not kernel_patches:
+        return
+    existing = [entry for entry in kernel.get('Patch', []) if isinstance(entry, dict)]
+    by_comment = {entry.get('Comment', ''): i for i, entry in enumerate(existing) if entry.get('Comment')}
+    for raw in kernel_patches:
+        if not isinstance(raw, dict):
+            continue
+        decoded = {
+            'Arch': str(raw.get('Arch', 'x86_64')),
+            'Base': str(raw.get('Base', '')),
+            'Comment': str(raw.get('Comment', '')),
+            'Count': int(raw.get('Count', 1)),
+            'Enabled': bool(raw.get('Enabled', True)),
+            'Find': bytes.fromhex(raw['Find']) if isinstance(raw.get('Find'), str) else bytes(raw.get('Find', b'')),
+            'Identifier': str(raw.get('Identifier', 'kernel')),
+            'Limit': int(raw.get('Limit', 0)),
+            'Mask': bytes.fromhex(raw['Mask']) if isinstance(raw.get('Mask'), str) else bytes(raw.get('Mask', b'')),
+            'MaxKernel': str(raw.get('MaxKernel', '27.2.0')),
+            'MinKernel': str(raw.get('MinKernel', '27.2.0')),
+            'Replace': bytes.fromhex(raw['Replace']) if isinstance(raw.get('Replace'), str) else bytes(raw.get('Replace', b'')),
+            'ReplaceMask': bytes.fromhex(raw['ReplaceMask']) if isinstance(raw.get('ReplaceMask'), str) else bytes(raw.get('ReplaceMask', b'')),
+            'Skip': int(raw.get('Skip', 0)),
+        }
+        comment = decoded['Comment']
+        if comment in by_comment:
+            existing[by_comment[comment]] = decoded
+        else:
+            by_comment[comment] = len(existing)
+            existing.append(decoded)
+    kernel['Patch'] = existing
+
+
+def patch_config(
+    config: dict,
+    enable: bool,
+    kexts_dir: pathlib.Path | None = None,
+    kernel_patches: list[dict] | None = None,
+    drivers_dir: pathlib.Path | None = None,
+) -> dict:
     """Return a copy of config with the Golden Gate PoC profile enabled or reverted."""
     result = copy.deepcopy(config)
     security = result.setdefault('Misc', {}).setdefault('Security', {})
     kernel = result.setdefault('Kernel', {})
     quirks = kernel.setdefault('Quirks', {})
+    uefi = result.setdefault('UEFI', {})
     nvram = result.setdefault('NVRAM', {})
     add_apple = nvram.setdefault('Add', {}).setdefault(APPLE, {})
     delete_apple = nvram.setdefault('Delete', {}).setdefault(APPLE, [])
@@ -121,6 +180,8 @@ def patch_config(config: dict, enable: bool, kexts_dir: pathlib.Path | None = No
         add_apple['csr-active-config'] = RELAX_CSR
         add_apple['boot-args'] = ' '.join(dict.fromkeys([*tokens, *GOLDEN_GATE_ARGS]))
         _reconcile_golden_gate_kexts(kernel, kexts_dir)
+        _reconcile_golden_gate_drivers(uefi, drivers_dir or (kexts_dir.parent / 'Drivers' if kexts_dir else None))
+        _reconcile_golden_gate_patches(kernel, kernel_patches)
     else:
         security['ScanPolicy'] = 0x301
         security['SecureBootModel'] = 'x86legacy'
@@ -131,6 +192,9 @@ def patch_config(config: dict, enable: bool, kexts_dir: pathlib.Path | None = No
         for entry in kernel.get('Add', []):
             if isinstance(entry, dict) and entry.get('BundlePath') in GOLDEN_GATE_ONLY_KEXTS:
                 entry['Enabled'] = False
+        for entry in kernel.get('Patch', []):
+            if isinstance(entry, dict) and str(entry.get('MinKernel', '')).startswith('27.'):
+                entry['Enabled'] = False
 
     for key in ('boot-args', 'csr-active-config'):
         if key not in delete_apple:
@@ -140,15 +204,42 @@ def patch_config(config: dict, enable: bool, kexts_dir: pathlib.Path | None = No
 
 
 def main(argv: list[str]) -> None:
-    if len(argv) not in (4, 6) or (len(argv) == 6 and argv[4] != '--kexts-dir'):
-        raise SystemExit('Usage: golden-gate-profile.py <source.plist> <destination.plist> <Enable|Disable> [--kexts-dir <Kexts>]')
+    if len(argv) < 4:
+        raise SystemExit(
+            'Usage: golden-gate-profile.py <source.plist> <destination.plist> <Enable|Disable> '
+            '[--kexts-dir <Kexts>] [--drivers-dir <Drivers>] [--kernel-patches <patches.json>]'
+        )
     source, destination, mode = argv[1:4]
-    kexts_dir = pathlib.Path(argv[5]) if len(argv) == 6 else pathlib.Path(source).parent / 'Kexts'
+    kexts_dir = pathlib.Path(source).parent / 'Kexts'
+    drivers_dir = pathlib.Path(source).parent / 'Drivers'
+    kernel_patches: list[dict] | None = None
+    idx = 4
+    while idx < len(argv):
+        flag = argv[idx]
+        if idx + 1 >= len(argv):
+            raise SystemExit(f'Missing value for {flag}')
+        val = argv[idx + 1]
+        if flag == '--kexts-dir':
+            kexts_dir = pathlib.Path(val)
+        elif flag == '--drivers-dir':
+            drivers_dir = pathlib.Path(val)
+        elif flag == '--kernel-patches':
+            raw = json.loads(pathlib.Path(val).read_text(encoding='utf-8'))
+            kernel_patches = raw['patches'] if isinstance(raw, dict) and 'patches' in raw else raw
+        else:
+            raise SystemExit(f'Unknown option: {flag}')
+        idx += 2
     normalized = mode.strip().lower()
     if normalized not in ('enable', 'disable'):
         raise ValueError(f'Unknown Golden Gate profile mode: {mode}')
     config = plistlib.loads(pathlib.Path(source).read_bytes())
-    updated = patch_config(config, enable=(normalized == 'enable'), kexts_dir=kexts_dir)
+    updated = patch_config(
+        config,
+        enable=(normalized == 'enable'),
+        kexts_dir=kexts_dir,
+        kernel_patches=kernel_patches,
+        drivers_dir=drivers_dir,
+    )
     pathlib.Path(destination).write_bytes(plistlib.dumps(updated, sort_keys=False))
 
 

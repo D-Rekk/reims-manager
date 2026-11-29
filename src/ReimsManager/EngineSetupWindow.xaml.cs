@@ -13,30 +13,55 @@ public partial class EngineSetupWindow : Window
     private readonly bool continueToVm;
     public string? InstalledDirectory { get; private set; }
 
-    internal static string DefaultDestination {
-        get {
-            using var pin = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scripts/engine-lock.json")));
-            string id = pin.RootElement.GetProperty("id").GetString() ?? "";
-            if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,127}$")) throw new InvalidDataException(UiText.T("エンジンの固定版情報を読み込めません。"));
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Reims", "Engines", id);
-        }
+    private string CurrentLockFile => GoldenGateEngine?.IsChecked == true ? "golden-gate-engine-lock.json" : "engine-lock.json";
+
+    internal static string DefaultDestination => DefaultDestinationForLock("engine-lock.json");
+
+    internal static string DefaultDestinationForLock(string lockFile)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "scripts", lockFile);
+        if (!File.Exists(path)) path = Path.Combine(AppContext.BaseDirectory, "backend", lockFile);
+        using var pin = JsonDocument.Parse(File.ReadAllText(path));
+        string id = pin.RootElement.GetProperty("id").GetString() ?? "";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9][a-z0-9-]{0,127}$")) throw new InvalidDataException(UiText.T("エンジンの固定版情報を読み込めません。"));
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Reims", "Engines", id);
     }
 
-    public EngineSetupWindow(bool continueToVm = false)
+    public EngineSetupWindow(bool continueToVm = false, string lockFile = "engine-lock.json")
     {
         this.continueToVm = continueToVm;
         InitializeComponent();
-        Destination.Text=DefaultDestination;
+        bool isGg = string.Equals(lockFile, "golden-gate-engine-lock.json", StringComparison.OrdinalIgnoreCase);
+        GoldenGateEngine.IsChecked = isGg;
+        StandardEngine.IsChecked = !isGg;
+        StandardEngine.Checked += (_, _) => OnEngineFlavorChanged();
+        GoldenGateEngine.Checked += (_, _) => OnEngineFlavorChanged();
+        string defaultDest = DefaultDestinationForLock(CurrentLockFile);
+        Destination.Text = defaultDest;
         Existing.Checked += (_, _) => UpdateInstallLabel();
         Online.Checked += (_, _) => UpdateInstallLabel();
         Local.Checked += (_, _) => UpdateInstallLabel();
-        if (Directory.Exists(DefaultDestination)) Existing.IsChecked = true;
+        if (Directory.Exists(defaultDest)) Existing.IsChecked = true;
+        if (isGg) {
+            HeaderTitle.Text = UiText.T("Golden Gate エンジンの準備");
+            Title = UiText.T("Golden Gate 対応 QEMU エンジンをセットアップ");
+        }
         if (continueToVm) {
-            Title=UiText.T("1 / 3  エンジンの準備");
-            InstallButton.Content=UiText.T("ダウンロードして続ける");
-            Status.Text=UiText.T("必要な部品を固定版から取得します。導入後、そのまま VM の作成に進みます。");
+            Title = UiText.T("1 / 3  エンジンの準備");
+            InstallButton.Content = UiText.T("ダウンロードして続ける");
+            Status.Text = UiText.T("必要な部品を固定版から取得します。導入後、そのまま VM の作成に進みます。");
         }
         Closing += (_,e) => { if (installing) e.Cancel=true; };
+        UpdateInstallLabel();
+    }
+
+    private void OnEngineFlavorChanged()
+    {
+        if (Destination is null) return;
+        string dest = DefaultDestinationForLock(CurrentLockFile);
+        Destination.Text = dest;
+        if (Directory.Exists(dest)) Existing.IsChecked = true;
+        else if (Existing.IsChecked == true) Online.IsChecked = true;
         UpdateInstallLabel();
     }
 
@@ -98,7 +123,9 @@ public partial class EngineSetupWindow : Window
                         Details.AppendText(msg + "\n");
                         Details.ScrollToEnd();
                     }
-                }));
+                }),
+                CancellationToken.None,
+                CurrentLockFile);
             InstalledDirectory = destination; installing = false; DialogResult = true;
         } catch (Exception error) {
             Status.Text=UiText.T("セットアップできませんでした。内容を確認して再試行できます。");
