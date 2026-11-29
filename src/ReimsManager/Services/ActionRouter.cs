@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ReimsManager.Services;
 
@@ -21,6 +22,7 @@ internal static class ActionRouter
         CancellationToken cancellation = default)
     {
         string toolsRoot = Path.Combine(AppContext.BaseDirectory, "runtimes");
+        (engineRoot, qemuExecutable) = ResolveVmExecutionTarget(action, engineRoot, vmDirectory, hasVm, qemuExecutable);
 
         if (!elevate || action is "EnableWhpx" or "InstallUsbDk") {
             Task<string>? nativeTask = TryRunNativeAsync(action, arguments, engineRoot, vmDirectory, toolsRoot, hasVm, qemuExecutable, input, cancellation);
@@ -275,4 +277,40 @@ internal static class ActionRouter
 
     private static bool HasSwitch(string[] args, string flag) =>
         args.Any(a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
+
+    internal static (string EngineRoot, string QemuExecutable) ResolveVmExecutionTarget(
+        string action, string defaultEngineRoot, string vmDirectory, bool hasVm, string defaultQemuExecutable)
+    {
+        if (!hasVm || string.IsNullOrWhiteSpace(vmDirectory) ||
+            action is "Setup" or "ImportDisk" or "GetPrerequisites" or "GetNetworkUplinks" or "EnableWhpx" or "InstallUsbDk") {
+            return (defaultEngineRoot, defaultQemuExecutable);
+        }
+
+        string configPath = Path.Combine(vmDirectory, "state", "config.json");
+        if (!File.Exists(configPath)) return (defaultEngineRoot, defaultQemuExecutable);
+
+        try {
+            var config = AtomicFileStore.ReadJsonNode(configPath).AsObject();
+            string? overrideRoot = config["engine_root"]?.GetValue<string>();
+            if (string.IsNullOrWhiteSpace(overrideRoot) || !Path.IsPathFullyQualified(overrideRoot))
+                return (defaultEngineRoot, defaultQemuExecutable);
+
+            string fullRoot = Path.GetFullPath(overrideRoot);
+            if (!Directory.Exists(fullRoot))
+                return (defaultEngineRoot, defaultQemuExecutable);
+
+            string? overrideQemu = config["qemu_executable"]?.GetValue<string>();
+            string resolvedQemu;
+            if (!string.IsNullOrWhiteSpace(overrideQemu) && Path.IsPathFullyQualified(overrideQemu) && File.Exists(overrideQemu)) {
+                resolvedQemu = Path.GetFullPath(overrideQemu);
+            } else if (NativeToolRunner.IsPortableEngine(fullRoot)) {
+                resolvedQemu = Path.GetFullPath(NativeStatusService.ResolveEngineToolPath(fullRoot, "qemu", out _));
+            } else {
+                resolvedQemu = Path.GetFullPath(NativeToolRunner.ResolveEngineTool(fullRoot, "qemu"));
+            }
+            return (fullRoot, resolvedQemu);
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or InvalidOperationException or FormatException) {
+            return (defaultEngineRoot, defaultQemuExecutable);
+        }
+    }
 }

@@ -404,6 +404,27 @@ internal static class SelfChecks
         string[] ggStripped = NativeGuestAndLaunchService.StripVariableLaunchFlags(ggArgs);
         if (ggStripped.Length != ggArgs.Length)
             throw new Exception("StripVariableLaunchFlags unexpectedly altered Golden Gate arguments");
+
+        string customEngine = Path.Combine(work, "custom-gg-engine");
+        string customBin = Path.Combine(customEngine, "bin");
+        Directory.CreateDirectory(customBin);
+        string customQemu = Path.Combine(customBin, "qemu-system-x86_64.exe");
+        File.WriteAllBytes(customQemu, []);
+        string defaultQemu = Path.Combine(engineDir, "bin", "qemu-system-x86_64.exe");
+        string stateDir = Path.Combine(vmDir, "state");
+        Directory.CreateDirectory(stateDir);
+        string cfgFile = Path.Combine(stateDir, "config.json");
+        File.WriteAllText(cfgFile, JsonSerializer.Serialize(new { schema = 1, engine_root = customEngine, qemu_executable = customQemu }), Encoding.UTF8);
+
+        var resolvedStart = ActionRouter.ResolveVmExecutionTarget("Start", engineDir, vmDir, hasVm: true, defaultQemu);
+        if (!string.Equals(resolvedStart.EngineRoot, Path.GetFullPath(customEngine), StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(resolvedStart.QemuExecutable, Path.GetFullPath(customQemu), StringComparison.OrdinalIgnoreCase))
+            throw new Exception("ResolveVmExecutionTarget did not select per-VM engine_root/qemu_executable override");
+
+        var resolvedSetup = ActionRouter.ResolveVmExecutionTarget("Setup", engineDir, vmDir, hasVm: true, defaultQemu);
+        if (!string.Equals(resolvedSetup.EngineRoot, engineDir, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(resolvedSetup.QemuExecutable, defaultQemu, StringComparison.OrdinalIgnoreCase))
+            throw new Exception("ResolveVmExecutionTarget unexpectedly overrode Setup target");
     }
 
     private static async Task CheckQmp(bool error)
