@@ -233,7 +233,7 @@ internal static partial class NativeOpenCoreService
         CancellationToken cancellation = default)
     {
         return Task.Run(() => AtomicFileStore.WithNamedMutex(
-            $"Local\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
+            $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
             5000,
             "Another VM operation is in progress. Wait for it to finish, then retry.",
             () => {
