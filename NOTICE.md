@@ -1,10 +1,18 @@
-# Source and third-party notices
+# Notices and Third-Party Licenses
+
+Required Notice: Copyright (c) 2026 tqmane (https://github.com/tqmane/reims-manager)
+
+Reims Manager is licensed under the **PolyForm Noncommercial License 1.0.0**
+(`PolyForm-Noncommercial-1.0.0`). See [`LICENSE`](LICENSE) or
+<https://polyformproject.org/licenses/noncommercial/1.0.0> for the full terms.
+
+## Inherited & Third-Party Components
 
 The initial Windows manager and backend were extracted from
 [tqmane/reims-vgpu](https://github.com/tqmane/reims-vgpu) at
-`d8b9c2afb778d456069bf54cb4cd40e4cc77a0e7`.
-The inherited project license is `GPL-2.0-or-later OR LGPL-3.0-or-later`;
-license texts are retained in `LICENSES`.
+`d8b9c2afb778d456069bf54cb4cd40e4cc77a0e7`. Upstream-derived components retain
+their original license terms (`GPL-2.0-or-later OR LGPL-3.0-or-later`), and the
+corresponding license texts are retained in `LICENSES/`.
 
 Portable packages also carry separately licensed, unmodified runtimes:
 

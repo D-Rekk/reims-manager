@@ -1,142 +1,97 @@
+<div align="center">
+
 # Reims Manager
 
-A native Windows desktop manager for Reims QEMU macOS virtual machines.
-.NET 10 WPF Fluent controls put the console, power controls, settings and
-machine library in one application.
+**Windows 11 desktop manager for running macOS virtual machines on Reims QEMU**
 
-## Use
+**English** · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md)
 
-Download the Windows artifact from **Actions → Windows build**, extract the
-ZIP, and run `ReimsManager.exe`. Packages include .NET, PowerShell and Python;
-no separate installation of those runtimes is needed. Windows 11 x64 and a
-Reims-enabled QEMU engine are required. Generic QEMU does not include
-Reims graphics.
+[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D4?style=flat-square&logo=windows11)](https://github.com/tqmane/reims-manager/actions/workflows/windows.yml)
+[![.NET](https://img.shields.io/badge/.NET-10%20WPF-512BD4?style=flat-square&logo=dotnet)](src/ReimsManager/ReimsManager.csproj)
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-orange?style=flat-square)](LICENSE)
 
-Choose **Set up engine** and select a new directory. The matching package
-supplies QEMU, its native DLLs, official OpenCore, OVMF, the GPU ROM and ISO
-tools. Setup handles downloads and integrity checks without manual checksum
-entry. An already downloaded CI engine ZIP can also be selected, with its
-matching `.zip.sha256` sidecar from the same release or CI artifact beside it.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/dashboard-light.png">
+  <img src="docs/images/dashboard-dark.png" alt="Reims Manager Dashboard" width="900">
+</picture>
 
-Alternatively choose an existing engine's `qemu-system-x86_64.exe`. A Reims checkout is detected
-from its parent folders; a packaged engine uses `reims-engine.json` at its
-root. **Windows engine package** is a separate, manually triggered CI job;
-normal manager builds stay small. See [engine setup](docs/engine-setup.md)
-for pinned sources, the first artifact/publication step, and the distinction
-between official OpenCore binaries and authored configuration patches.
+</div>
 
-- **New VM:** select its name/location, installation ISO and disk capacity.
-  The installer can start immediately after creation.
-- **Open:** select a `.reimsvm` descriptor for an existing machine.
-- **Import disk:** select a stopped VM's VMDK, QCOW2 or RAW disk. The source
-  remains intact and a managed copy is created separately.
-- **Console:** operate macOS inside the manager or detach its window.
-- **Full screen:** use the console's full-screen button or **View → Full screen**.
-  The toolbar stays hidden until the pointer remains near the top of the screen
-  for three seconds. It hides when the pointer leaves it and its open menus.
-  Detection follows the physical pointer over the owned VM window even when
-  the guest, rather than Manager, has keyboard focus. Dragging does not open it.
-  Use the toolbar's **Exit full screen** button to return. F11 also toggles
-  the mode when Manager's own UI has keyboard focus; guest F11 is not captured.
-- **Language:** under **Registrations and locations**, select **English**,
-  **日本語**, or **Use Windows display language**. Changes apply without
-  restarting Manager or the VM. Automatic selection uses Japanese for a
-  Japanese Windows display language and English otherwise. Backend diagnostic
-  details and device/user-provided names retain their original text.
-- **Settings:** manage CPU, memory, storage, ISO, networking, USB, audio and
-  display. **Save changes** commits pending fields; **Discard changes** restores
-  those fields while keeping the current page open. Disk and firmware changes
-  require a fully stopped VM; the settings page offers the required power action.
-  Applying a live resolution also saves it for the next VM launch, and leaves
-  unrelated pending edits intact.
-- **Sharing:** pair SSH with the guest to share text clipboard contents.
-  The automatic-sharing preference is saved separately for each VM and resumes
-  when that VM is running and SSH is available. Clipboard contents and guest
-  passwords are not stored in logs.
-- **OpenCore:** manage generated SMBIOS identity and supported Apple Account
-  compatibility settings. Identity changes can require reauthentication.
-  The same page can fetch/apply or disable the separately built
-  [Metal/WebGL guest addon](docs/guest-bridge.md) for the reviewed Darwin 25
-  ABI range. Candidates remain disabled until the generic implementation is
-  qualified.
+Reims Manager is a native Windows 11 (.NET 10 WPF / Fluent Design) desktop app for creating, configuring, and running macOS VMs powered by a Reims-enabled QEMU engine (`WHPX` + Vulkan `reims-vgpu`).
 
-USB transfer requires the appropriate Windows driver. Installing UsbDk does
-not select it automatically: fully stop the VM, choose **UsbDk** on its USB
-page, save, and start the VM again. The page distinguishes the saved backend
-from the running QEMU backend. Before changing backends, unregister existing
-USB selections and select the devices again after restarting; their bus/port
-identifiers are specific to the backend.
-The elevated installer returns its result to the Manager, including whether
-Windows must be restarted. If that notice appears, restart Windows before
-using USB transfer; the Manager never restarts the host automatically.
+## Features
 
-The USB page automatically reads the list after VM status becomes available.
-It also lists Windows devices while the VM is fully stopped, using a bounded,
-device-free QEMU inventory probe with the saved backend. This starts no guest,
-opens no VM disk, and forwards no device. Attachment still requires a running
-VM. A failed lookup reports its error and offers a manual refresh.
+- **Native Windows 11 Fluent UI** — Follows system Light/Dark mode and supports **English, 日本語, 한국어, and 简体中文** with live switching (no restart required).
+- **Guided Engine Setup** — Downloads and verifies Reims QEMU, OpenCore, OVMF, GPU ROM, and ISO tools automatically, or lets you point to an existing `qemu-system-x86_64.exe`.
+- **VM Library & Disk Import** — Create new VMs (including macOS 27 Golden Gate presets), open `.reimsvm` descriptors, or import existing `VMDK` / `QCOW2` / `RAW` disks without touching the original file.
+- **Embedded & Detachable Console** — Compact icon-only titlebar controls, detachable window mode, and an auto-hiding full-screen toolbar (`F11` toggles full screen; `Ctrl + Alt + Win` releases input).
+- **Hardware, Network & Clipboard** — Configure CPU, RAM, storage, display resolution, audio, NAT / wired bridge / Wi-Fi compatibility, and SSH-based text clipboard sharing.
+- **USB & iPhone/iPad Passthrough** — Inspect host USB devices, register per-VM auto-reconnect, and switch between `WinUSB` and `UsbDk` backends.
+- **OpenCore & Guest Addon** — Manage SMBIOS identity and optionally install the [Metal/WebGL guest bridge](docs/guest-bridge.md).
 
-The USB list reports registration and actual QEMU attachment separately. A
-pending device can be retried without deleting its registration. Unregistering
-waits for QEMU to release the device before reporting completion. Only selected
-devices are registered for reconnection; moving a device to another port or
-changing the host USB topology can require reselection. Windows input devices
-and the host/VM storage devices are excluded from forwarding.
+## Screenshots
 
-NAT is the default; bridging needs a TAP
-adapter and explicit bridge setup. Audio uses the host's default devices
-and normal OS permissions. The current VM directory is always visible in
-the footer, with a button to open it.
+| Settings (Light / Dark) | Console View |
+| :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><source media="(prefers-color-scheme: light)" srcset="docs/images/settings-light.png"><img src="docs/images/settings-dark.png" alt="VM Settings"></picture> | ![Console View](docs/images/console-dark.png) |
 
-The library and preferences live in local app data, independently of the
-engine folder. A `.reimsvm` file identifies its VM data directory. Changing
-engines does not delete VM disks.
+| App Settings & Language Switcher |
+| :---: |
+| <img src="docs/images/app-settings-dark.png" alt="App Settings" width="520"> |
 
-The CD/DVD page saves whether the installer should be connected on future
-starts. The installation page's temporary override only controls launches
-from the current Manager session. Current media attachment does not replace
-the saved preference. An explicit refresh reloads saved settings when there
-are no pending edits; periodic status updates preserve the form.
+## Requirements
 
-## Build and CI
+- **Windows 11 x64** with **Windows Hypervisor Platform (WHPX)** enabled
+- A **Reims-enabled QEMU engine** (generic QEMU builds do not include Reims graphics)
+- Portable builds bundle `.NET`, `PowerShell`, and `Python` — no extra runtimes needed
 
-Install a Windows .NET 10 SDK and PowerShell 7, then run:
+## Getting Started
+
+1. Download the latest portable ZIP from [Actions → Windows build](https://github.com/tqmane/reims-manager/actions/workflows/windows.yml), extract it, and run `ReimsManager.exe`.
+2. Open **Set up engine** to download and verify a matching Reims engine, or select an existing `qemu-system-x86_64.exe`.
+3. Click **+** to create a new macOS VM, import an existing virtual disk, or open a `.reimsvm` file.
+
+### Command-Line Options
+
+```powershell
+ReimsManager.exe --root <engine-root> --qemu <qemu-executable>
+ReimsManager.exe --open <machine.reimsvm>
+ReimsManager.exe <machine.reimsvm>
+```
+
+Set `REIMS_MANAGER_HOME` if you want an isolated preferences/library directory.
+
+## Building from Source
+
+Requires **Windows**, **.NET 10 SDK**, and **PowerShell 7**:
 
 ```powershell
 ./tools/fetch-runtimes.ps1
 ./tools/build.ps1
 ```
 
-The first step downloads pinned official runtime archives and verifies their
-SHA256 values. The build works from those local archives, checks executable
-signatures and includes their original license files. It does not install
-runtime tools onto the build host.
+The build produces `artifacts/ReimsManager-win-x64.zip` along with its `.sha256` file.
 
-The output is `artifacts/ReimsManager-win-x64.zip`, a SHA256 file and a
-self-check result. Windows CI runs the same commands. Checks cover QMP
-response correlation/errors, stale process identities, settings/profile
-handling, argument quoting, settings-page rendering and backend syntax. USB
-fixtures cover failed attachment, reconnect retries, asynchronous removal,
-save-failure recovery, stale list responses, transfer-backend changes and the
-elevated driver's success/restart/failure results without installing a driver.
-Setup checks also exercise real redirected PowerShell output under CP932 and
-UTF-8, including Japanese messages, quoted paths, Unicode input and errors.
-The wizard clears stale readiness after a failed check and supports retrying
-without losing the VM plan or automatic-start preference.
+## Documentation
 
-Startup options are `--root <engine-root> --qemu <qemu-executable>` and
-`--open <machine.reimsvm>`. A `.reimsvm` path can also be passed alone.
-`REIMS_MANAGER_HOME` selects isolated preferences for validation; ordinary
-installations need no environment variables.
+- [Engine setup & pinned sources](docs/engine-setup.md)
+- [Console & settings](docs/console-and-settings.md)
+- [Metal/WebGL guest bridge](docs/guest-bridge.md)
+- [iPhone / iPad USB passthrough](docs/iphone-usb.md)
+- [Wi-Fi compatibility & networking](docs/wifi-macnat-contract.md)
 
-## Validation limits
+## Notes
 
-CI does not boot macOS. WHPX, GPU, USB unplug/replug, audio and guest
-filesystem behavior require a prepared host and guest. 4K is selectable,
-but Intel Tahoe's known wide-display limitations still apply. The WebGL
-bridge has separate OS/driver compatibility bounds; macOS updates require
-separate qualification.
+- Portable builds are currently **not code-signed**.
+- Apple software, macOS installers, VM disk images, SMBIOS identities, and credentials are **not** included.
+- USB driver installation (`WinUSB` / `UsbDk`) and network bridging require administrator privileges (UAC) and may require a Windows reboot.
 
-This preview application is not code-signed. Apple software, macOS
-installers, personal VM images, SMBIOS identities and credentials are not
-included. See [NOTICE.md](NOTICE.md) for source and runtime licenses.
+## License
+
+Reims Manager is licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (`PolyForm-Noncommercial-1.0.0`).
+
+- **Permitted:** Personal, educational, research, and other noncommercial use, modification, and redistribution under the license terms.
+- **Not permitted:** Commercial use without separate written permission from the copyright holder.
+
+See [NOTICE.md](NOTICE.md) and [`LICENSES/`](LICENSES) for bundled runtimes and third-party notices.
