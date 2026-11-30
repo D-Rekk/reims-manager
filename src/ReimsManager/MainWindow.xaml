@@ -3,18 +3,18 @@
     Title="Reims Manager" Width="1280" Height="820" MinWidth="900" MinHeight="620"
     WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable, Yu Gothic UI" FontSize="13.5" KeyDown="WindowKeyDown" StateChanged="WindowStateChanged">
   <WindowChrome.WindowChrome>
-    <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8"/>
+    <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8"/>
   </WindowChrome.WindowChrome>
 
   <Border x:Name="ChromeRoot" Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8">
     <Grid x:Name="AppLayout">
       <Grid.RowDefinitions>
-        <RowDefinition Height="38"/>
+        <RowDefinition Height="40"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
 
-      <!-- Quiet Fluent Title Bar -->
+      <!-- Native Windows 11 Fluent Title Bar -->
       <Border x:Name="TitleBar" Grid.Row="0" Background="Transparent" Padding="14,0,6,0">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -22,13 +22,16 @@
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
 
-          <DockPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+          <DockPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
             <StackPanel x:Name="ApplicationBrand" Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" Opacity="0.85"/>
-              <TextBlock Text="Reims Manager" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" Opacity="0.9"/>
+              <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,9,0" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+              <TextBlock Text="Reims Manager" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
             </StackPanel>
-            <TextBlock x:Name="SessionTitle" Text="{Binding ElementName=VmTitle, Path=Text}" FontWeight="SemiBold" FontSize="13"
-                       VerticalAlignment="Center" Visibility="Collapsed" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            <DockPanel x:Name="SessionTitleHost" VerticalAlignment="Center" Visibility="Collapsed">
+              <Ellipse x:Name="SessionTitleDot" DockPanel.Dock="Left" Width="8" Height="8" Fill="#16C60C" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <TextBlock x:Name="SessionTitle" Text="{Binding ElementName=VmTitle, Path=Text}" FontWeight="SemiBold" FontSize="13"
+                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            </DockPanel>
           </DockPanel>
 
           <Grid x:Name="TitleCommandsHost" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
@@ -37,21 +40,23 @@
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Focused Console Quick Toolbar (detachable to fullscreen dwell toolbar) -->
-            <Grid x:Name="SessionCommands" Grid.Column="0" Visibility="Collapsed" Margin="0,0,6,0">
-              <Grid.Resources>
-                <Style TargetType="Button" BasedOn="{StaticResource CompactButton}">
-                  <Setter Property="Padding" Value="7,4"/>
-                  <Setter Property="FontSize" Value="12"/>
-                </Style>
-              </Grid.Resources>
+            <!-- Focused Console Icon-Only Fluent Toolbar (detachable to fullscreen dwell toolbar) -->
+            <Grid x:Name="SessionCommands" Grid.Column="0" Visibility="Collapsed" Margin="0,0,2,0">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="LibraryCommand" Content="{local:Loc '管理画面'}" Click="ShowLibrary" Margin="0,0,4,0" ToolTip="{local:Loc 'ライブラリ・管理画面を表示'}"/>
-                <Button x:Name="SessionPowerButton" Click="ShowPowerMenu" Margin="0,0,4,0" ToolTip="{local:Loc '電源メニュー'}">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE7E8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center"/>
-                    <TextBlock Text="{local:Loc '電源'}" Margin="4,0,3,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" VerticalAlignment="Center"/>
+                <!-- Back to Management / Library -->
+                <Button x:Name="LibraryCommand" Style="{StaticResource TitleBarIconButton}" Click="ShowLibrary"
+                        ToolTip="{local:Loc 'ライブラリ・管理画面を表示'}" AutomationProperties.Name="{local:Loc '管理画面'}">
+                  <TextBlock Text="&#xE80F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                </Button>
+
+                <Border Style="{StaticResource TitleBarDivider}"/>
+
+                <!-- VM Power & Lifecycle -->
+                <Button x:Name="SessionPowerButton" Style="{StaticResource TitleBarIconButton}" Click="ShowPowerMenu"
+                        ToolTip="{local:Loc '電源メニュー'}" AutomationProperties.Name="{local:Loc '電源'}">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7E8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="8" Margin="3,1,0,0" VerticalAlignment="Center" Opacity="0.75"/>
                   </StackPanel>
                   <Button.ContextMenu>
                     <ContextMenu>
@@ -61,14 +66,30 @@
                     </ContextMenu>
                   </Button.ContextMenu>
                 </Button>
-                <Button x:Name="SessionRestartButton" Content="{local:Loc '再起動'}" Tag="Restart" Click="ActionClick" Margin="0,0,4,0"/>
-                <Button x:Name="SessionPauseButton" Tag="Pause" Click="ActionClick" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE769;" Margin="0,0,4,0" ToolTip="{local:Loc '一時停止'}"/>
-                <Button x:Name="SessionPopOutButton" Content="{local:Loc '別ウィンドウ'}" Click="PopOutConsole" Margin="0,0,4,0"/>
-                <Button x:Name="SessionCursorAidButton" Content="{local:Loc 'カーソル補助'}" Tag="EnableCursorAid" Click="ActionClick" Margin="0,0,4,0"/>
-                <Button x:Name="SessionCursorMenuButton" Click="ShowPowerMenu" Margin="0,0,5,0" ToolTip="{local:Loc '画面・カーソル操作'}">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center"/>
-                    <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" Margin="3,0,0,0" VerticalAlignment="Center"/>
+                <Button x:Name="SessionRestartButton" Style="{StaticResource TitleBarIconButton}" Tag="Restart" Click="ActionClick"
+                        ToolTip="{local:Loc '再起動'}" AutomationProperties.Name="{local:Loc '再起動'}">
+                  <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                </Button>
+                <Button x:Name="SessionPauseButton" Style="{StaticResource TitleBarIconButton}" Tag="Pause" Click="ActionClick"
+                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Content="&#xE769;"
+                        ToolTip="{local:Loc '一時停止'}" AutomationProperties.Name="{local:Loc '一時停止'}"/>
+
+                <Border Style="{StaticResource TitleBarDivider}"/>
+
+                <!-- Display & Cursor -->
+                <Button x:Name="SessionPopOutButton" Style="{StaticResource TitleBarIconButton}" Click="PopOutConsole"
+                        ToolTip="{local:Loc '別ウィンドウ'}" AutomationProperties.Name="{local:Loc '別ウィンドウ'}">
+                  <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" VerticalAlignment="Center"/>
+                </Button>
+                <Button x:Name="SessionCursorAidButton" Style="{StaticResource TitleBarIconButton}" Tag="EnableCursorAid" Click="ActionClick"
+                        ToolTip="{local:Loc 'カーソル補助'}" AutomationProperties.Name="{local:Loc 'カーソル補助'}">
+                  <TextBlock Text="&#xE962;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                </Button>
+                <Button x:Name="SessionCursorMenuButton" Style="{StaticResource TitleBarIconButton}" Click="ShowPowerMenu"
+                        ToolTip="{local:Loc '画面・カーソル操作'}" AutomationProperties.Name="{local:Loc '画面・カーソル操作'}">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="8" Margin="3,1,0,0" VerticalAlignment="Center" Opacity="0.75"/>
                   </StackPanel>
                   <Button.ContextMenu>
                     <ContextMenu>
@@ -86,23 +107,35 @@
                     </ContextMenu>
                   </Button.ContextMenu>
                 </Button>
-                <Button x:Name="SessionSettingsButton" Content="{local:Loc '概要'}" Tag="0" Click="NavigatePage" Margin="0,0,4,0"/>
-                <Button x:Name="SessionUsbButton" Content="USB" Tag="2" Click="NavigatePage" Margin="0,0,4,0"/>
-                <Button x:Name="SessionSharingButton" Content="{local:Loc '設定'}" Tag="3" Click="NavigatePage"/>
+
+                <Border Style="{StaticResource TitleBarDivider}"/>
+
+                <!-- Quick Management Pages -->
+                <Button x:Name="SessionSettingsButton" Style="{StaticResource TitleBarIconButton}" Tag="0" Click="NavigatePage"
+                        ToolTip="{local:Loc '概要'}" AutomationProperties.Name="{local:Loc '概要'}">
+                  <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                </Button>
+                <Button x:Name="SessionUsbButton" Style="{StaticResource TitleBarIconButton}" Tag="2" Click="NavigatePage"
+                        ToolTip="USB" AutomationProperties.Name="USB">
+                  <TextBlock Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                </Button>
+                <Button x:Name="SessionSharingButton" Style="{StaticResource TitleBarIconButton}" Tag="3" Click="NavigatePage"
+                        ToolTip="{local:Loc '設定'}" AutomationProperties.Name="{local:Loc '設定'}">
+                  <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
+                </Button>
+
+                <Border Style="{StaticResource TitleBarDivider}"/>
               </StackPanel>
             </Grid>
 
             <!-- Window Caption Buttons -->
             <StackPanel x:Name="CaptionCommands" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-              <Button x:Name="SessionFullScreenButton" Click="ToggleFullScreen" Style="{StaticResource GhostButton}"
-                      FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE740;" Width="34" Height="30" Padding="0" Margin="0,0,2,0"
+              <Button x:Name="SessionFullScreenButton" Click="ToggleFullScreen" Style="{StaticResource TitleBarIconButton}"
+                      FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Content="&#xE740;" Width="34" Height="30" Padding="0" Margin="0,0,2,0"
                       ToolTip="{local:Loc '全画面表示 (F11)'}"/>
-              <Button Click="MinimizeWindow" Style="{StaticResource GhostButton}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                      Content="&#xE921;" Width="34" Height="30" Padding="0" ToolTip="{local:Loc '最小化'}"/>
-              <Button x:Name="MaximizeCommand" Click="MaximizeWindow" Style="{StaticResource GhostButton}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                      Content="&#xE922;" Width="34" Height="30" Padding="0" ToolTip="{local:Loc '最大化'}"/>
-              <Button Click="CloseWindow" Style="{StaticResource GhostButton}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                      Content="&#xE8BB;" Width="34" Height="30" Padding="0" ToolTip="{local:Loc '閉じる'}"/>
+              <Button Click="MinimizeWindow" Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="{local:Loc '最小化'}"/>
+              <Button x:Name="MaximizeCommand" Click="MaximizeWindow" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="{local:Loc '最大化'}"/>
+              <Button Click="CloseWindow" Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" ToolTip="{local:Loc '閉じる'}"/>
             </StackPanel>
           </Grid>
         </Grid>
@@ -110,13 +143,16 @@
 
       <!-- Global Non-Overlay InfoBars (Never Overlaps Console HwndHost) -->
       <StackPanel x:Name="GlobalNotices" Grid.Row="1">
-        <Border x:Name="Feedback" Style="{StaticResource ErrorNoticeCard}" Margin="16,4,16,4" Visibility="Collapsed">
+        <Border x:Name="Feedback" Style="{StaticResource ErrorNoticeCard}" Margin="16,2,16,6" Visibility="Collapsed">
           <DockPanel>
             <Button DockPanel.Dock="Right" Content="{local:Loc '閉じる'}" Click="DismissError" Style="{StaticResource CompactButton}" Margin="12,0,0,0" VerticalAlignment="Top"/>
-            <TextBlock x:Name="ErrorNotice" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="&#xEA39;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Foreground="#C42B1C" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <TextBlock x:Name="ErrorNotice" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive"/>
+            </StackPanel>
           </DockPanel>
         </Border>
-        <Border x:Name="OperationProgressBanner" Style="{StaticResource NoticeCard}" Margin="16,4,16,4" Padding="14,8" Visibility="Collapsed">
+        <Border x:Name="OperationProgressBanner" Style="{StaticResource NoticeCard}" Margin="16,2,16,6" Padding="14,9" Visibility="Collapsed">
           <DockPanel>
             <TextBlock x:Name="OperationStatus" VerticalAlignment="Center" FontWeight="Medium" Margin="0,0,14,0" AutomationProperties.LiveSetting="Polite"/>
             <ProgressBar x:Name="OperationProgress" Height="3" IsIndeterminate="True" VerticalAlignment="Center"/>
@@ -127,13 +163,13 @@
       <!-- Main Fluent NavigationView + Content Canvas -->
       <Grid x:Name="WorkstationLayout" Grid.Row="2">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition x:Name="LibraryColumn" Width="228" MinWidth="196" MaxWidth="340"/>
+          <ColumnDefinition x:Name="LibraryColumn" Width="236" MinWidth="200" MaxWidth="340"/>
           <ColumnDefinition Width="1"/>
           <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Minimal Left NavigationView Rail -->
-        <Border x:Name="LibraryPane" Grid.Column="0" Background="Transparent" Padding="10,6,10,10">
+        <!-- Left NavigationView Pane -->
+        <Border x:Name="LibraryPane" Grid.Column="0" Background="Transparent" Padding="10,4,10,12">
           <Grid x:Name="SidebarLayout">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto"/>
@@ -142,11 +178,11 @@
               <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Section Header + Single "+" Add Menu Button -->
-            <DockPanel Grid.Row="0" Margin="6,2,2,8">
-              <Button x:Name="AddVmMenuButton" DockPanel.Dock="Right" Click="ShowPowerMenu" Style="{StaticResource GhostButton}"
-                      Width="30" Height="28" Padding="0" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE710;"
-                      ToolTip="{local:Loc '仮想マシンを追加・開く'}">
+            <!-- Section Header + Add Menu Button -->
+            <DockPanel Grid.Row="0" Margin="8,2,2,8">
+              <Button x:Name="AddVmMenuButton" DockPanel.Dock="Right" Click="ShowPowerMenu" Style="{StaticResource TitleBarIconButton}"
+                      Width="30" Height="28" Padding="0" ToolTip="{local:Loc '仮想マシンを追加・開く'}" AutomationProperties.Name="{local:Loc '仮想マシンを追加・開く'}">
+                <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center"/>
                 <Button.ContextMenu>
                   <ContextMenu>
                     <MenuItem Header="{local:Loc '新しい macOS VM を作成… (Ctrl+N)'}" Click="NewVm"/>
@@ -160,11 +196,13 @@
               <TextBlock Text="{local:Loc '仮想マシン'}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center"/>
             </DockPanel>
 
-            <!-- Quiet Search Input -->
+            <!-- Fluent Search Box with Leading Glyph -->
             <Grid x:Name="LibrarySearchBox" Grid.Row="1" Margin="2,0,2,8">
-              <TextBox x:Name="LibrarySearch" TextChanged="FilterLibrary" Padding="9,5" FontSize="12.5"
+              <TextBox x:Name="LibrarySearch" TextChanged="FilterLibrary" Padding="28,5,8,5" FontSize="12.5"
                        ToolTip="{local:Loc 'VM を検索'}" AutomationProperties.Name="{local:Loc 'VM を検索'}"/>
-              <TextBlock Text="{local:Loc '検索'}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="11,0,0,0" FontSize="12.5">
+              <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" IsHitTestVisible="False"
+                         VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+              <TextBlock Text="{local:Loc '検索'}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="30,0,0,0" FontSize="12.5">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -200,11 +238,11 @@
                   <DataTemplate>
                     <StackPanel Margin="4,0,0,0">
                       <DockPanel>
-                        <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" VerticalAlignment="Center" Margin="0,0,9,0" Opacity="0.8"/>
+                        <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" VerticalAlignment="Center" Margin="0,0,9,0" Opacity="0.85"/>
                         <TextBlock Text="{Binding Name}" FontWeight="Medium" FontSize="13.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                       </DockPanel>
                       <TextBlock x:Name="VmPathLabel" Text="{Binding Directory}" ToolTip="{Binding Directory}" FontSize="11"
-                                 Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="22,2,0,0" Opacity="0.72"/>
+                                 Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="22,2,0,0" Opacity="0.78"/>
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -212,16 +250,16 @@
               <TextBlock x:Name="LibraryEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" Style="{StaticResource MutedText}" FontSize="12.5" Margin="12" Visibility="Collapsed"/>
             </Grid>
 
-            <!-- Single NavigationView Footer Item -->
+            <!-- NavigationView Footer Item -->
             <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardBorderBrush}" Padding="0,8,0,0" Margin="2,8,2,0">
-              <Button x:Name="OpenAppSettingsButton" Click="OpenAppSettings" Style="{StaticResource GhostButton}" HorizontalContentAlignment="Stretch" Padding="8,8">
+              <Button x:Name="OpenAppSettingsButton" Click="OpenAppSettings" Style="{StaticResource GhostButton}" HorizontalContentAlignment="Stretch" Padding="10,9">
                 <DockPanel>
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse x:Name="EngineStatusDot" Width="7" Height="7" Fill="#16C60C" VerticalAlignment="Center" Margin="6,0,0,0"/>
                     <TextBlock x:Name="EngineSummary" FontSize="11.5" Style="{StaticResource MutedText}" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                    <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBlock Text="{local:Loc 'アプリ設定'}" FontSize="13" VerticalAlignment="Center"/>
                   </StackPanel>
                 </DockPanel>
@@ -237,9 +275,17 @@
         <Grid x:Name="MainWorkspace" Grid.Column="2" Margin="24,10,24,16">
           <!-- Empty / Welcome State -->
           <ScrollViewer x:Name="Welcome" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="560" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,32">
-              <TextBlock Text="{local:Loc 'macOS 仮想マシンを始めましょう'}" Style="{StaticResource PageHeading}" Margin="0,0,0,6"/>
-              <TextBlock Text="{local:Loc '新しい VM を作成するか、保存済みの仮想マシンを開いてください。'}" Style="{StaticResource MutedText}" Margin="0,0,0,22"/>
+            <StackPanel Width="560" MaxWidth="560" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,32">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,14,0" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{local:Loc 'macOS 仮想マシン'}" Style="{StaticResource PageHeading}"/>
+                  <TextBlock Text="{local:Loc '新しい VM を作成するか、保存済みの VM を開いて始めましょう。'}" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
+                </StackPanel>
+              </StackPanel>
+              <Border Height="16" Background="Transparent"/>
 
               <Border x:Name="EngineNotice" Style="{StaticResource WarningNoticeCard}" Margin="0,0,0,16" Visibility="Collapsed">
                 <DockPanel>
@@ -252,22 +298,40 @@
               </Border>
 
               <Button Click="NewVm" Style="{StaticResource WelcomeAction}">
-                <StackPanel>
-                  <TextBlock Text="{local:Loc '新しい macOS VM を作成'}" Style="{StaticResource SettingTitle}"/>
-                  <TextBlock x:Name="NewVmWelcomeDescription" Style="{StaticResource SettingDesc}"/>
-                </StackPanel>
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                  </Border>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.6"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc '新しい macOS VM を作成'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock x:Name="NewVmWelcomeDescription" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
+                </DockPanel>
               </Button>
               <Button Click="ImportVm" Style="{StaticResource WelcomeAction}">
-                <StackPanel>
-                  <TextBlock Text="{local:Loc '既存の仮想ディスクを取り込む'}" Style="{StaticResource SettingTitle}"/>
-                  <TextBlock Text="{local:Loc 'QCOW2 / VMDK / IMG から新しい VM を安全に作成します（元データは保持）'}" Style="{StaticResource SettingDesc}"/>
-                </StackPanel>
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.6"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc '既存の仮想ディスクを取り込む'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc 'QCOW2 / VMDK / IMG から新しい VM を安全に作成します（元データは保持）'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
+                </DockPanel>
               </Button>
               <Button Click="OpenVm" Style="{StaticResource WelcomeAction}">
-                <StackPanel>
-                  <TextBlock Text="{local:Loc '保存済みの VM (.reimsvm) を開く'}" Style="{StaticResource SettingTitle}"/>
-                  <TextBlock Text="{local:Loc '別フォルダーや外付けドライブにある VM をライブラリへ追加します'}" Style="{StaticResource SettingDesc}"/>
-                </StackPanel>
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xE8E5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.6"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc '保存済みの VM (.reimsvm) を開く'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc '別フォルダーや外付けドライブにある VM をライブラリへ追加します'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
+                </DockPanel>
               </Button>
             </StackPanel>
           </ScrollViewer>
@@ -281,8 +345,8 @@
               <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Flat Borderless Fluent Page Header (Contextual Actions Only) -->
-            <StackPanel x:Name="VmHeader" Grid.Row="0" Margin="0,4,0,14">
+            <!-- Fluent Page Header (Contextual Actions + Status Pill) -->
+            <StackPanel x:Name="VmHeader" Grid.Row="0" Margin="0,2,0,14">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" MinWidth="160"/>
@@ -296,37 +360,49 @@
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="VmTitle" Grid.Column="0" Style="{StaticResource PageHeading}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,3,0,0">
-                      <Ellipse x:Name="StateDot" Width="8" Height="8" Fill="#8A8A8A" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                      <TextBlock x:Name="State" FontSize="12.5" FontWeight="Medium" Style="{StaticResource MutedText}" VerticalAlignment="Center" TextWrapping="NoWrap"/>
-                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource StatusPill}" Margin="12,2,0,0">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="StateDot" Width="8" Height="8" Fill="#8A8A8A" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="State" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                      </StackPanel>
+                    </Border>
                   </Grid>
                   <TextBlock x:Name="VmSummary" FontSize="12.5" Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
 
-                <!-- Only Currently Applicable Actions Are Visible -->
+                <!-- Contextual Primary & Secondary Actions -->
                 <StackPanel x:Name="ManagementCommands" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                   <Button x:Name="StartButton" Tag="Start" Click="ActionClick" Style="{StaticResource PrimaryButton}" Padding="18,8">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
-                      <TextBlock Text="{local:Loc '起動'}" VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+                      <TextBlock Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                      <TextBlock Text="{local:Loc '起動'}" VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="ResumeButton" Tag="Resume" Click="ActionClick" Style="{StaticResource PrimaryButton}" Padding="18,8" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
-                      <TextBlock Text="{local:Loc '再開'}" VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+                      <TextBlock Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                      <TextBlock Text="{local:Loc '再開'}" VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="ConsoleQuickButton" Click="DockConsole" Style="{StaticResource PrimaryButton}" Padding="16,8" Visibility="Collapsed" Margin="6,0,0,0">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
-                      <TextBlock Text="{local:Loc '画面を開く'}" VerticalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+                      <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                      <TextBlock Text="{local:Loc '画面を開く'}" VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
                     </StackPanel>
                   </Button>
-                  <Button x:Name="PowerOffButton" Content="{local:Loc 'シャットダウン'}" Tag="PowerOff" Click="ActionClick" Margin="6,0,0,0" Visibility="Collapsed"/>
-                  <Button x:Name="RestartButton" Content="{local:Loc '再起動'}" Tag="Restart" Click="ActionClick" Margin="6,0,0,0" Visibility="Collapsed"/>
-                  <Button x:Name="PowerMoreButton" Click="ShowPowerMenu" Margin="6,0,0,0" Padding="10,8" ToolTip="{local:Loc 'その他の操作'}">
+                  <Button x:Name="PowerOffButton" Tag="PowerOff" Click="ActionClick" Margin="6,0,0,0" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE7E8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                      <TextBlock Text="{local:Loc 'シャットダウン'}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="RestartButton" Tag="Restart" Click="ActionClick" Margin="6,0,0,0" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                      <TextBlock Text="{local:Loc '再起動'}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="PowerMoreButton" Click="ShowPowerMenu" Margin="6,0,0,0" Padding="10,8" ToolTip="{local:Loc 'その他の操作'}" AutomationProperties.Name="{local:Loc 'その他の操作'}">
                     <TextBlock Text="&#xE712;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
                     <Button.ContextMenu>
                       <ContextMenu>
@@ -348,7 +424,7 @@
               <TextBlock x:Name="StatusDetail" FontSize="12.5" FontWeight="Medium" Foreground="#E08A00" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
 
-            <!-- Quiet 4-Tab Fluent Pivot Bar -->
+            <!-- 4-Tab Fluent 2 Pivot Bar with Icons -->
             <Border x:Name="PivotBarContainer" Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardBorderBrush}" Margin="0,0,0,16">
               <ListBox x:Name="WorkspaceNavigation" SelectionChanged="NavigationChanged" BorderThickness="0" Background="Transparent"
                        ItemContainerStyle="{StaticResource PivotNavItem}" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
@@ -357,10 +433,30 @@
                     <StackPanel Orientation="Horizontal"/>
                   </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
-                <ListBoxItem Tag="0" Content="{local:Loc '概要'}"/>
-                <ListBoxItem Tag="1" Content="{local:Loc '画面'}"/>
-                <ListBoxItem Tag="2" Content="USB"/>
-                <ListBoxItem Tag="3" Content="{local:Loc '設定'}"/>
+                <ListBoxItem Tag="0" AutomationProperties.Name="{local:Loc '概要'}">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="{local:Loc '概要'}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="1" AutomationProperties.Name="{local:Loc '画面'}">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="{local:Loc '画面'}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="2" AutomationProperties.Name="USB">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="USB" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="3" AutomationProperties.Name="{local:Loc '設定'}">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock Text="{local:Loc '設定'}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </ListBoxItem>
               </ListBox>
             </Border>
 
@@ -373,7 +469,7 @@
                   </Style>
                 </TabControl.Resources>
 
-                <!-- PIVOT 0: OVERVIEW (Calm, Form-Free Dashboard) -->
+                <!-- PIVOT 0: OVERVIEW (Windows 11 Settings-Style Dashboard) -->
                 <TabItem Header="{local:Loc '概要'}">
                   <ScrollViewer x:Name="OverviewScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                     <StackPanel HorizontalAlignment="Stretch">
@@ -401,30 +497,66 @@
 
                       <!-- Ready VM Clean Summary -->
                       <StackPanel x:Name="OverviewReadyPanel">
-                        <!-- 4 Quiet Metric Tiles -->
-                        <UniformGrid Columns="4" Margin="0,0,0,20">
-                          <Border x:Name="OverviewMetricCard" Style="{StaticResource MetricCard}" Margin="0,0,8,0">
+                        <!-- 4 Interactive Fluent × Apple Metric Tiles -->
+                        <UniformGrid Columns="4" Margin="0,0,0,18">
+                          <Border x:Name="OverviewMetricCard" Style="{StaticResource MetricCard}" Margin="0,0,10,0" Cursor="Hand" MouseLeftButtonUp="OpenHardwareSettingsClick" ToolTip="{local:Loc 'プロセッサ設定を開く'}">
                             <StackPanel>
-                              <TextBlock Text="{local:Loc 'プロセッサ'}" Style="{StaticResource MetricLabel}"/>
-                              <TextBlock x:Name="OverviewCpuValue" Text="—" Style="{StaticResource MetricValue}"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'プロセッサ'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewCpuValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22"/>
+                              <TextBlock Text="{local:Loc 'WHPX 仮想コア'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
-                          <Border Style="{StaticResource MetricCard}" Margin="0,0,8,0">
+                          <Border Style="{StaticResource MetricCard}" Margin="0,0,10,0" Cursor="Hand" MouseLeftButtonUp="OpenHardwareSettingsClick" ToolTip="{local:Loc 'メモリ設定を開く'}">
                             <StackPanel>
-                              <TextBlock Text="{local:Loc 'メモリ'}" Style="{StaticResource MetricLabel}"/>
-                              <TextBlock x:Name="OverviewMemoryValue" Text="—" Style="{StaticResource MetricValue}"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xE964;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'メモリ'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewMemoryValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22"/>
+                              <TextBlock Text="{local:Loc 'システムメモリ'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
-                          <Border Style="{StaticResource MetricCard}" Margin="0,0,8,0">
+                          <Border Style="{StaticResource MetricCard}" Margin="0,0,10,0" Cursor="Hand" MouseLeftButtonUp="OpenStorageSettingsClick" ToolTip="{local:Loc 'ストレージ設定を開く'}">
                             <StackPanel>
-                              <TextBlock Text="{local:Loc 'ディスク'}" Style="{StaticResource MetricLabel}"/>
-                              <TextBlock x:Name="OverviewDiskValue" Text="—" Style="{StaticResource MetricValue}"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'ディスク'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewDiskValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22"/>
+                              <TextBlock Text="{local:Loc 'APFS 仮想ディスク'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
-                          <Border Style="{StaticResource MetricCard}">
+                          <Border Style="{StaticResource MetricCard}" Cursor="Hand" MouseLeftButtonUp="OpenNetworkSettingsClick" ToolTip="{local:Loc 'ネットワーク設定を開く'}">
                             <StackPanel>
-                              <TextBlock Text="{local:Loc 'ネットワーク'}" Style="{StaticResource MetricLabel}"/>
-                              <TextBlock x:Name="OverviewNetworkValue" Text="—" Style="{StaticResource MetricValue}" TextTrimming="CharacterEllipsis"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'ネットワーク'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewNetworkValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22" TextTrimming="CharacterEllipsis"/>
+                              <TextBlock Text="{local:Loc 'ネットワーク構成'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
                         </UniformGrid>
@@ -440,7 +572,9 @@
                               <CheckBox x:Name="ClipboardSharing" Content="{local:Loc '自動共有'}" Checked="ClipboardChanged" Unchecked="ClipboardChanged" VerticalAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                              <TextBlock Text="&#xE77F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
+                              <Border Style="{StaticResource IconBadge}">
+                                <TextBlock Text="&#xE77F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
                               <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{local:Loc 'クリップボード共有'}" Style="{StaticResource SettingTitle}"/>
                                 <TextBlock x:Name="ClipboardStatus" Style="{StaticResource SettingDesc}"/>
@@ -457,7 +591,9 @@
                               <Button Content="{local:Loc '構成を変更'}" Click="OpenHardwareSettingsClick" Style="{StaticResource CompactButton}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                              <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
+                              <Border Style="{StaticResource IconBadge}">
+                                <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
                               <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{local:Loc '画面・オーディオ・起動メディア'}" Style="{StaticResource SettingTitle}"/>
                                 <TextBlock x:Name="OverviewMediaSummary" Style="{StaticResource SettingDesc}"/>
@@ -471,10 +607,17 @@
                           <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
                               <Button Content="{local:Loc '管理'}" Click="OpenStorageSettingsClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
-                              <Button x:Name="RevealButton" Content="{local:Loc 'フォルダーを開く'}" Click="RevealVm" Style="{StaticResource GhostButton}"/>
+                              <Button x:Name="RevealButton" Click="RevealVm" Style="{StaticResource GhostButton}">
+                                <StackPanel Orientation="Horizontal">
+                                  <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                  <TextBlock Text="{local:Loc 'フォルダーを開く'}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </Button>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                              <TextBlock Text="&#xE81C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
+                              <Border Style="{StaticResource IconBadge}">
+                                <TextBlock Text="&#xE81C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
                               <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{local:Loc 'スナップショットと保存先'}" Style="{StaticResource SettingTitle}"/>
                                 <TextBlock x:Name="VmLocation" Style="{StaticResource SettingDesc}" TextTrimming="CharacterEllipsis"/>
@@ -482,6 +625,47 @@
                             </StackPanel>
                           </DockPanel>
                         </Border>
+
+                        <TextBlock Text="{local:Loc 'ショートカット'}" Style="{StaticResource SectionHeading}"/>
+
+                        <UniformGrid Columns="3" Margin="0,0,0,8">
+                          <Button Click="OpenUsbPageClick" Style="{StaticResource WelcomeAction}" Padding="14,12" Margin="0,0,8,0">
+                            <DockPanel>
+                              <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}" Width="32" Height="32" Margin="0,0,10,0">
+                                <TextBlock Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.6"/>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc 'USB デバイス'}" Style="{StaticResource SettingTitle}" FontSize="13.5"/>
+                                <TextBlock Text="{local:Loc 'iPhone・外部機器を接続'}" Style="{StaticResource SettingDesc}" FontSize="11.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                              </StackPanel>
+                            </DockPanel>
+                          </Button>
+                          <Button Click="OpenNetworkSettingsClick" Style="{StaticResource WelcomeAction}" Padding="14,12" Margin="0,0,8,0">
+                            <DockPanel>
+                              <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}" Width="32" Height="32" Margin="0,0,10,0">
+                                <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.6"/>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc 'ネットワーク'}" Style="{StaticResource SettingTitle}" FontSize="13.5"/>
+                                <TextBlock Text="{local:Loc 'NAT / Wi-Fi・LAN ブリッジ'}" Style="{StaticResource SettingDesc}" FontSize="11.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                              </StackPanel>
+                            </DockPanel>
+                          </Button>
+                          <Button Click="OpenAdvancedSettingsClick" Style="{StaticResource WelcomeAction}" Padding="14,12" Margin="0">
+                            <DockPanel>
+                              <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}" Width="32" Height="32" Margin="0,0,10,0">
+                                <TextBlock Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.6"/>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc '詳細・診断ログ'}" Style="{StaticResource SettingTitle}" FontSize="13.5"/>
+                                <TextBlock Text="{local:Loc 'SMBIOS・OpenCore・ログ'}" Style="{StaticResource SettingDesc}" FontSize="11.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                              </StackPanel>
+                            </DockPanel>
+                          </Button>
+                        </UniformGrid>
                       </StackPanel>
                     </StackPanel>
                   </ScrollViewer>
@@ -499,43 +683,50 @@
                       <Grid>
                         <local:VmConsoleHost x:Name="ConsoleView" Visibility="Hidden"/>
                         <StackPanel x:Name="ConsolePlaceholder" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="24">
-                          <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,12" Foreground="#9CA6B4"/>
+                          <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="38" HorizontalAlignment="Center" Margin="0,0,0,12" Foreground="#9CA6B4"/>
                           <TextBlock x:Name="ConsoleHeading" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" Foreground="#F0F3F7" Margin="0,0,0,6"/>
-                          <TextBlock x:Name="ConsoleDescription" TextAlignment="Center" Foreground="#9CA6B4" Margin="0,0,0,14"/>
+                          <TextBlock x:Name="ConsoleDescription" TextAlignment="Center" Foreground="#9CA6B4" Margin="0,0,0,16"/>
                           <Button x:Name="ConsoleConnectButton" Content="{local:Loc 'VM 画面に接続'}" Click="DockConsole" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Visibility="Collapsed"/>
                         </StackPanel>
                       </Grid>
                     </Border>
 
-                    <!-- Clean 1-Row Console Bar with Collapsible Advanced Display Controls -->
-                    <StackPanel x:Name="ConsoleToolbar" Grid.Row="1" Margin="0,10,0,0">
-                      <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                          <Button x:Name="ConsolePopOutButton" Content="{local:Loc '別ウィンドウ'}" Click="PopOutConsole" Style="{StaticResource CompactButton}"/>
-                        </StackPanel>
-                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                          <ComboBox x:Name="ConsoleResolution" Width="125" Margin="0,0,6,0" SelectionChanged="ConsoleResolutionChanged">
-                            <ComboBoxItem Content="1280x720"/>
-                            <ComboBoxItem Content="1920x1080"/>
-                            <ComboBoxItem Content="2560x1440"/>
-                            <ComboBoxItem Content="3840x2160"/>
-                          </ComboBox>
-                          <Button x:Name="ApplyResolutionButton" Content="{local:Loc '解像度を適用'}" Tag="ApplyResolution" Click="ApplyResolution" Style="{StaticResource CompactButton}" Margin="0,0,12,0"/>
-                          <Button x:Name="EnableCursorAidButton" Content="{local:Loc 'カーソル補助 ON'}" Tag="EnableCursorAid" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
-                          <Button x:Name="DisableCursorAidButton" Content="{local:Loc 'OFF'}" Tag="DisableCursorAid" Click="ActionClick" Style="{StaticResource CompactButton}"/>
-                        </WrapPanel>
-                      </DockPanel>
-                      <Expander x:Name="ConsoleOptionsExpander" Header="{local:Loc 'カーソル移動・拡張ディスプレイの詳細操作'}" Margin="0,8,0,0">
-                        <WrapPanel Margin="0,8,0,0">
-                          <Button x:Name="MoveCursorMainButton" Content="{local:Loc 'メイン画面へ移動'}" Tag="MoveCursorToMainDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,4"/>
-                          <Button x:Name="MoveCursorExtendedButton" Content="{local:Loc '拡張画面へ移動'}" Tag="MoveCursorToExtendedDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,12,4"/>
-                          <Button x:Name="HideHostCursorButton" Content="{local:Loc 'Windows カーソルを隠す'}" Tag="HideHostCursor" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,4"/>
-                          <Button x:Name="ShowHostCursorButton" Content="{local:Loc '表示'}" Tag="ShowHostCursor" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,12,4"/>
-                          <Button x:Name="LightenExtendedDisplayButton" Content="{local:Loc '拡張画面を軽量化'}" Tag="LightenExtendedDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,4"/>
-                          <Button x:Name="RestoreExtendedDisplayButton" Content="{local:Loc '元に戻す'}" Tag="RestoreExtendedDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,0,4"/>
-                        </WrapPanel>
-                      </Expander>
-                    </StackPanel>
+                    <!-- Clean Fluent Console Bar Card -->
+                    <Border x:Name="ConsoleToolbar" Grid.Row="1" Style="{StaticResource SettingRowCard}" Margin="0,10,0,0" Padding="14,10">
+                      <StackPanel>
+                        <DockPanel>
+                          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="ConsolePopOutButton" Click="PopOutConsole" Style="{StaticResource CompactButton}">
+                              <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{local:Loc '別ウィンドウ'}" VerticalAlignment="Center"/>
+                              </StackPanel>
+                            </Button>
+                          </StackPanel>
+                          <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="ConsoleResolution" Width="125" Margin="0,0,6,0" SelectionChanged="ConsoleResolutionChanged">
+                              <ComboBoxItem Content="1280x720"/>
+                              <ComboBoxItem Content="1920x1080"/>
+                              <ComboBoxItem Content="2560x1440"/>
+                              <ComboBoxItem Content="3840x2160"/>
+                            </ComboBox>
+                            <Button x:Name="ApplyResolutionButton" Content="{local:Loc '解像度を適用'}" Tag="ApplyResolution" Click="ApplyResolution" Style="{StaticResource CompactButton}" Margin="0,0,12,0"/>
+                            <Button x:Name="EnableCursorAidButton" Content="{local:Loc 'カーソル補助 ON'}" Tag="EnableCursorAid" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
+                            <Button x:Name="DisableCursorAidButton" Content="{local:Loc 'OFF'}" Tag="DisableCursorAid" Click="ActionClick" Style="{StaticResource CompactButton}"/>
+                          </WrapPanel>
+                        </DockPanel>
+                        <Expander x:Name="ConsoleOptionsExpander" Header="{local:Loc 'カーソル移動・拡張ディスプレイの詳細操作'}" Margin="0,8,0,0">
+                          <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="MoveCursorMainButton" Content="{local:Loc 'メイン画面へ移動'}" Tag="MoveCursorToMainDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,4"/>
+                            <Button x:Name="MoveCursorExtendedButton" Content="{local:Loc '拡張画面へ移動'}" Tag="MoveCursorToExtendedDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,12,4"/>
+                            <Button x:Name="HideHostCursorButton" Content="{local:Loc 'Windows カーソルを隠す'}" Tag="HideHostCursor" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,4"/>
+                            <Button x:Name="ShowHostCursorButton" Content="{local:Loc '表示'}" Tag="ShowHostCursor" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,12,4"/>
+                            <Button x:Name="LightenExtendedDisplayButton" Content="{local:Loc '拡張画面を軽量化'}" Tag="LightenExtendedDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,4"/>
+                            <Button x:Name="RestoreExtendedDisplayButton" Content="{local:Loc '元に戻す'}" Tag="RestoreExtendedDisplay" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,0,4"/>
+                          </WrapPanel>
+                        </Expander>
+                      </StackPanel>
+                    </Border>
                   </Grid>
                 </TabItem>
 
@@ -551,7 +742,12 @@
 
                     <!-- Flat Header Row -->
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                      <Button x:Name="UsbRefreshButton" DockPanel.Dock="Right" Content="{local:Loc '一覧を更新'}" Click="RefreshUsb" Style="{StaticResource CompactButton}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                      <Button x:Name="UsbRefreshButton" DockPanel.Dock="Right" Click="RefreshUsb" Style="{StaticResource CompactButton}" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                          <TextBlock Text="{local:Loc '一覧を更新'}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Button>
                       <TextBlock x:Name="UsbHint" Style="{StaticResource MutedText}" FontSize="12.5" VerticalAlignment="Center"/>
                     </DockPanel>
 
@@ -574,7 +770,7 @@
                                     <Border.Style>
                                       <Style TargetType="Border">
                                         <Setter Property="Visibility" Value="Visible"/>
-                                        <Setter Property="Background" Value="{StaticResource SubtleSurfaceBrush}"/>
+                                        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
                                         <Style.Triggers>
                                           <DataTrigger Binding="{Binding HasStatusBadge}" Value="False">
@@ -646,7 +842,7 @@
                       </DockPanel>
                     </Border>
 
-                    <!-- Collapsible Transfer Backend Details (Tucked Away by Default) -->
+                    <!-- Collapsible Transfer Backend Details -->
                     <Expander x:Name="UsbAdvancedExpander" Grid.Row="3" Header="{local:Loc 'USB 転送方式の詳細設定 (WinUSB / UsbDk)'}" Margin="0,4,0,0">
                       <Border Style="{StaticResource SettingRowCard}" Margin="0,6,0,0">
                         <StackPanel>
@@ -673,20 +869,42 @@
                       <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Quiet Sub-Section Segment Switcher -->
-                    <ListBox x:Name="SettingsSectionNav" Grid.Row="0" SelectionChanged="SettingsSectionChanged" SelectedIndex="0"
-                             Margin="0,0,0,12" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource SegmentNavItem}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                      <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <StackPanel Orientation="Horizontal"/>
-                        </ItemsPanelTemplate>
-                      </ListBox.ItemsPanel>
-                      <ListBoxItem Tag="0" Content="{local:Loc '一般'}"/>
-                      <ListBoxItem Tag="1" Content="{local:Loc 'ストレージ'}"/>
-                      <ListBoxItem Tag="2" Content="{local:Loc 'ネットワーク'}"/>
-                      <ListBoxItem Tag="3" Content="{local:Loc '詳細・ログ'}"/>
-                    </ListBox>
+                    <!-- Fluent Segmented Sub-Section Switcher -->
+                    <Border Grid.Row="0" Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="3" Margin="0,0,0,14" HorizontalAlignment="Left">
+                      <ListBox x:Name="SettingsSectionNav" SelectionChanged="SettingsSectionChanged" SelectedIndex="0"
+                               BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource SegmentNavItem}"
+                               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                          </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBoxItem Tag="0" AutomationProperties.Name="{local:Loc '一般'}">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{local:Loc '一般'}" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="1" AutomationProperties.Name="{local:Loc 'ストレージ'}">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{local:Loc 'ストレージ'}" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="2" AutomationProperties.Name="{local:Loc 'ネットワーク'}">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{local:Loc 'ネットワーク'}" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="3" AutomationProperties.Name="{local:Loc '詳細・ログ'}">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{local:Loc '詳細・ログ'}" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </ListBoxItem>
+                      </ListBox>
+                    </Border>
 
                     <!-- Offline Edit Lock InfoBar -->
                     <Border x:Name="SettingsStateNotice" Grid.Row="1" Style="{StaticResource WarningNoticeCard}" Margin="0,0,0,12" Visibility="Collapsed">
@@ -710,7 +928,7 @@
                         </Style>
                       </TabControl.Resources>
 
-                      <!-- SECTION 0: GENERAL HARDWARE (Windows 11 1-Row SettingsCards) -->
+                      <!-- SECTION 0: GENERAL HARDWARE -->
                       <TabItem Header="{local:Loc '一般'}">
                         <ScrollViewer x:Name="GeneralSettingsScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                           <StackPanel>
@@ -721,10 +939,12 @@
                                   <TextBlock Text="vCPU" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                  <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
-                                  <StackPanel>
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'プロセッサ'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc 'macOS に割り当てる仮想 CPU コア数'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '割り当てる仮想 CPU コア数'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -733,16 +953,18 @@
                             <Border Style="{StaticResource SettingRowCard}">
                               <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                                  <Slider x:Name="MemorySlider" Width="190" Minimum="4" Maximum="128" TickFrequency="4" IsSnapToTickEnabled="True"
+                                  <Slider x:Name="MemorySlider" Width="170" Minimum="4" Maximum="128" TickFrequency="4" IsSnapToTickEnabled="True"
                                           VerticalAlignment="Center" Margin="0,0,12,0" ValueChanged="MemoryChanged"/>
                                   <TextBox x:Name="Memory" Width="86" AutomationProperties.Name="{local:Loc 'メモリ MiB'}"/>
                                   <TextBlock Text="MiB" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                  <TextBlock Text="&#xE964;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
-                                  <StackPanel>
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE964;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'メモリ'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc '4〜128 GiB の範囲で 4 MiB 単位で指定します'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '4〜128 GiB（4 MiB 単位）'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -757,10 +979,12 @@
                                   <ComboBoxItem Content="3840x2160"/>
                                 </ComboBox>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                  <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
-                                  <StackPanel>
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc '起動時解像度'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc 'VM 起動時に macOS へ通知する画面サイズ'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '起動時に macOS へ適用する解像度'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -773,10 +997,12 @@
                                   <CheckBox x:Name="Microphone" Content="{local:Loc 'マイク入力'}" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                  <TextBlock Text="&#xE767;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
-                                  <StackPanel>
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE767;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'オーディオ'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc 'Windows の音声入出力を macOS と共有します'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc 'ホストのスピーカー・マイクを macOS と共有'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -809,8 +1035,10 @@
                                   <Button Content="{local:Loc '容量を拡張…'}" Tag="ExpandDisk" Click="ExpandDisk"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                  <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
-                                  <StackPanel>
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc '仮想ディスク容量'}" Style="{StaticResource SettingTitle}"/>
                                     <TextBlock x:Name="DiskInfo" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
@@ -822,10 +1050,12 @@
                               <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="{local:Loc '最適化を実行…'}" Tag="OptimizeDisk" Click="ActionClick" VerticalAlignment="Center" Margin="16,0,0,0"/>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                  <TextBlock Text="&#xE9F5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,14,0" Opacity="0.85"/>
-                                  <StackPanel>
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE9F5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc '差分ディスクの整理・最適化'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc '現在の差分をまとめ、内容の一致を検証します（元データは保持）'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '差分ディスクを統合して検証します（元データは保持）'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -839,9 +1069,14 @@
                                   <TextBox x:Name="SnapshotName" Width="190" Margin="0,0,8,0" AutomationProperties.Name="{local:Loc 'スナップショット名'}"/>
                                   <Button Content="{local:Loc '保存'}" Tag="SnapshotCreate" Click="SaveSnapshot" Style="{StaticResource PrimaryButton}"/>
                                 </StackPanel>
-                                <StackPanel>
-                                  <TextBlock Text="{local:Loc '現在の状態をスナップショット保存'}" Style="{StaticResource SettingTitle}"/>
-                                  <TextBlock Text="{local:Loc '英数字・_・-・. の名前を付けて復元ポイントを作成します'}" Style="{StaticResource SettingDesc}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE74E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{local:Loc '現在の状態をスナップショット保存'}" Style="{StaticResource SettingTitle}"/>
+                                    <TextBlock Text="{local:Loc '復元ポイントを作成します（英数字と _ - . が使えます）'}" Style="{StaticResource SettingDesc}"/>
+                                  </StackPanel>
                                 </StackPanel>
                               </DockPanel>
                             </Border>
@@ -852,9 +1087,14 @@
                                   <ComboBox x:Name="Snapshots" Width="190" Margin="0,0,8,0" AutomationProperties.Name="{local:Loc 'スナップショット一覧'}"/>
                                   <Button Content="{local:Loc '復元…'}" Tag="SnapshotRestore" Click="RestoreSnapshot"/>
                                 </StackPanel>
-                                <StackPanel>
-                                  <TextBlock Text="{local:Loc '保存済みスナップショットへ復元'}" Style="{StaticResource SettingTitle}"/>
-                                  <TextBlock Text="{local:Loc '選択した時点の状態へ切り替えます（現在のディスクも保持）'}" Style="{StaticResource SettingDesc}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE81C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{local:Loc '保存済みスナップショットへ復元'}" Style="{StaticResource SettingTitle}"/>
+                                    <TextBlock Text="{local:Loc '選んだスナップショットへ切り替えます（現在の状態も保持）'}" Style="{StaticResource SettingDesc}"/>
+                                  </StackPanel>
                                 </StackPanel>
                               </DockPanel>
                             </Border>
@@ -872,9 +1112,14 @@
                                   <RadioButton x:Name="Nat" Content="NAT" Margin="0,0,18,0" VerticalAlignment="Center"/>
                                   <RadioButton x:Name="Bridge" Content="{local:Loc 'ブリッジ / LAN 共有'}" Checked="BridgeModeChecked" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <StackPanel>
-                                  <TextBlock Text="{local:Loc 'ネットワーク方式'}" Style="{StaticResource SettingTitle}"/>
-                                  <TextBlock Text="{local:Loc '通常は設定不要の NAT を使います'}" Style="{StaticResource SettingDesc}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{local:Loc 'ネットワーク方式'}" Style="{StaticResource SettingTitle}"/>
+                                    <TextBlock Text="{local:Loc '通常は設定不要の NAT がおすすめです'}" Style="{StaticResource SettingDesc}"/>
+                                  </StackPanel>
                                 </StackPanel>
                               </DockPanel>
                             </Border>
@@ -885,9 +1130,14 @@
                                   <ComboBox x:Name="Uplink" Width="230" SelectedValuePath="Id" DisplayMemberPath="DisplayName" SelectionChanged="UplinkSelectionChanged" Margin="0,0,6,0"/>
                                   <Button Content="{local:Loc '更新'}" Click="ReloadNetworkChoices" Style="{StaticResource CompactButton}"/>
                                 </StackPanel>
-                                <StackPanel>
-                                  <TextBlock Text="{local:Loc '物理アダプター (Uplink)'}" Style="{StaticResource SettingTitle}"/>
-                                  <TextBlock x:Name="NetworkNotice" Style="{StaticResource SettingDesc}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE839;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{local:Loc '物理アダプター (Uplink)'}" Style="{StaticResource SettingTitle}"/>
+                                    <TextBlock x:Name="NetworkNotice" Style="{StaticResource SettingDesc}"/>
+                                  </StackPanel>
                                 </StackPanel>
                               </DockPanel>
                             </Border>
@@ -895,9 +1145,14 @@
                             <Border Style="{StaticResource SettingRowCard}">
                               <DockPanel>
                                 <TextBox x:Name="GuestHost" DockPanel.Dock="Right" Width="220" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="{local:Loc 'macOS ホスト名'}"/>
-                                <StackPanel>
-                                  <TextBlock Text="{local:Loc 'macOS の IP / ホスト名'}" Style="{StaticResource SettingTitle}"/>
-                                  <TextBlock Text="{local:Loc 'ブリッジ接続時の SSH・共有の接続先'}" Style="{StaticResource SettingDesc}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE968;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{local:Loc 'macOS の IP / ホスト名'}" Style="{StaticResource SettingTitle}"/>
+                                    <TextBlock Text="{local:Loc 'ブリッジ接続時の SSH・クリップボード共有の接続先'}" Style="{StaticResource SettingDesc}"/>
+                                  </StackPanel>
                                 </StackPanel>
                               </DockPanel>
                             </Border>
@@ -911,7 +1166,7 @@
                                   <ComboBox x:Name="Physical" SelectedValuePath="Id" DisplayMemberPath="DisplayName" SelectionChanged="WifiSelectionChanged" HorizontalAlignment="Stretch"/>
                                 </DockPanel>
 
-                                <Border x:Name="WifiCompatCard" Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="6" Padding="12" Margin="0,0,0,4">
+                                <Border x:Name="WifiCompatCard" Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="12" Margin="0,0,0,4">
                                   <StackPanel>
                                     <TextBlock x:Name="WifiForwarderSummary" FontWeight="SemiBold" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="WifiForwarderDetail" Style="{StaticResource SettingDesc}" Margin="0,0,0,8"/>
@@ -1031,7 +1286,7 @@
                                   <Button x:Name="EnableGoldenGateProfileButton" Content="{local:Loc 'Golden Gate (Experimental) を適用'}" Tag="EnableGoldenGateProfile" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,6,6"/>
                                   <Button x:Name="DisableGoldenGateProfileButton" Content="{local:Loc 'Golden Gate 設定を解除'}" Tag="DisableGoldenGateProfile" Click="ActionClick" Style="{StaticResource CompactButton}" Margin="0,0,0,6"/>
                                 </WrapPanel>
-                                <TextBlock Text="{local:Loc 'Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。'}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" Margin="0,4,0,0"/>
+                                <TextBlock Text="{local:Loc 'Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。'}" Style="{StaticResource SettingDesc}" Margin="0,4,0,0"/>
                               </StackPanel>
                             </Border>
 
@@ -1047,7 +1302,7 @@
                                 </DockPanel>
                                 <TextBox x:Name="Log" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Height="200"
                                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                         FontFamily="Consolas" FontSize="12" AutomationProperties.Name="{local:Loc '操作ログ'}"/>
+                                         FontFamily="Cascadia Mono, Consolas" FontSize="12" AutomationProperties.Name="{local:Loc '操作ログ'}"/>
                               </StackPanel>
                             </Border>
                           </StackPanel>
@@ -1078,23 +1333,34 @@
         </Grid>
       </Grid>
 
-      <!-- Opaque Centered Fluent Modal for App & Engine Settings -->
-      <Grid x:Name="AppSettingsOverlay" Grid.RowSpan="3" Background="#99000000" Visibility="Collapsed">
+      <!-- WinUI 3 ContentDialog-Style Modal for App & Engine Settings -->
+      <Grid x:Name="AppSettingsOverlay" Grid.RowSpan="3" Background="#80000000" Visibility="Collapsed">
         <Border x:Name="AppSettingsCard" Background="{DynamicResource ApplicationBackgroundBrush}"
-                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10"
-                Width="540" MaxWidth="560" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="24" Margin="20">
+                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12"
+                Width="560" MaxWidth="580" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="24" Margin="20">
           <Border.Effect>
-            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.35" Direction="270"/>
+            <DropShadowEffect BlurRadius="32" ShadowDepth="10" Opacity="0.32" Direction="270"/>
           </Border.Effect>
           <StackPanel>
             <DockPanel Margin="0,0,0,18">
-              <Button DockPanel.Dock="Right" Content="{local:Loc '閉じる'}" Click="CloseAppSettings" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"/>
-              <TextBlock Text="{local:Loc 'アプリ設定'}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              <Button DockPanel.Dock="Right" Click="CloseAppSettings" Style="{StaticResource TitleBarIconButton}"
+                      ToolTip="{local:Loc '閉じる'}" AutomationProperties.Name="{local:Loc '閉じる'}">
+                <TextBlock Text="&#xE8BB;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"/>
+              </Button>
+              <TextBlock Text="{local:Loc 'アプリ設定'}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
 
             <Border Style="{StaticResource SettingRowCard}">
               <StackPanel>
-                <TextBlock Text="{local:Loc 'Reims エンジン'}" Style="{StaticResource SettingTitle}" Margin="0,0,0,6"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <Border Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xE9F5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc 'Reims エンジン'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc 'QEMU・OpenCore・GPU ROM の保存先'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
+                </StackPanel>
                 <TextBox x:Name="Root" IsReadOnly="True" Margin="0,0,0,10" AutomationProperties.Name="{local:Loc 'エンジン保存先'}"/>
                 <WrapPanel>
                   <Button x:Name="SelectExistingEngineButton" Content="{local:Loc 'エンジンを導入・検証…'}" Click="SetupEngine" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
@@ -1109,17 +1375,32 @@
                   <ComboBoxItem Tag="auto" Content="{local:Loc 'システムに合わせる (Auto)'}"/>
                   <ComboBoxItem Tag="ja" Content="日本語"/>
                   <ComboBoxItem Tag="en" Content="English"/>
+                  <ComboBoxItem Tag="ko" Content="한국어"/>
+                  <ComboBoxItem Tag="zh-Hans" Content="简体中文"/>
                 </ComboBox>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="{local:Loc '表示言語 / Language'}" Style="{StaticResource SettingTitle}"/>
-                  <TextBlock Text="{local:Loc 'アプリの表示言語を切り替えます'}" Style="{StaticResource SettingDesc}"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Border Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xF2B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc '表示言語 / Language'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc 'アプリの表示言語を切り替えます'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
                 </StackPanel>
               </DockPanel>
             </Border>
 
             <Border Style="{StaticResource SettingRowCard}" Margin="0">
               <StackPanel>
-                <TextBlock Text="{local:Loc '設定ファイルと移行'}" Style="{StaticResource SettingTitle}" Margin="0,0,0,6"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <Border Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc '設定ファイルと移行'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc 'ライブラリ登録やアプリ設定のバックアップ・復元'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
+                </StackPanel>
                 <TextBox x:Name="PreferencesLocation" IsReadOnly="True" Margin="0,0,0,10" AutomationProperties.Name="{local:Loc '設定ファイルの場所'}"/>
                 <WrapPanel>
                   <Button Content="{local:Loc 'フォルダーを開く'}" Click="OpenPreferencesFolder" Margin="0,0,8,0"/>

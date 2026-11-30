@@ -127,7 +127,7 @@ Details: </value>
     <value>Remove GPU compatibility bridge</value>
   </data>
   <data name="GPU 互換ブリッジを適用" xml:space="preserve">
-    <value>Apply GPU compatibility bridge</value>
+    <value>Apply GPU Bridge</value>
   </data>
   <data name="ISO が見つかりません。選び直すか、接続をオフにしてパスを空にしてください。" xml:space="preserve">
     <value>The ISO could not be found. Select it again, or turn off the connection and clear the path.</value>
@@ -184,7 +184,7 @@ Details: </value>
     <value>Install PowerShell 7.</value>
   </data>
   <data name="QEMU・OpenCore・OVMF・GPU ROM・ゲスト用アドオンを自動で準備します。macOS のインストールと初回設定は VM の画面で行ってください。" xml:space="preserve">
-    <value>QEMU, OpenCore, OVMF, the GPU ROM and the guest addon are prepared automatically. Install macOS and complete initial setup in the VM console.</value>
+    <value>QEMU, OpenCore, OVMF, GPU ROM, and guest add-ons are prepared automatically. Complete macOS installation in the VM console.</value>
   </data>
   <data name="ROM 12 桁の16進数" xml:space="preserve">
     <value>ROM: 12 hexadecimal digits</value>
@@ -202,7 +202,7 @@ Details: </value>
     <value>Reims engine|qemu-system-x86_64.exe</value>
   </data>
   <data name="Reims エンジンをセットアップ" xml:space="preserve">
-    <value>Set up Reims engine</value>
+    <value>Set Up Reims Engine</value>
   </data>
   <data name="Reims エンジンを設定" xml:space="preserve">
     <value>Configure Reims engine</value>
@@ -232,7 +232,7 @@ Details: </value>
     <value>Verify SSH fingerprint</value>
   </data>
   <data name="SSH ペアリング" xml:space="preserve">
-    <value>SSH pairing</value>
+    <value>SSH Pairing</value>
   </data>
   <data name="SSH ペアリングを設定" xml:space="preserve">
     <value>Set up SSH pairing</value>
@@ -297,7 +297,7 @@ Details: </value>
     <value>USB error details are too long.</value>
   </data>
   <data name="USB デバイス" xml:space="preserve">
-    <value>USB devices</value>
+    <value>USB Devices</value>
   </data>
   <data name="USB デバイスの登録と接続状態" xml:space="preserve">
     <value>USB device registrations and connections</value>
@@ -306,7 +306,7 @@ Details: </value>
     <value>Get USB devices</value>
   </data>
   <data name="USB ドライバーを導入（任意）" xml:space="preserve">
-    <value>Install USB driver (optional)</value>
+    <value>Install USB Driver (Optional)</value>
   </data>
   <data name="USB 転送ドライバーを導入" xml:space="preserve">
     <value>Install USB transfer driver</value>
@@ -402,7 +402,7 @@ Details: </value>
     <value>The VM is ready, but automatic start is on hold. Check available RAM and whether Windows needs to restart.</value>
   </data>
   <data name="VM の状態を確認してください" xml:space="preserve">
-    <value>Check VM state</value>
+    <value>Check VM status</value>
   </data>
   <data name="VM の状態を確認できません。更新してから再試行してください。" xml:space="preserve">
     <value>The VM state could not be verified. Refresh and try again.</value>
@@ -450,16 +450,16 @@ Details: </value>
     <value>Resume VM</value>
   </data>
   <data name="VM を動かす準備" xml:space="preserve">
-    <value>Prepare to run the VM</value>
+    <value>Prepare Your Engine</value>
   </data>
   <data name="VM を完全終了" xml:space="preserve">
-    <value>Fully exit VM</value>
+    <value>Fully Exit VM</value>
   </data>
   <data name="VM を完全終了してから保存します。復元しても現在のディスクは保持されます。" xml:space="preserve">
     <value>Fully exit the VM before saving a snapshot. Restoring keeps the current disk.</value>
   </data>
   <data name="VM を完全終了すると、ハードウェア設定やディスクを変更できます。" xml:space="preserve">
-    <value>Fully exit the VM to change hardware settings or disks.</value>
+    <value>Fully exit the VM to edit hardware or disk settings.</value>
   </data>
   <data name="VM を強制終了" xml:space="preserve">
     <value>Force quit VM</value>
@@ -533,7 +533,7 @@ Details: </value>
     <value>Open VM console in a separate window</value>
   </data>
   <data name="WHPX を有効にする（管理者）" xml:space="preserve">
-    <value>Enable WHPX (administrator)</value>
+    <value>Enable WHPX (Admin)</value>
   </data>
   <data name="WHPX を有効化…" xml:space="preserve">
     <value>Enable WHPX…</value>
@@ -718,13 +718,13 @@ Details: </value>
     <value>Shut down macOS</value>
   </data>
   <data name="macOS をセットアップ" xml:space="preserve">
-    <value>Set up macOS</value>
+    <value>Set Up macOS</value>
   </data>
   <data name="macOS を再起動" xml:space="preserve">
     <value>Restart macOS</value>
   </data>
   <data name="macOS インストーラー (ISO / IMG)" xml:space="preserve">
-    <value>macOS installer (ISO / IMG)</value>
+    <value>macOS Installer (ISO / IMG)</value>
   </data>
   <data name="macOS インストーラー|*.iso;*.img" xml:space="preserve">
     <value>macOS installer|*.iso;*.img</value>
@@ -736,7 +736,7 @@ Details: </value>
     <value>macOS installer location</value>
   </data>
   <data name="macOS ユーザー名" xml:space="preserve">
-    <value>macOS username</value>
+    <value>macOS Username</value>
   </data>
   <data name="macOS 接続の設定を確認してください。" xml:space="preserve">
     <value>Check the macOS connection settings.</value>
@@ -849,7 +849,7 @@ Details: </value>
     <value>Select an existing ISO/IMG to attach the installer.</value>
   </data>
   <data name="インストーラーを選ぶ" xml:space="preserve">
-    <value>Choose installer</value>
+    <value>Choose Installer</value>
   </data>
   <data name="インストーラーを選択し、「仮想マシンを作成」でディスクを準備します。" xml:space="preserve">
     <value>Choose an installer, then select Create virtual machine to prepare the disk.</value>
@@ -870,7 +870,7 @@ Details: </value>
     <value>Select an engine ZIP.</value>
   </data>
   <data name="エンジンの保存先" xml:space="preserve">
-    <value>Engine location</value>
+    <value>Engine Folder</value>
   </data>
   <data name="エンジンの保存先を参照ボタンから選択するか、完全なパスを指定してください。" xml:space="preserve">
     <value>Choose the engine location with Browse, or enter its full path.</value>
@@ -879,7 +879,7 @@ Details: </value>
     <value>The engine location could not be saved. Check the app settings location and try again.</value>
   </data>
   <data name="エンジンの保存先を設定すると、VM の構成と動作状態を確認できます。" xml:space="preserve">
-    <value>Configure the engine location to check the VM configuration and runtime state.</value>
+    <value>Configure the engine folder to view and edit this VM's settings.</value>
   </data>
   <data name="エンジンの固定版情報を読み込めません。" xml:space="preserve">
     <value>The pinned engine information could not be read.</value>
@@ -903,7 +903,7 @@ Details: </value>
     <value>Set up the engine</value>
   </data>
   <data name="エンジンを設定…" xml:space="preserve">
-    <value>Configure engine…</value>
+    <value>Configure Engine…</value>
   </data>
   <data name="エンジン未設定" xml:space="preserve">
     <value>Engine not configured</value>
@@ -957,7 +957,7 @@ Details: </value>
     <value>Clipboard</value>
   </data>
   <data name="クリップボード共有" xml:space="preserve">
-    <value>Clipboard sharing</value>
+    <value>Clipboard Sharing</value>
   </data>
   <data name="クリップボード接続に失敗しました。VM の起動と SSH ペアリングを確認してください。" xml:space="preserve">
     <value>The clipboard connection failed. Check that the VM is running and SSH is paired.</value>
@@ -978,13 +978,13 @@ Details: </value>
     <value>Suspended</value>
   </data>
   <data name="シャットダウン" xml:space="preserve">
-    <value>Shut down</value>
+    <value>Shut Down</value>
   </data>
   <data name="シリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
     <value>Update the serial number, MLB and ROM. SystemUUID is preserved.</value>
   </data>
   <data name="シリアル番号" xml:space="preserve">
-    <value>Serial number</value>
+    <value>Serial Number</value>
   </data>
   <data name="スナップショット" xml:space="preserve">
     <value>Snapshots</value>
@@ -1002,7 +1002,7 @@ Details: </value>
     <value>Share speakers</value>
   </data>
   <data name="セットアップ" xml:space="preserve">
-    <value>Setup</value>
+    <value>Set Up</value>
   </data>
   <data name="セットアップ…" xml:space="preserve">
     <value>Set up…</value>
@@ -1029,7 +1029,7 @@ Details: </value>
     <value>Download and continue</value>
   </data>
   <data name="ダウンロード済みのエンジン ZIP を使用" xml:space="preserve">
-    <value>Use downloaded engine ZIP</value>
+    <value>Use a downloaded engine ZIP</value>
   </data>
   <data name="テキストを共有しています。" xml:space="preserve">
     <value>Sharing text.</value>
@@ -1080,7 +1080,7 @@ Details: </value>
     <value>Allows hardware settings to be changed.</value>
   </data>
   <data name="ハードウェア・識別情報" xml:space="preserve">
-    <value>Hardware and identity</value>
+    <value>Hardware &amp; Identity</value>
   </data>
   <data name="ハードウェア設定は「変更を保存」で確定し、次回の VM 起動から使用します。" xml:space="preserve">
     <value>Confirm hardware settings with Save changes. They take effect the next time the VM starts.</value>
@@ -1089,7 +1089,7 @@ Details: </value>
     <value>Save hardware settings</value>
   </data>
   <data name="ハードウェア設定を保存しました。次回起動から使用します。" xml:space="preserve">
-    <value>Hardware settings were saved. They take effect the next time the VM starts.</value>
+    <value>Hardware settings saved. They will apply on next boot.</value>
   </data>
   <data name="ハードディスク" xml:space="preserve">
     <value>Hard disk</value>
@@ -1119,7 +1119,7 @@ Details: </value>
     <value>Remove bridge and return to NAT…</value>
   </data>
   <data name="プロセッサ" xml:space="preserve">
-    <value>Processors</value>
+    <value>Processor</value>
   </data>
   <data name="ホストの Wi-Fi・有線 LAN を選び、「LAN 接続の準備」から接続を準備してください。" xml:space="preserve">
     <value>Select the host Wi-Fi or Ethernet connection and prepare it from LAN connection setup.</value>
@@ -1182,7 +1182,7 @@ Details: </value>
     <value>Pause, fully exit and more</value>
   </data>
   <data name="一時停止中は構成を変更できません" xml:space="preserve">
-    <value>Configuration cannot be changed while paused</value>
+    <value>Cannot edit settings while paused</value>
   </data>
   <data name="一致する VM はありません" xml:space="preserve">
     <value>No matching VMs</value>
@@ -1215,7 +1215,7 @@ Details: </value>
     <value>The virtual disk has not been prepared</value>
   </data>
   <data name="仮想ディスクは使用量に応じて増えます。選んだフォルダーの中に VM ごとのフォルダーを作成します。" xml:space="preserve">
-    <value>The virtual disk grows as space is used. A separate folder for the VM is created inside the selected folder.</value>
+    <value>The virtual disk grows as needed. A subfolder for each VM is created inside the selected folder.</value>
   </data>
   <data name="仮想ディスクを {0} GiB に拡張します。macOS 側の APFS 拡張も必要です。" xml:space="preserve">
     <value>Expand the virtual disk to {0} GiB. You must also expand APFS inside macOS.</value>
@@ -1227,10 +1227,10 @@ Details: </value>
     <value>Virtual disk size in GiB</value>
   </data>
   <data name="仮想マシン" xml:space="preserve">
-    <value>Virtual machine</value>
+    <value>Virtual Machines</value>
   </data>
   <data name="仮想マシンの名前" xml:space="preserve">
-    <value>Virtual machine name</value>
+    <value>Virtual Machine Name</value>
   </data>
   <data name="仮想マシンの設定" xml:space="preserve">
     <value>Virtual machine settings</value>
@@ -1239,7 +1239,7 @@ Details: </value>
     <value>Virtual machine settings categories</value>
   </data>
   <data name="仮想マシンを作成" xml:space="preserve">
-    <value>Create virtual machine</value>
+    <value>Create Virtual Machine</value>
   </data>
   <data name="仮想マシンを作成するか、ライブラリから選択してください。" xml:space="preserve">
     <value>Create a virtual machine or select one from the library.</value>
@@ -1296,7 +1296,7 @@ Details: </value>
     <value>Choose the location and installer. Prerequisites and memory are checked again before creation.</value>
   </data>
   <data name="保存先の親フォルダー" xml:space="preserve">
-    <value>Destination parent folder</value>
+    <value>Parent Folder</value>
   </data>
   <data name="保存先は参照ボタンから選択するか、完全なパスを入力してください。" xml:space="preserve">
     <value>Choose the destination with Browse, or enter its full path.</value>
@@ -1305,7 +1305,7 @@ Details: </value>
     <value>Check location</value>
   </data>
   <data name="保存先を選んでセットアップを開始します。" xml:space="preserve">
-    <value>Choose a location to begin setup.</value>
+    <value>Choose a folder to begin setup.</value>
   </data>
   <data name="保存先を開く" xml:space="preserve">
     <value>Open location</value>
@@ -1368,13 +1368,13 @@ Details: </value>
     <value>Return input to Windows: Ctrl + Alt + Home / Ctrl + Alt + Win (Home requires a supported engine)</value>
   </data>
   <data name="全画面を終了" xml:space="preserve">
-    <value>Exit full screen</value>
+    <value>Exit Full Screen</value>
   </data>
   <data name="全画面表示" xml:space="preserve">
-    <value>Full screen</value>
+    <value>Full Screen</value>
   </data>
   <data name="全画面表示 (F11)" xml:space="preserve">
-    <value>Full screen (F11)</value>
+    <value>Full Screen (F11)</value>
   </data>
   <data name="共有" xml:space="preserve">
     <value>Sharing</value>
@@ -1395,7 +1395,7 @@ Details: </value>
     <value>Reconnect</value>
   </data>
   <data name="再確認" xml:space="preserve">
-    <value>Check again</value>
+    <value>Recheck</value>
   </data>
   <data name="再起動" xml:space="preserve">
     <value>Restart</value>
@@ -1404,10 +1404,10 @@ Details: </value>
     <value>Resume</value>
   </data>
   <data name="再開して macOS をシャットダウンし、VM を完全終了してから変更できます。" xml:space="preserve">
-    <value>Resume the VM, shut down macOS and fully exit the VM before making changes.</value>
+    <value>Resume, shut down macOS, and fully exit the VM before editing.</value>
   </data>
   <data name="処理が完了するまでお待ちください…" xml:space="preserve">
-    <value>Wait for the operation to finish…</value>
+    <value>Please wait for the current operation to finish…</value>
   </data>
   <data name="処理しています…" xml:space="preserve">
     <value>Working…</value>
@@ -1437,7 +1437,7 @@ Details: </value>
     <value>Allocation: {0} vCPU / {1} MiB. Available Windows RAM: {2} MiB.</value>
   </data>
   <data name="割り当てを再確認" xml:space="preserve">
-    <value>Recheck allocation</value>
+    <value>Recheck Allocation</value>
   </data>
   <data name="割り当てを変更しました。「割り当てを再確認」で現在の空き RAM を確認できます。作成時にも再確認します。" xml:space="preserve">
     <value>The allocation changed. Choose Recheck allocation to check current available RAM. It is checked again during creation.</value>
@@ -1473,7 +1473,7 @@ Details: </value>
     <value>No changes.</value>
   </data>
   <data name="変更を保存" xml:space="preserve">
-    <value>Save changes</value>
+    <value>Save Changes</value>
   </data>
   <data name="変更を保存しました。次回起動から使用します。" xml:space="preserve">
     <value>Changes were saved. They take effect the next time the VM starts.</value>
@@ -1488,7 +1488,7 @@ Details: </value>
     <value>Select a disk from a fully stopped VM (original data is preserved)</value>
   </data>
   <data name="完全停止" xml:space="preserve">
-    <value>Fully stopped</value>
+    <value>Stopped</value>
   </data>
   <data name="完全終了" xml:space="preserve">
     <value>Fully exit</value>
@@ -1503,7 +1503,7 @@ Details: </value>
     <value>Apply to running macOS</value>
   </data>
   <data name="容量を拡張…" xml:space="preserve">
-    <value>Expand capacity…</value>
+    <value>Expand…</value>
   </data>
   <data name="対応していない起動オプションです。" xml:space="preserve">
     <value>Unsupported startup option.</value>
@@ -1539,13 +1539,13 @@ Details: </value>
     <value>Verifying the installed engine…</value>
   </data>
   <data name="導入済みのエンジンを検証して再利用" xml:space="preserve">
-    <value>Verify and reuse installed engine</value>
+    <value>Verify and reuse an installed engine</value>
   </data>
   <data name="導入済みエンジンのフォルダー" xml:space="preserve">
     <value>Installed engine folder</value>
   </data>
   <data name="強制終了…" xml:space="preserve">
-    <value>Force quit…</value>
+    <value>Force Quit…</value>
   </data>
   <data name="復元…" xml:space="preserve">
     <value>Restore…</value>
@@ -1566,7 +1566,7 @@ Details: </value>
     <value>Required components are obtained from pinned versions. After installation, continue directly to VM creation.</value>
   </data>
   <data name="必要条件に戻る" xml:space="preserve">
-    <value>Back to prerequisites</value>
+    <value>Back to Prerequisites</value>
   </data>
   <data name="必要条件の確認を中断しました。" xml:space="preserve">
     <value>The prerequisites check was canceled.</value>
@@ -1584,7 +1584,7 @@ Details: </value>
     <value>Required preparation is complete. Optional features such as USB transfer can be added later.</value>
   </data>
   <data name="必須の項目を確認します。USB・ブリッジ接続の準備は後からでも行えます。" xml:space="preserve">
-    <value>Check required items first. USB and bridge setup can be done later.</value>
+    <value>Checking required prerequisites. USB and bridge setup can be done later.</value>
   </data>
   <data name="拡張後、macOS の Disk Utility でも APFS 領域を拡張します。" xml:space="preserve">
     <value>After expanding, also expand APFS in macOS Disk Utility.</value>
@@ -1605,13 +1605,13 @@ Details: </value>
     <value>Extended display optimization</value>
   </data>
   <data name="拡張画面へ移動" xml:space="preserve">
-    <value>Move to extended display</value>
+    <value>Move to Extended Display</value>
   </data>
   <data name="拡張画面を軽くする" xml:space="preserve">
     <value>Lighten extended display</value>
   </data>
   <data name="拡張画面を軽量化" xml:space="preserve">
-    <value>Reduce extended display rendering load</value>
+    <value>Optimize extended display</value>
   </data>
   <data name="指紋を照合して接続" xml:space="preserve">
     <value>Verify fingerprint and connect</value>
@@ -1620,7 +1620,7 @@ Details: </value>
     <value>Connect</value>
   </data>
   <data name="接続して自動接続に登録" xml:space="preserve">
-    <value>Connect and register automatic connection</value>
+    <value>Connect &amp; Auto-Attach</value>
   </data>
   <data name="接続し直した保存先や、別のアプリで追加した VM を再確認" xml:space="preserve">
     <value>Recheck reconnected locations and VMs added in another app</value>
@@ -1698,7 +1698,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>New disk size in GiB</value>
   </data>
   <data name="新規導入では未使用のフォルダー、再利用では導入済みエンジンのフォルダーを指定します。VM は別の保存先に作成します。" xml:space="preserve">
-    <value>Choose an unused folder for a new installation, or the installed engine folder for reuse. The VM is created in a separate location.</value>
+    <value>Use an empty folder for a new install, or select an existing engine folder to reuse. VMs are stored separately.</value>
   </data>
   <data name="既存のエンジンを選択…" xml:space="preserve">
     <value>Select existing engine…</value>
@@ -1850,7 +1850,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Refresh state (F5)</value>
   </data>
   <data name="状態を確認できません" xml:space="preserve">
-    <value>State unavailable</value>
+    <value>Status unavailable</value>
   </data>
   <data name="状態取得がタイムアウトしました。「更新」で再試行できます。" xml:space="preserve">
     <value>Retrieving the state timed out. Choose Refresh to try again.</value>
@@ -1929,7 +1929,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
 </value>
   </data>
   <data name="表示" xml:space="preserve">
-    <value>View</value>
+    <value>Show</value>
   </data>
   <data name="表示をクリア" xml:space="preserve">
     <value>Clear display</value>
@@ -1941,7 +1941,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Display language</value>
   </data>
   <data name="表示言語 / Language" xml:space="preserve">
-    <value>Display language / Language</value>
+    <value>Language</value>
   </data>
   <data name="要対応" xml:space="preserve">
     <value>Action required</value>
@@ -2016,7 +2016,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Identity changes are confirmed when saved. Power and GPU actions run immediately.</value>
   </data>
   <data name="識別情報を保存" xml:space="preserve">
-    <value>Save identity</value>
+    <value>Save Identity</value>
   </data>
   <data name="起動" xml:space="preserve">
     <value>Start</value>
@@ -2034,7 +2034,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Reapply boot profile</value>
   </data>
   <data name="起動待ち" xml:space="preserve">
-    <value>Waiting to start</value>
+    <value>Prelaunch</value>
   </data>
   <data name="起動時にインストーラーを接続" xml:space="preserve">
     <value>Attach installer at startup</value>
@@ -2085,7 +2085,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Switch to the selected snapshot. The current disk is also preserved.</value>
   </data>
   <data name="配布元の ZIP と .zip.sha256 を同じ場所に保存してください。照合は自動で行います。" xml:space="preserve">
-    <value>Save the publisher's ZIP and .zip.sha256 together. The checksum is verified automatically.</value>
+    <value>Keep the ZIP and its .zip.sha256 in the same folder for automatic verification.</value>
   </data>
   <data name="配布元の ZIP と同じ場所に「" xml:space="preserve">
     <value>Save the matching checksum file alongside the publisher's ZIP: </value>
@@ -2103,7 +2103,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Open</value>
   </data>
   <data name="電源オフ" xml:space="preserve">
-    <value>Powered off</value>
+    <value>Powered Off</value>
   </data>
   <data name="［VM 完全終了後に復元］" xml:space="preserve">
     <value>[Restores after VM fully exits]</value>
@@ -2148,7 +2148,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>[Automatic connection; waiting]</value>
   </data>
   <data name="復元エラーをリセット…" xml:space="preserve">
-    <value>Reset restore error…</value>
+    <value>Reset Recovery Error…</value>
   </data>
   <data name="iPhone 復元エラーをリセット" xml:space="preserve">
     <value>Reset iPhone restore error</value>
@@ -2163,13 +2163,13 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>+ Create new macOS VM</value>
   </data>
   <data name="GPU ブリッジを解除" xml:space="preserve">
-    <value>Remove GPU bridge</value>
+    <value>Disable GPU Bridge</value>
   </data>
   <data name="Mac → Win" xml:space="preserve">
     <value>Mac → Win</value>
   </data>
   <data name="Mac の識別情報 (SMBIOS)" xml:space="preserve">
-    <value>Mac identity (SMBIOS)</value>
+    <value>Mac Identity (SMBIOS)</value>
   </data>
   <data name="NAT（設定不要ですぐ使えます）" xml:space="preserve">
     <value>NAT (works out of the box)</value>
@@ -2178,13 +2178,13 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>OFF</value>
   </data>
   <data name="OpenCore・互換性メンテナンス" xml:space="preserve">
-    <value>OpenCore &amp; compatibility maintenance</value>
+    <value>OpenCore &amp; Compatibility Maintenance</value>
   </data>
   <data name="QCOW2 / VMDK / IMG から新しい VM を安全に作成します（元データは保持）" xml:space="preserve">
-    <value>Safely create a new VM from QCOW2 / VMDK / IMG (original file is kept)</value>
+    <value>Safely create a new VM from QCOW2 / VMDK / IMG (original kept)</value>
   </data>
   <data name="QEMU・OpenCore・GPU ROM を自動導入して準備します。" xml:space="preserve">
-    <value>Automatically installs QEMU, OpenCore, and the GPU ROM.</value>
+    <value>Automatically downloads and sets up QEMU, OpenCore, and GPU ROM.</value>
   </data>
   <data name="QEMU・WHPX・Reims・ディスクツールの起動を確認しています…" xml:space="preserve">
     <value>Verifying QEMU, WHPX, Reims, and disk tools…</value>
@@ -2196,13 +2196,13 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Reims engine folder</value>
   </data>
   <data name="Reims エンジンがまだ設定されていません" xml:space="preserve">
-    <value>Reims engine is not configured yet</value>
+    <value>Reims Engine is not configured yet</value>
   </data>
   <data name="SSH 指紋" xml:space="preserve">
     <value>SSH fingerprint</value>
   </data>
   <data name="SSH 鍵の指紋 (SHA256:...)" xml:space="preserve">
-    <value>SSH key fingerprint (SHA256:...)</value>
+    <value>SSH Key Fingerprint (SHA256:...)</value>
   </data>
   <data name="USB パススルー &amp; iPhone 接続" xml:space="preserve">
     <value>USB Passthrough &amp; iPhone Connection</value>
@@ -2220,22 +2220,22 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Search VMs…</value>
   </data>
   <data name="VM 画面に接続" xml:space="preserve">
-    <value>Connect to VM display</value>
+    <value>Connect to VM Display</value>
   </data>
   <data name="VM 画面を表示" xml:space="preserve">
     <value>Show VM display</value>
   </data>
   <data name="Wi-Fi 互換を解除（管理者）" xml:space="preserve">
-    <value>Disable Wi-Fi compatibility (Admin)</value>
+    <value>Disable Wi-Fi Bridge (Admin)</value>
   </data>
   <data name="Wi-Fi 互換接続を準備（管理者）" xml:space="preserve">
-    <value>Prepare Wi-Fi compatibility (Admin)</value>
+    <value>Prepare Wi-Fi Bridge (Admin)</value>
   </data>
   <data name="Win → Mac" xml:space="preserve">
     <value>Win → Mac</value>
   </data>
   <data name="WinUSB（標準・iPhone 推奨）" xml:space="preserve">
-    <value>WinUSB (Standard / Recommended for iPhone)</value>
+    <value>WinUSB (Default, recommended for iPhone)</value>
   </data>
   <data name="Windows のカーソルを表示" xml:space="preserve">
     <value>Show Windows cursor</value>
@@ -2244,10 +2244,10 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Hide Windows cursor</value>
   </data>
   <data name="Windows パケットフィルタードライバー（WinpkFilter）の導入条件に同意する — " xml:space="preserve">
-    <value>Accept Windows Packet Filter (WinpkFilter) license terms — </value>
+    <value>I accept the Windows Packet Filter (WinpkFilter) license terms — </value>
   </data>
   <data name="Windows ブリッジを作成（管理者）" xml:space="preserve">
-    <value>Create Windows bridge (Admin)</value>
+    <value>Create Windows Bridge (Admin)</value>
   </data>
   <data name="macOS IP / ホスト名" xml:space="preserve">
     <value>macOS IP / Hostname</value>
@@ -2262,7 +2262,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Get started with macOS VMs</value>
   </data>
   <data name="macOS 更新互換を設定" xml:space="preserve">
-    <value>Configure macOS update compatibility</value>
+    <value>Prepare macOS Updates</value>
   </data>
   <data name="qemu-system-x86_64 を直接選択…" xml:space="preserve">
     <value>Browse qemu-system-x86_64 directly…</value>
@@ -2277,7 +2277,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>⟳ Refresh devices</value>
   </data>
   <data name="「更新」で再確認できます。入力中の変更は保持します。" xml:space="preserve">
-    <value>Click Refresh to recheck. Your unsaved edits are preserved.</value>
+    <value>Select Refresh to recheck. Your unsaved edits will be preserved.</value>
   </data>
   <data name="「概要・構成」タブの初期セットアップからインストーラーを選んでください。" xml:space="preserve">
     <value>Select an installer in the initial setup card on Overview &amp; Config.</value>
@@ -2290,34 +2290,34 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Preferences file location</value>
   </data>
   <data name="インストーラー ISO を構成に保持する" xml:space="preserve">
-    <value>Keep installer ISO in VM config</value>
+    <value>Keep installer ISO in VM configuration</value>
   </data>
   <data name="エンジンとネイティブ DLL をダウンロードしています…" xml:space="preserve">
     <value>Downloading engine and native DLLs…</value>
   </data>
   <data name="エンジンを導入・検証…" xml:space="preserve">
-    <value>Install / Verify engine…</value>
+    <value>Install / Verify Engine…</value>
   </data>
   <data name="エンジンを準備…" xml:space="preserve">
-    <value>Set up engine…</value>
+    <value>Set Up Engine…</value>
   </data>
   <data name="エンジン保存先" xml:space="preserve">
     <value>Engine destination</value>
   </data>
   <data name="オーディオ設定 (Win)" xml:space="preserve">
-    <value>Audio settings (Win)</value>
+    <value>Sound Settings (Win)</value>
   </data>
   <data name="カーソル補助" xml:space="preserve">
-    <value>Cursor aid</value>
+    <value>Cursor Aid</value>
   </data>
   <data name="カーソル補助 ON" xml:space="preserve">
-    <value>Cursor aid ON</value>
+    <value>Cursor Aid ON</value>
   </data>
   <data name="カーソル補助を有効にする" xml:space="preserve">
-    <value>Enable cursor aid</value>
+    <value>Enable Cursor Aid</value>
   </data>
   <data name="カーソル補助を無効にする" xml:space="preserve">
-    <value>Disable cursor aid</value>
+    <value>Disable Cursor Aid</value>
   </data>
   <data name="カーソル隠す" xml:space="preserve">
     <value>Hide host cursor</value>
@@ -2335,7 +2335,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Match system settings (Auto)</value>
   </data>
   <data name="シャットダウン（推奨）" xml:space="preserve">
-    <value>Shut down (recommended)</value>
+    <value>Shut Down (Recommended)</value>
   </data>
   <data name="スナップショット一覧" xml:space="preserve">
     <value>Snapshot list</value>
@@ -2362,13 +2362,13 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Import disk…</value>
   </data>
   <data name="ディスク容量 (GiB)" xml:space="preserve">
-    <value>Disk capacity (GiB)</value>
+    <value>Disk size (GiB)</value>
   </data>
   <data name="ネットワーク・SSH" xml:space="preserve">
     <value>Network &amp; SSH</value>
   </data>
   <data name="ネットワーク構成" xml:space="preserve">
-    <value>Network configuration</value>
+    <value>Network mode</value>
   </data>
   <data name="ハードウェア ISO パス" xml:space="preserve">
     <value>Hardware ISO path</value>
@@ -2383,7 +2383,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Bridge / LAN sharing (join macOS to LAN)</value>
   </data>
   <data name="ブリッジ作成用の TAP 名:" xml:space="preserve">
-    <value>TAP adapter for bridge creation:</value>
+    <value>TAP adapter for bridge:</value>
   </data>
   <data name="ホストの Wi-Fi・有線 LAN を選び、ブリッジ・Wi-Fi 接続を準備してください。" xml:space="preserve">
     <value>Select a host Wi-Fi or Ethernet uplink and prepare bridge / Wi-Fi compatibility.</value>
@@ -2395,7 +2395,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Host LAN / Wi-Fi compatibility setup (Administrator)</value>
   </data>
   <data name="ボードシリアル (MLB)" xml:space="preserve">
-    <value>Board serial (MLB)</value>
+    <value>Board Serial (MLB)</value>
   </data>
   <data name="メインへ" xml:space="preserve">
     <value>To main</value>
@@ -2404,19 +2404,19 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Move cursor to main display</value>
   </data>
   <data name="モデル名" xml:space="preserve">
-    <value>Model identifier</value>
+    <value>Model</value>
   </data>
   <data name="ライブラリと状態を再読込" xml:space="preserve">
     <value>Reload library and VM state</value>
   </data>
   <data name="ライブラリ・管理画面を表示" xml:space="preserve">
-    <value>Show library and management view</value>
+    <value>Show library &amp; management</value>
   </data>
   <data name="ライブラリ一覧を更新" xml:space="preserve">
     <value>Refresh library list</value>
   </data>
   <data name="ランダム生成…" xml:space="preserve">
-    <value>Generate random…</value>
+    <value>Generate Random…</value>
   </data>
   <data name="一覧から登録解除…" xml:space="preserve">
     <value>Remove from library…</value>
@@ -2428,7 +2428,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Use Initial Setup below to prepare the macOS installer and virtual disk.</value>
   </data>
   <data name="仮想ディスクと OpenCore を準備" xml:space="preserve">
-    <value>Prepare virtual disk and OpenCore</value>
+    <value>Prepare Virtual Disk &amp; OpenCore</value>
   </data>
   <data name="仮想ディスク・スナップショット" xml:space="preserve">
     <value>Virtual disk &amp; Snapshots</value>
@@ -2437,10 +2437,10 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Open VM folder</value>
   </data>
   <data name="保存済みの VM (.reimsvm) を開く" xml:space="preserve">
-    <value>Open saved VM (.reimsvm)</value>
+    <value>Open a saved VM (.reimsvm)</value>
   </data>
   <data name="保存済みスナップショットへ復元" xml:space="preserve">
-    <value>Restore to saved snapshot</value>
+    <value>Restore Saved Snapshot</value>
   </data>
   <data name="先にこの Wi-Fi の互換接続を準備してください。ほかの未保存の変更は保持しています。" xml:space="preserve">
     <value>Prepare Wi-Fi compatibility for this network first. Other unsaved edits are preserved.</value>
@@ -2452,10 +2452,10 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Initial setup — Prepare macOS installer</value>
   </data>
   <data name="別ウィンドウ" xml:space="preserve">
-    <value>Pop out</value>
+    <value>Pop Out</value>
   </data>
   <data name="別フォルダーや外付けドライブにある VM をライブラリへ追加します" xml:space="preserve">
-    <value>Add a VM located in another folder or external drive to your library</value>
+    <value>Add a VM from another folder or external drive to your library</value>
   </data>
   <data name="割り当てメモリ" xml:space="preserve">
     <value>Allocated memory</value>
@@ -2464,7 +2464,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Discard</value>
   </data>
   <data name="専用 TAP を導入（管理者）" xml:space="preserve">
-    <value>Install dedicated TAP (Admin)</value>
+    <value>Install Dedicated TAP (Admin)</value>
   </data>
   <data name="差分ディスクを最適化…" xml:space="preserve">
     <value>Optimize differential disk…</value>
@@ -2491,10 +2491,10 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Lighten extended</value>
   </data>
   <data name="接続・登録を解除" xml:space="preserve">
-    <value>Disconnect / Unregister</value>
+    <value>Disconnect &amp; Unregister</value>
   </data>
   <data name="操作・診断ログ" xml:space="preserve">
-    <value>Operation &amp; Diagnostics log</value>
+    <value>Activity &amp; Diagnostic Log</value>
   </data>
   <data name="新しい macOS VM を作成 (Ctrl+N)" xml:space="preserve">
     <value>Create new macOS VM (Ctrl+N)</value>
@@ -2506,7 +2506,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Open existing .reimsvm (Ctrl+O)</value>
   </data>
   <data name="既存の仮想ディスクを取り込む" xml:space="preserve">
-    <value>Import existing virtual disk</value>
+    <value>Import an existing virtual disk</value>
   </data>
   <data name="最大化" xml:space="preserve">
     <value>Maximize</value>
@@ -2527,7 +2527,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>TAP adapter saved in config:</value>
   </data>
   <data name="構成・ディスク変更には完全停止が必要です。USB 接続や解像度適用は各タブから行えます。" xml:space="preserve">
-    <value>Hardware and disk changes require the VM to be stopped. USB and display resolution can be changed live.</value>
+    <value>Fully stop the VM to change hardware or disks. USB and display resolution can be adjusted while running.</value>
   </data>
   <data name="次回起動時にインストーラーを起動する" xml:space="preserve">
     <value>Boot installer on next start</value>
@@ -2539,7 +2539,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Physical adapter to prepare:</value>
   </data>
   <data name="物理アダプター (Uplink)" xml:space="preserve">
-    <value>Physical adapter (Uplink)</value>
+    <value>Physical Adapter (Uplink)</value>
   </data>
   <data name="環境・Reims エンジン設定" xml:space="preserve">
     <value>Environment &amp; Reims Engine Settings</value>
@@ -2551,7 +2551,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Display</value>
   </data>
   <data name="画面・カーソル操作" xml:space="preserve">
-    <value>Display &amp; Cursor actions</value>
+    <value>Display &amp; cursor actions</value>
   </data>
   <data name="管理画面" xml:space="preserve">
     <value>Management</value>
@@ -2560,10 +2560,10 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Apply resolution now</value>
   </data>
   <data name="記録済みブリッジを解除（管理者）" xml:space="preserve">
-    <value>Remove recorded bridge (Admin)</value>
+    <value>Remove Recorded Bridge (Admin)</value>
   </data>
   <data name="設定 JSON を取り込む…" xml:space="preserve">
-    <value>Import settings JSON…</value>
+    <value>Import Settings JSON…</value>
   </data>
   <data name="設定ファイルの場所" xml:space="preserve">
     <value>Preferences location</value>
@@ -2572,7 +2572,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Open settings folder</value>
   </data>
   <data name="診断ログ一式を収集" xml:space="preserve">
-    <value>Collect diagnostics</value>
+    <value>Collect Diagnostic Logs</value>
   </data>
   <data name="詳細" xml:space="preserve">
     <value>Advanced</value>
@@ -2581,10 +2581,10 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Advanced &amp; Logs</value>
   </data>
   <data name="起動時解像度" xml:space="preserve">
-    <value>Startup resolution</value>
+    <value>Boot Resolution</value>
   </data>
   <data name="起動設定を再適用" xml:space="preserve">
-    <value>Reapply boot profile</value>
+    <value>Reapply Boot Profile</value>
   </data>
   <data name="通信" xml:space="preserve">
     <value>Network</value>
@@ -2608,16 +2608,16 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Specify 4–128 GiB in 4 MiB increments</value>
   </data>
   <data name="LAN / Wi-Fi 互換準備（管理者権限）" xml:space="preserve">
-    <value>LAN / Wi-Fi compatibility setup (Admin)</value>
+    <value>LAN / Wi-Fi Compatibility Setup (Administrator)</value>
   </data>
   <data name="QEMU を直接選択…" xml:space="preserve">
-    <value>Browse QEMU directly…</value>
+    <value>Select QEMU Directly…</value>
   </data>
   <data name="Reims エンジン" xml:space="preserve">
     <value>Reims Engine</value>
   </data>
   <data name="USB 転送方式の詳細設定 (WinUSB / UsbDk)" xml:space="preserve">
-    <value>Advanced USB transfer backend (WinUSB / UsbDk)</value>
+    <value>USB transfer backend (WinUSB / UsbDk)</value>
   </data>
   <data name="VM 起動時に macOS へ通知する画面サイズ" xml:space="preserve">
     <value>Initial display resolution reported to macOS at boot</value>
@@ -2626,7 +2626,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Share Windows audio output and microphone input with macOS</value>
   </data>
   <data name="Windows カーソルを隠す" xml:space="preserve">
-    <value>Hide Windows cursor</value>
+    <value>Hide Windows Cursor</value>
   </data>
   <data name="macOS に割り当てる仮想 CPU コア数" xml:space="preserve">
     <value>Virtual CPU cores assigned to macOS</value>
@@ -2635,16 +2635,16 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>macOS IP / Hostname</value>
   </data>
   <data name="macOS インストーラーを選択して、仮想ディスクと OpenCore を自動準備します。" xml:space="preserve">
-    <value>Select a macOS installer to automatically prepare the virtual disk and OpenCore.</value>
+    <value>Choose a macOS installer to prepare the virtual disk and OpenCore.</value>
   </data>
   <data name="その他の操作" xml:space="preserve">
     <value>More actions</value>
   </data>
   <data name="アプリの表示言語を切り替えます" xml:space="preserve">
-    <value>Switch the application display language</value>
+    <value>Choose the display language for Reims Manager</value>
   </data>
   <data name="アプリ設定" xml:space="preserve">
-    <value>App settings</value>
+    <value>App Settings</value>
   </data>
   <data name="インストーラー ISO メディア（詳細）" xml:space="preserve">
     <value>Installer ISO media (Advanced)</value>
@@ -2653,31 +2653,31 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Audio</value>
   </data>
   <data name="カーソル移動・拡張ディスプレイの詳細操作" xml:space="preserve">
-    <value>Cursor movement &amp; extended display options</value>
+    <value>Cursor &amp; extended display controls</value>
   </data>
   <data name="クイック操作" xml:space="preserve">
-    <value>Quick actions</value>
+    <value>Quick Actions</value>
   </data>
   <data name="システムに合わせる (Auto)" xml:space="preserve">
-    <value>Match system (Auto)</value>
+    <value>Match System (Auto)</value>
   </data>
   <data name="ストレージ" xml:space="preserve">
     <value>Storage</value>
   </data>
   <data name="スナップショットと保存先" xml:space="preserve">
-    <value>Snapshots &amp; location</value>
+    <value>Snapshots &amp; Location</value>
   </data>
   <data name="スピーカー" xml:space="preserve">
-    <value>Speakers</value>
+    <value>Speaker</value>
   </data>
   <data name="ディスク" xml:space="preserve">
     <value>Disk</value>
   </data>
   <data name="ネットワーク方式" xml:space="preserve">
-    <value>Network mode</value>
+    <value>Network Mode</value>
   </data>
   <data name="ブリッジ / LAN 共有" xml:space="preserve">
-    <value>Bridge / LAN sharing</value>
+    <value>Bridge / LAN Sharing</value>
   </data>
   <data name="ブリッジ接続時の SSH・共有の接続先" xml:space="preserve">
     <value>Guest target for SSH and clipboard sharing in bridge mode</value>
@@ -2689,7 +2689,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Microphone</value>
   </data>
   <data name="メイン画面へ移動" xml:space="preserve">
-    <value>Move to main display</value>
+    <value>Move to Main Display</value>
   </data>
   <data name="ライブラリを再読込" xml:space="preserve">
     <value>Reload library</value>
@@ -2701,13 +2701,13 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Refresh</value>
   </data>
   <data name="上の「一覧を更新」を押すと、接続可能な USB デバイス・iPhone が表示されます" xml:space="preserve">
-    <value>Click Refresh above to list available USB devices and iPhones.</value>
+    <value>Select Refresh above to list available USB devices and iPhones.</value>
   </data>
   <data name="仮想ディスク容量" xml:space="preserve">
-    <value>Virtual disk capacity</value>
+    <value>Virtual Disk Capacity</value>
   </data>
   <data name="仮想マシンを追加・開く" xml:space="preserve">
-    <value>Add or open virtual machine</value>
+    <value>Add or open a virtual machine</value>
   </data>
   <data name="保存済みの VM (.reimsvm) を開く… (Ctrl+O)" xml:space="preserve">
     <value>Open saved VM (.reimsvm)… (Ctrl+O)</value>
@@ -2716,19 +2716,19 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Restore</value>
   </data>
   <data name="初期セットアップ" xml:space="preserve">
-    <value>Initial setup</value>
+    <value>Initial Setup</value>
   </data>
   <data name="対象アダプター:" xml:space="preserve">
     <value>Target adapter:</value>
   </data>
   <data name="差分ディスクの整理・最適化" xml:space="preserve">
-    <value>Compact &amp; optimize differential disk</value>
+    <value>Compact &amp; Optimize Differential Disk</value>
   </data>
   <data name="新しい VM を作成するか、保存済みの仮想マシンを開いてください。" xml:space="preserve">
     <value>Create a new VM or open an existing virtual machine.</value>
   </data>
   <data name="新しい macOS VM を作成" xml:space="preserve">
-    <value>Create new macOS VM</value>
+    <value>Create a new macOS VM</value>
   </data>
   <data name="新しい macOS VM を作成… (Ctrl+N)" xml:space="preserve">
     <value>Create new macOS VM… (Ctrl+N)</value>
@@ -2737,13 +2737,13 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Import existing virtual disk…</value>
   </data>
   <data name="最新の状態に更新 (F5)" xml:space="preserve">
-    <value>Refresh state (F5)</value>
+    <value>Refresh status (F5)</value>
   </data>
   <data name="最適化を実行…" xml:space="preserve">
     <value>Optimize…</value>
   </data>
   <data name="有線 TAP・Windows ブリッジ詳細" xml:space="preserve">
-    <value>Wired TAP &amp; Windows bridge details</value>
+    <value>Wired TAP &amp; Windows Bridge details</value>
   </data>
   <data name="検索" xml:space="preserve">
     <value>Search</value>
@@ -2755,19 +2755,19 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Attach installer on next boot</value>
   </data>
   <data name="準備完了後すぐに起動する" xml:space="preserve">
-    <value>Start immediately once prepared</value>
+    <value>Start immediately after setup</value>
   </data>
   <data name="現在の差分をまとめ、内容の一致を検証します（元データは保持）" xml:space="preserve">
     <value>Merge active deltas and verify byte equality (previous disks are retained)</value>
   </data>
   <data name="現在の状態をスナップショット保存" xml:space="preserve">
-    <value>Save current state as snapshot</value>
+    <value>Save Current State as Snapshot</value>
   </data>
   <data name="画面を開く" xml:space="preserve">
-    <value>Open display</value>
+    <value>Open Display</value>
   </data>
   <data name="画面・オーディオ・起動メディア" xml:space="preserve">
-    <value>Display, audio &amp; boot media</value>
+    <value>Display, Audio &amp; Boot Media</value>
   </data>
   <data name="破棄" xml:space="preserve">
     <value>Discard</value>
@@ -2776,16 +2776,16 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Manage</value>
   </data>
   <data name="自動共有" xml:space="preserve">
-    <value>Auto-share</value>
+    <value>Auto-sync</value>
   </data>
   <data name="英数字・_・-・. の名前を付けて復元ポイントを作成します" xml:space="preserve">
     <value>Create a restore point using letters, digits, _, -, or .</value>
   </data>
   <data name="解像度を適用" xml:space="preserve">
-    <value>Apply resolution</value>
+    <value>Apply Resolution</value>
   </data>
   <data name="設定ファイルと移行" xml:space="preserve">
-    <value>Settings file &amp; migration</value>
+    <value>Preferences &amp; Migration</value>
   </data>
   <data name="通常は設定不要の NAT を使います" xml:space="preserve">
     <value>Use NAT for zero-configuration internet access</value>
@@ -2812,10 +2812,10 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>You have unsaved changes. Save or discard them before starting.</value>
   </data>
   <data name="Golden Gate (Experimental) を適用" xml:space="preserve">
-    <value>Apply Golden Gate (Experimental)</value>
+    <value>Enable Golden Gate (Experimental)</value>
   </data>
   <data name="Golden Gate 設定を解除" xml:space="preserve">
-    <value>Revert Golden Gate profile</value>
+    <value>Disable Golden Gate</value>
   </data>
   <data name="Golden Gate PoC 設定を適用" xml:space="preserve">
     <value>Apply Golden Gate PoC profile</value>
@@ -2827,7 +2827,7 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Golden Gate (Experimental): For externally built Route A images. Relaxes SIP/AMFI/SSV and disables the Darwin 25 GPU bridge (keep reverted on Tahoe VMs).</value>
   </data>
   <data name="Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。" xml:space="preserve">
-    <value>Golden Gate (Experimental): Switches to macOS 27 Route A (reims-graphics-pci / relaxed profile). Keep reverted on Tahoe VMs.</value>
+    <value>Golden Gate (Experimental): Switches to macOS 27 Route A (reims-graphics-pci / relaxed profile). Disable for macOS Tahoe VMs.</value>
   </data>
   <data name="Golden Gate (macOS 27 / Experimental) 構成を使う" xml:space="preserve">
     <value>Use Golden Gate (macOS 27 / Experimental) profile</value>
@@ -2845,6 +2845,106 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Import disk profile</value>
   </data>
   <data name="モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
-    <value>Update serial, MLB, and ROM for model &quot;{0}&quot;. SystemUUID is preserved.</value>
+    <value>Update serial, MLB, and ROM for model "{0}". SystemUUID is preserved.</value>
+  </data>
+  <data name="macOS 仮想マシン" xml:space="preserve">
+    <value>macOS Virtual Machines</value>
+  </data>
+  <data name="新しい VM を作成するか、保存済みの VM を開いて始めましょう。" xml:space="preserve">
+    <value>Create a new VM or open an existing one to get started.</value>
+  </data>
+  <data name="割り当てる仮想 CPU コア数" xml:space="preserve">
+    <value>Virtual CPU cores assigned to macOS</value>
+  </data>
+  <data name="4〜128 GiB（4 MiB 単位）" xml:space="preserve">
+    <value>4–128 GiB (in 4 MiB steps)</value>
+  </data>
+  <data name="起動時に macOS へ適用する解像度" xml:space="preserve">
+    <value>Display resolution applied to macOS at boot</value>
+  </data>
+  <data name="ホストのスピーカー・マイクを macOS と共有" xml:space="preserve">
+    <value>Share host speaker and microphone with macOS</value>
+  </data>
+  <data name="差分ディスクを統合して検証します（元データは保持）" xml:space="preserve">
+    <value>Compact and verify differential disk images (originals kept)</value>
+  </data>
+  <data name="復元ポイントを作成します（英数字と _ - . が使えます）" xml:space="preserve">
+    <value>Create a restore point (letters, numbers, _, -, .)</value>
+  </data>
+  <data name="選んだスナップショットへ切り替えます（現在の状態も保持）" xml:space="preserve">
+    <value>Switch to the selected snapshot (current disk kept)</value>
+  </data>
+  <data name="通常は設定不要の NAT がおすすめです" xml:space="preserve">
+    <value>NAT works out of the box and is recommended</value>
+  </data>
+  <data name="ブリッジ接続時の SSH・クリップボード共有の接続先" xml:space="preserve">
+    <value>Destination for SSH and clipboard sharing in bridged mode</value>
+  </data>
+  <data name="QEMU・OpenCore・GPU ROM の保存先" xml:space="preserve">
+    <value>Location of QEMU, OpenCore, and GPU ROM</value>
+  </data>
+  <data name="ライブラリ登録やアプリ設定のバックアップ・復元" xml:space="preserve">
+    <value>Back up or import your VM library and app preferences</value>
+  </data>
+  <data name="「一覧を更新」で、この VM の USB 登録と接続状態を確認します。" xml:space="preserve">
+    <value>Select Refresh to check USB registrations and connection status for this VM.</value>
+  </data>
+  <data name="USB の一覧を取得できません。「一覧を更新」で再試行してください。&#10;" xml:space="preserve">
+    <value>Could not retrieve the USB device list. Select Refresh to try again.
+</value>
+  </data>
+  <data name="QEMU・OpenCore・OVMF・GPU ROM など、macOS 起動に必要なコンポーネントをまとめて準備します。" xml:space="preserve">
+    <value>Install QEMU, OpenCore, OVMF, GPU ROM, and supporting tools together.</value>
+  </data>
+  <data name="Golden Gate (macOS 27 / reims-graphics-pci) 構成を使う" xml:space="preserve">
+    <value>Use Golden Gate (macOS 27 / reims-graphics-pci) profile</value>
+  </data>
+  <data name="Golden Gate macOS 27 (reims-graphics-pci)" xml:space="preserve">
+    <value>Golden Gate macOS 27 (reims-graphics-pci)</value>
+  </data>
+  <data name="macOS インストーラー (ISO / IMG / IPSW)" xml:space="preserve">
+    <value>macOS Installer (ISO / IMG / IPSW)</value>
+  </data>
+  <data name="エンジンの種類" xml:space="preserve">
+    <value>Engine type</value>
+  </data>
+  <data name="標準 Tahoe (apple-gfx-pci)" xml:space="preserve">
+    <value>Standard Tahoe (apple-gfx-pci)</value>
+  </data>
+  <data name="WHPX 仮想コア" xml:space="preserve">
+    <value>WHPX virtual cores</value>
+  </data>
+  <data name="システムメモリ" xml:space="preserve">
+    <value>System memory</value>
+  </data>
+  <data name="APFS 仮想ディスク" xml:space="preserve">
+    <value>APFS virtual disk</value>
+  </data>
+  <data name="プロセッサ設定を開く" xml:space="preserve">
+    <value>Open processor settings</value>
+  </data>
+  <data name="メモリ設定を開く" xml:space="preserve">
+    <value>Open memory settings</value>
+  </data>
+  <data name="ストレージ設定を開く" xml:space="preserve">
+    <value>Open storage settings</value>
+  </data>
+  <data name="ネットワーク設定を開く" xml:space="preserve">
+    <value>Open network settings</value>
+  </data>
+  <data name="ショートカット" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="iPhone・外部機器を接続" xml:space="preserve">
+    <value>Connect iPhone &amp; peripherals</value>
+  </data>
+  <data name="NAT / Wi-Fi・LAN ブリッジ" xml:space="preserve">
+    <value>NAT / Wi-Fi &amp; LAN Bridge</value>
+  </data>
+  <data name="詳細・診断ログ" xml:space="preserve">
+    <value>Advanced &amp; Logs</value>
+  </data>
+  <data name="SMBIOS・OpenCore・ログ" xml:space="preserve">
+    <value>SMBIOS, OpenCore &amp; logs</value>
   </data>
 </root>

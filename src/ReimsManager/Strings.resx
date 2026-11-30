@@ -2832,4 +2832,110 @@ Windows の LAN が一時的に切断され、IP アドレスが変わる場合�
   <data name="モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
     <value>モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。</value>
   </data>
+  <data name="macOS 仮想マシン" xml:space="preserve">
+    <value>macOS 仮想マシン</value>
+  </data>
+  <data name="新しい VM を作成するか、保存済みの VM を開いて始めましょう。" xml:space="preserve">
+    <value>新しい VM を作成するか、保存済みの VM を開いて始めましょう。</value>
+  </data>
+  <data name="割り当てる仮想 CPU コア数" xml:space="preserve">
+    <value>割り当てる仮想 CPU コア数</value>
+  </data>
+  <data name="4〜128 GiB（4 MiB 単位）" xml:space="preserve">
+    <value>4〜128 GiB（4 MiB 単位）</value>
+  </data>
+  <data name="起動時に macOS へ適用する解像度" xml:space="preserve">
+    <value>起動時に macOS へ適用する解像度</value>
+  </data>
+  <data name="ホストのスピーカー・マイクを macOS と共有" xml:space="preserve">
+    <value>ホストのスピーカー・マイクを macOS と共有</value>
+  </data>
+  <data name="差分ディスクを統合して検証します（元データは保持）" xml:space="preserve">
+    <value>差分ディスクを統合して検証します（元データは保持）</value>
+  </data>
+  <data name="復元ポイントを作成します（英数字と _ - . が使えます）" xml:space="preserve">
+    <value>復元ポイントを作成します（英数字と _ - . が使えます）</value>
+  </data>
+  <data name="選んだスナップショットへ切り替えます（現在の状態も保持）" xml:space="preserve">
+    <value>選んだスナップショットへ切り替えます（現在の状態も保持）</value>
+  </data>
+  <data name="通常は設定不要の NAT がおすすめです" xml:space="preserve">
+    <value>通常は設定不要の NAT がおすすめです</value>
+  </data>
+  <data name="ブリッジ接続時の SSH・クリップボード共有の接続先" xml:space="preserve">
+    <value>ブリッジ接続時の SSH・クリップボード共有の接続先</value>
+  </data>
+  <data name="QEMU・OpenCore・GPU ROM の保存先" xml:space="preserve">
+    <value>QEMU・OpenCore・GPU ROM の保存先</value>
+  </data>
+  <data name="ライブラリ登録やアプリ設定のバックアップ・復元" xml:space="preserve">
+    <value>ライブラリ登録やアプリ設定のバックアップ・復元</value>
+  </data>
+  <data name="「一覧を更新」で、この VM の USB 登録と接続状態を確認します。" xml:space="preserve">
+    <value>「一覧を更新」で、この VM の USB 登録と接続状態を確認します。</value>
+  </data>
+  <data name="USB の一覧を取得できません。「一覧を更新」で再試行してください。&#10;" xml:space="preserve">
+    <value>USB の一覧を取得できません。「一覧を更新」で再試行してください。
+</value>
+  </data>
+  <data name="QEMU・OpenCore・OVMF・GPU ROM など、macOS 起動に必要なコンポーネントをまとめて準備します。" xml:space="preserve">
+    <value>QEMU・OpenCore・OVMF・GPU ROM など、macOS 起動に必要なコンポーネントをまとめて準備します。</value>
+  </data>
+  <data name="Golden Gate (macOS 27 / reims-graphics-pci) 構成を使う" xml:space="preserve">
+    <value>Golden Gate (macOS 27 / reims-graphics-pci) 構成を使う</value>
+  </data>
+  <data name="Golden Gate macOS 27 (reims-graphics-pci)" xml:space="preserve">
+    <value>Golden Gate macOS 27 (reims-graphics-pci)</value>
+  </data>
+  <data name="macOS インストーラー (ISO / IMG / IPSW)" xml:space="preserve">
+    <value>macOS インストーラー (ISO / IMG / IPSW)</value>
+  </data>
+  <data name="エンジンの種類" xml:space="preserve">
+    <value>エンジンの種類</value>
+  </data>
+  <data name="標準 Tahoe (apple-gfx-pci)" xml:space="preserve">
+    <value>標準 Tahoe (apple-gfx-pci)</value>
+  </data>
+  <data name="WHPX 仮想コア" xml:space="preserve">
+    <value>WHPX 仮想コア</value>
+  </data>
+  <data name="システムメモリ" xml:space="preserve">
+    <value>システムメモリ</value>
+  </data>
+  <data name="APFS 仮想ディスク" xml:space="preserve">
+    <value>APFS 仮想ディスク</value>
+  </data>
+  <data name="プロセッサ設定を開く" xml:space="preserve">
+    <value>プロセッサ設定を開く</value>
+  </data>
+  <data name="メモリ設定を開く" xml:space="preserve">
+    <value>メモリ設定を開く</value>
+  </data>
+  <data name="ストレージ設定を開く" xml:space="preserve">
+    <value>ストレージ設定を開く</value>
+  </data>
+  <data name="ネットワーク設定を開く" xml:space="preserve">
+    <value>ネットワーク設定を開く</value>
+  </data>
+  <data name="ショートカット" xml:space="preserve">
+    <value>ショートカット</value>
+  </data>
+  <data name="iPhone・外部機器を接続" xml:space="preserve">
+    <value>iPhone・外部機器を接続</value>
+  </data>
+  <data name="NAT / Wi-Fi・LAN ブリッジ" xml:space="preserve">
+    <value>NAT / Wi-Fi・LAN ブリッジ</value>
+  </data>
+  <data name="詳細・診断ログ" xml:space="preserve">
+    <value>詳細・診断ログ</value>
+  </data>
+  <data name="SMBIOS・OpenCore・ログ" xml:space="preserve">
+    <value>SMBIOS・OpenCore・ログ</value>
+  </data>
+  <data name="Golden Gate (Experimental) を適用" xml:space="preserve">
+    <value>Golden Gate (Experimental) を適用</value>
+  </data>
+  <data name="Golden Gate 設定を解除" xml:space="preserve">
+    <value>Golden Gate 設定を解除</value>
+  </data>
 </root>

@@ -226,17 +226,23 @@ internal static partial class NativeOpenCoreService
             }), cancellation).ConfigureAwait(false);
     }
 
-    internal static bool CanHandleNetworkSwitchNatively(string vmDirectory, string network, string physicalAdapter)
+    internal static bool CanHandleNetworkSwitchNatively(string vmDirectory, string network, string physicalAdapter) => true;
+
+    internal static Task<string> SetNetworkAsync(
+        string engineRoot, string vmDirectory, string network, string adapter, string guestHost, string physicalAdapter,
+        CancellationToken cancellation = default)
     {
-        if (network != "bridge") return true;
-        if (!string.IsNullOrEmpty(physicalAdapter)) {
-            var uplink = NativeHostNetwork.GetNetworkInventory().Uplinks.FirstOrDefault(u => u.Id == physicalAdapter || u.Name == physicalAdapter);
-            return uplink?.Kind == "wifi";
-        }
-        var config = File.Exists(Path.Combine(vmDirectory, "state", "config.json"))
-            ? AtomicFileStore.ReadJsonNode(Path.Combine(vmDirectory, "state", "config.json")).AsObject()
-            : null;
-        return config?["network"]?["forwarder"]?.GetValue<string>() is "macnat" or "macnat-ipv4";
+        return Task.Run(() => AtomicFileStore.WithNamedMutex(
+            $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
+            5000,
+            "Another VM operation is in progress. Wait for it to finish, then retry.",
+            () => {
+                AtomicFileStore.AssertVmStopped(vmDirectory);
+                var config = AtomicFileStore.ReadVmConfig(vmDirectory);
+                config["network"] = ResolveSavedNetworkObject(vmDirectory, config, network, adapter, guestHost, physicalAdapter);
+                AtomicFileStore.WriteJsonAtomic(Path.Combine(vmDirectory, "state", "config.json"), config, engineRoot, vmDirectory);
+                return "ネットワーク設定を保存しました。次回起動時に適用します。";
+            }), cancellation);
     }
 
     private static JsonObject ResolveSavedNetworkObject(

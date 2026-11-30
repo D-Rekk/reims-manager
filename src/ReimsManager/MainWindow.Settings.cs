@@ -86,7 +86,18 @@ public partial class MainWindow
     private async Task ApplySettingsInteractiveAsync()
     {
         if (IsUiBusy || !HasVm) return;
+        bool identityConfirmed = false;
         if (!selfTest && hardwareDirty && RequireAction("SetHardware")) {
+            // Validate local hardware fields and guest host before prompting elevated host network changes.
+            if (!ValidateHardwareCore(checkNetwork: false)) return;
+            if (NetworkDraftChanged && !ManagerValidation.Host(GuestHost.Text.Trim())) {
+                InvalidField(GuestHost, UiText.T("macOS の IP アドレスまたはホスト名を確認してください。"));
+                return;
+            }
+            if (identityDirty) {
+                if (!RequireAction("SetIdentity") || !ConfirmIdentityChange()) return;
+                identityConfirmed = true;
+            }
             if (Bridge.IsChecked == true && string.IsNullOrEmpty(SelectedUplink) && Physical.SelectedValue is string pId && pId.Length > 0) {
                 syncingNetworkSelection = true;
                 try { SelectSavedUplink(pId); }
@@ -136,16 +147,16 @@ public partial class MainWindow
                 }
             }
         }
-        await ApplySettingsDrafts();
+        await ApplySettingsDrafts(identityConfirmed);
     }
 
-    private async Task<bool> ApplySettingsDrafts()
+    private async Task<bool> ApplySettingsDrafts(bool identityConfirmed = false)
     {
         if (IsUiBusy || !HasVm) return false;
         if (!hardwareDirty && !identityDirty) return true;
         if (hardwareDirty && (!RequireAction("SetHardware") || !ValidateHardware())) return false;
         // Ask before either write. Cancelling identity consent must not save hardware first.
-        if (identityDirty && (!RequireAction("SetIdentity") || !ConfirmIdentityChange())) return false;
+        if (identityDirty && (!RequireAction("SetIdentity") || (!identityConfirmed && !ConfirmIdentityChange()))) return false;
         bool wasDirtyHardware = hardwareDirty, wasDirtyIdentity = identityDirty;
         applyingSettings = true; UpdatePowerControls();
         try {
