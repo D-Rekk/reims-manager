@@ -12,7 +12,13 @@ internal sealed class UiText : INotifyPropertyChanged
     private static readonly CultureInfo SystemLanguage = CultureInfo.CurrentUICulture;
     internal static UiText Current { get; } = new();
     public string Language { get; private set; } = "auto";
-    private CultureInfo culture = CultureInfo.GetCultureInfo(SystemLanguage.TwoLetterISOLanguageName == "ja" ? "ja" : "en");
+    private static string ResolveSystemLanguage() => SystemLanguage.TwoLetterISOLanguageName switch {
+        "ja" => "ja",
+        "ko" => "ko",
+        "zh" => "zh-Hans",
+        _ => "en"
+    };
+    private CultureInfo culture = CultureInfo.GetCultureInfo(ResolveSystemLanguage());
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal static string T(string text) => Resources.GetString(text, Current.culture) ?? text;
@@ -24,8 +30,8 @@ internal sealed class UiText : INotifyPropertyChanged
     internal static string Format(FormattableString text) => string.Format(CultureInfo.CurrentCulture, T(text.Format), text.GetArguments());
     internal static void SetLanguage(string language)
     {
-        Current.Language = language is "ja" or "en" ? language : "auto";
-        string selected = Current.Language == "auto" ? (SystemLanguage.TwoLetterISOLanguageName == "ja" ? "ja" : "en") : Current.Language;
+        Current.Language = language is "ja" or "en" or "ko" or "zh-Hans" ? language : "auto";
+        string selected = Current.Language == "auto" ? ResolveSystemLanguage() : Current.Language;
         Current.culture = CultureInfo.GetCultureInfo(selected);
         CultureInfo.CurrentUICulture = Current.culture;
         Current.PropertyChanged?.Invoke(Current, new PropertyChangedEventArgs(nameof(Language)));

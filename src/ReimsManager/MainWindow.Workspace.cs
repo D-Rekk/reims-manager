@@ -214,6 +214,29 @@ public partial class MainWindow
         SyncNavigation(); UpdatePowerControls();
     }
 
+    private void OpenNetworkSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (IsUiBusy || !HasVm) return;
+        Tabs.SelectedIndex = 3;
+        SettingsSectionNav.SelectedIndex = 2;
+        SyncNavigation(); UpdatePowerControls();
+    }
+
+    private void OpenAdvancedSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (IsUiBusy || !HasVm) return;
+        Tabs.SelectedIndex = 3;
+        SettingsSectionNav.SelectedIndex = 3;
+        SyncNavigation(); UpdatePowerControls();
+    }
+
+    private void OpenUsbPageClick(object sender, RoutedEventArgs e)
+    {
+        if (IsUiBusy || !HasVm) return;
+        Tabs.SelectedIndex = 2;
+        SyncNavigation(); UpdatePowerControls();
+    }
+
     private void NavigatePage(object sender, RoutedEventArgs e)
     {
         if (IsUiBusy || !HasVm) return;
@@ -276,7 +299,9 @@ public partial class MainWindow
         }
     }
 
-    private bool ValidateHardware()
+    private bool ValidateHardware() => ValidateHardwareCore(checkNetwork: true);
+
+    private bool ValidateHardwareCore(bool checkNetwork)
     {
         if (!ManagerValidation.Integer(Cpus.Text, 1, 64, 1, out int cpus) || cpus > Environment.ProcessorCount)
             return InvalidField(Cpus, UiText.Format($"CPU は 1〜{Math.Min(64, Environment.ProcessorCount)} の整数で指定してください。"));
@@ -285,7 +310,8 @@ public partial class MainWindow
         if (!ManagerValidation.Resolution(Selected(Resolution))) return InvalidField(Resolution, UiText.T("対応する起動時の解像度を選び直してください。"));
         if (HardwareIso.IsChecked == true && !File.Exists(HardwareIsoPath.Text.Trim())) return InvalidField(HardwareIsoPath, UiText.T("インストーラーを接続するには、存在する ISO / IMG を選択してください。"));
         if (!string.IsNullOrWhiteSpace(HardwareIsoPath.Text) && !File.Exists(HardwareIsoPath.Text.Trim())) return InvalidField(HardwareIsoPath, UiText.T("ISO が見つかりません。選び直すか、接続をオフにしてパスを空にしてください。"));
-        if (NetworkDraftChanged) {
+        if (Microphone.IsChecked == true && Sound.IsChecked != true) return InvalidField(Microphone, UiText.T("マイクを使用するには、スピーカー共有も有効にしてください。"));
+        if (checkNetwork && NetworkDraftChanged) {
             if (Bridge.IsChecked == true) {
                 bool legacy = latest.ValueKind == System.Text.Json.JsonValueKind.Object && latest.TryGetProperty("network", out var mode) && mode.GetString() == "bridge" &&
                     (!latest.TryGetProperty("network_uplink_id", out var saved) || string.IsNullOrEmpty(saved.GetString()));
@@ -300,7 +326,6 @@ public partial class MainWindow
             if (WifiForwarderState.IsMacNat(hardwareForwarder) && Nat.IsChecked == true) return NetworkPreparationRequired(UiText.T("Wi-Fi 互換接続の解除ボタンで、専用 TAP の設定を復元してから NAT に戻してください。ほかの未保存の変更は保持しています。"));
             if (!ManagerValidation.Host(GuestHost.Text.Trim())) return InvalidField(GuestHost, UiText.T("macOS の IP アドレスまたはホスト名を確認してください。"));
         }
-        if (Microphone.IsChecked == true && Sound.IsChecked != true) return InvalidField(Microphone, UiText.T("マイクを使用するには、スピーカー共有も有効にしてください。"));
         return true;
     }
 

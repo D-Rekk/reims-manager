@@ -57,7 +57,7 @@ internal sealed class ManagerSettings
         if (new FileInfo(file).Length > MaximumBytes) throw new JsonException("Settings exceed 1 MiB");
         var settings = JsonSerializer.Deserialize<ManagerSettings>(File.ReadAllText(file)) ?? throw new JsonException("Empty settings");
         settings.EngineRoot ??= ""; settings.QemuExecutable ??= ""; settings.VirtualMachines ??= [];
-        if (settings.Language is not ("auto" or "ja" or "en")) settings.Language = "auto";
+        if (settings.Language is not ("auto" or "ja" or "en" or "ko" or "zh-Hans")) settings.Language = "auto";
         settings.VirtualMachines = settings.VirtualMachines.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var clipboard = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in settings.ClipboardByVm ?? [])

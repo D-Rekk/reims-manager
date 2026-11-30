@@ -1,0 +1,765 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <data name="2 / 3  Windows の準備" xml:space="preserve">
+    <value>2 / 3  准备 Windows 环境</value>
+  </data>
+  <data name="4〜128 GiB（4 MiB 単位）" xml:space="preserve">
+    <value>4–128 GiB（以 4 MiB 为单位）</value>
+  </data>
+  <data name="APFS 仮想ディスク" xml:space="preserve">
+    <value>APFS 虚拟磁盘</value>
+  </data>
+  <data name="GPU ブリッジを解除" xml:space="preserve">
+    <value>解除 GPU 桥接</value>
+  </data>
+  <data name="GPU 互換ブリッジを適用" xml:space="preserve">
+    <value>应用 GPU 兼容桥接</value>
+  </data>
+  <data name="Golden Gate (Experimental) を適用" xml:space="preserve">
+    <value>启用 Golden Gate (Experimental)</value>
+  </data>
+  <data name="Golden Gate (Experimental): macOS 27 ルートA構成 (reims-graphics-pci / 緩和プロファイル) に切り替えます（Tahoe 用 VM では解除してください）。" xml:space="preserve">
+    <value>Golden Gate (Experimental)：切换至 macOS 27 路线 A 配置（reims-graphics-pci / 宽松配置）；Tahoe 虚拟机请关闭此项。</value>
+  </data>
+  <data name="Golden Gate (macOS 27 / Experimental) 構成を使う" xml:space="preserve">
+    <value>使用 Golden Gate (macOS 27 / Experimental) 配置</value>
+  </data>
+  <data name="Golden Gate (macOS 27 / reims-graphics-pci) 構成を使う" xml:space="preserve">
+    <value>使用 Golden Gate (macOS 27 / reims-graphics-pci) 配置</value>
+  </data>
+  <data name="Golden Gate macOS 27 (reims-graphics-pci)" xml:space="preserve">
+    <value>Golden Gate macOS 27 (reims-graphics-pci)</value>
+  </data>
+  <data name="Golden Gate 設定を解除" xml:space="preserve">
+    <value>解除 Golden Gate 配置</value>
+  </data>
+  <data name="ISO を選択…" xml:space="preserve">
+    <value>选择 ISO…</value>
+  </data>
+  <data name="LAN / Wi-Fi 互換準備（管理者権限）" xml:space="preserve">
+    <value>LAN / Wi-Fi 兼容准备（管理员权限）</value>
+  </data>
+  <data name="Mac → Win" xml:space="preserve">
+    <value>Mac → Win</value>
+  </data>
+  <data name="Mac の識別情報 (SMBIOS)" xml:space="preserve">
+    <value>Mac 标识信息 (SMBIOS)</value>
+  </data>
+  <data name="NAT / Wi-Fi・LAN ブリッジ" xml:space="preserve">
+    <value>NAT / Wi-Fi 与有线桥接</value>
+  </data>
+  <data name="OFF" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="OpenCore・互換性メンテナンス" xml:space="preserve">
+    <value>OpenCore 与兼容性维护</value>
+  </data>
+  <data name="QCOW2 / VMDK / IMG から新しい VM を安全に作成します（元データは保持）" xml:space="preserve">
+    <value>从 QCOW2 / VMDK / IMG 安全创建新虚拟机（保留原始文件）</value>
+  </data>
+  <data name="QEMU を直接選択…" xml:space="preserve">
+    <value>直接选择 QEMU…</value>
+  </data>
+  <data name="QEMU・OpenCore・GPU ROM の保存先" xml:space="preserve">
+    <value>QEMU、OpenCore 与 GPU ROM 路径</value>
+  </data>
+  <data name="QEMU・OpenCore・GPU ROM を自動導入して準備します。" xml:space="preserve">
+    <value>自动下载并配置 QEMU、OpenCore 与 GPU ROM。</value>
+  </data>
+  <data name="QEMU・OpenCore・OVMF・GPU ROM など、macOS 起動に必要なコンポーネントをまとめて準備します。" xml:space="preserve">
+    <value>一站式准备 QEMU、OpenCore、OVMF、GPU ROM 等启动 macOS 所需的组件。</value>
+  </data>
+  <data name="QEMU・OpenCore・OVMF・GPU ROM・ゲスト用アドオンを自動で準備します。macOS のインストールと初回設定は VM の画面で行ってください。" xml:space="preserve">
+    <value>将自动准备 QEMU、OpenCore、OVMF、GPU ROM 与客体附加组件。请在虚拟机画面中完成 macOS 安装与初始设置。</value>
+  </data>
+  <data name="Reims エンジン" xml:space="preserve">
+    <value>Reims 引擎</value>
+  </data>
+  <data name="Reims エンジンがまだ設定されていません" xml:space="preserve">
+    <value>尚未配置 Reims 引擎</value>
+  </data>
+  <data name="Reims エンジンをセットアップ" xml:space="preserve">
+    <value>配置 Reims 引擎</value>
+  </data>
+  <data name="SMBIOS・OpenCore・ログ" xml:space="preserve">
+    <value>SMBIOS、OpenCore 与日志</value>
+  </data>
+  <data name="SSH ペアリング" xml:space="preserve">
+    <value>SSH 配对</value>
+  </data>
+  <data name="SSH 鍵の指紋 (SHA256:...)" xml:space="preserve">
+    <value>SSH 密钥指纹 (SHA256:...)</value>
+  </data>
+  <data name="USB デバイス" xml:space="preserve">
+    <value>USB 设备</value>
+  </data>
+  <data name="USB ドライバーを導入（任意）" xml:space="preserve">
+    <value>安装 USB 驱动（可选）</value>
+  </data>
+  <data name="USB 転送方式の詳細設定 (WinUSB / UsbDk)" xml:space="preserve">
+    <value>USB 传输方式高级设置 (WinUSB / UsbDk)</value>
+  </data>
+  <data name="UsbDk を導入…" xml:space="preserve">
+    <value>安装 UsbDk…</value>
+  </data>
+  <data name="VM の状態を確認してください" xml:space="preserve">
+    <value>请检查虚拟机状态</value>
+  </data>
+  <data name="VM は実行中です" xml:space="preserve">
+    <value>虚拟机正在运行</value>
+  </data>
+  <data name="VM を再開" xml:space="preserve">
+    <value>继续运行虚拟机</value>
+  </data>
+  <data name="VM を動かす準備" xml:space="preserve">
+    <value>准备运行环境</value>
+  </data>
+  <data name="VM を完全終了" xml:space="preserve">
+    <value>完全退出虚拟机</value>
+  </data>
+  <data name="VM を完全終了すると、ハードウェア設定やディスクを変更できます。" xml:space="preserve">
+    <value>完全退出虚拟机后即可更改硬件与磁盘设置。</value>
+  </data>
+  <data name="VM を検索" xml:space="preserve">
+    <value>搜索虚拟机</value>
+  </data>
+  <data name="VM 画面に接続" xml:space="preserve">
+    <value>连接到虚拟机画面</value>
+  </data>
+  <data name="WHPX を有効にする（管理者）" xml:space="preserve">
+    <value>启用 WHPX（管理员）</value>
+  </data>
+  <data name="WHPX 仮想コア" xml:space="preserve">
+    <value>WHPX 虚拟核心</value>
+  </data>
+  <data name="Wi-Fi 互換を解除（管理者）" xml:space="preserve">
+    <value>解除 Wi-Fi 兼容（管理员）</value>
+  </data>
+  <data name="Wi-Fi 互換接続を準備（管理者）" xml:space="preserve">
+    <value>准备 Wi-Fi 兼容连接（管理员）</value>
+  </data>
+  <data name="Win → Mac" xml:space="preserve">
+    <value>Win → Mac</value>
+  </data>
+  <data name="WinUSB（標準・iPhone 推奨）" xml:space="preserve">
+    <value>WinUSB（默认，推荐用于 iPhone）</value>
+  </data>
+  <data name="Windows のカーソルを表示" xml:space="preserve">
+    <value>显示 Windows 光标</value>
+  </data>
+  <data name="Windows のカーソルを隠す" xml:space="preserve">
+    <value>隐藏 Windows 光标</value>
+  </data>
+  <data name="Windows カーソルを隠す" xml:space="preserve">
+    <value>隐藏 Windows 光标</value>
+  </data>
+  <data name="Windows パケットフィルタードライバー（WinpkFilter）の導入条件に同意する — " xml:space="preserve">
+    <value>我同意 Windows 数据包过滤驱动 (WinpkFilter) 的使用条款 — </value>
+  </data>
+  <data name="Windows ブリッジを作成（管理者）" xml:space="preserve">
+    <value>创建 Windows 桥接（管理员）</value>
+  </data>
+  <data name="ZIP を選択…" xml:space="preserve">
+    <value>选择 ZIP…</value>
+  </data>
+  <data name="iPhone・外部機器を接続" xml:space="preserve">
+    <value>连接 iPhone 与外接设备</value>
+  </data>
+  <data name="macOS の IP / ホスト名" xml:space="preserve">
+    <value>macOS IP / 主机名</value>
+  </data>
+  <data name="macOS は電源オフです。VM はまだ完全停止していません" xml:space="preserve">
+    <value>macOS 已关机，但虚拟机尚未完全退出</value>
+  </data>
+  <data name="macOS をセットアップ" xml:space="preserve">
+    <value>配置 macOS</value>
+  </data>
+  <data name="macOS インストーラー (ISO / IMG / IPSW)" xml:space="preserve">
+    <value>macOS 安装镜像 (ISO / IMG / IPSW)</value>
+  </data>
+  <data name="macOS インストーラー (ISO / IMG)" xml:space="preserve">
+    <value>macOS 安装镜像 (ISO / IMG)</value>
+  </data>
+  <data name="macOS インストーラーを選択して、仮想ディスクと OpenCore を自動準備します。" xml:space="preserve">
+    <value>选择 macOS 安装镜像以自动准备虚拟磁盘与 OpenCore。</value>
+  </data>
+  <data name="macOS ユーザー名" xml:space="preserve">
+    <value>macOS 用户名</value>
+  </data>
+  <data name="macOS 仮想マシン" xml:space="preserve">
+    <value>macOS 虚拟机</value>
+  </data>
+  <data name="macOS 更新互換を設定" xml:space="preserve">
+    <value>配置 macOS 更新兼容</value>
+  </data>
+  <data name="「一覧を更新」で、この VM の USB 登録と接続状態を確認します。" xml:space="preserve">
+    <value>点击“刷新列表”查看此虚拟机的 USB 注册与连接状态。</value>
+  </data>
+  <data name="「更新」で再確認できます。入力中の変更は保持します。" xml:space="preserve">
+    <value>点击“刷新”重新检查，未保存的更改将被保留。</value>
+  </data>
+  <data name="その他の操作" xml:space="preserve">
+    <value>更多操作</value>
+  </data>
+  <data name="アプリの表示言語を切り替えます" xml:space="preserve">
+    <value>切换应用的界面显示语言</value>
+  </data>
+  <data name="アプリ設定" xml:space="preserve">
+    <value>应用设置</value>
+  </data>
+  <data name="インストーラー ISO を構成に保持する" xml:space="preserve">
+    <value>在虚拟机配置中保留安装镜像 ISO</value>
+  </data>
+  <data name="インストーラー ISO メディア（詳細）" xml:space="preserve">
+    <value>安装镜像 ISO（高级）</value>
+  </data>
+  <data name="インストーラーを選ぶ" xml:space="preserve">
+    <value>选择安装镜像</value>
+  </data>
+  <data name="エンジンの保存先" xml:space="preserve">
+    <value>引擎保存路径</value>
+  </data>
+  <data name="エンジンの保存先を設定すると、VM の構成と動作状態を確認できます。" xml:space="preserve">
+    <value>配置引擎路径后即可查看并编辑此虚拟机的设置。</value>
+  </data>
+  <data name="エンジンの種類" xml:space="preserve">
+    <value>引擎类型</value>
+  </data>
+  <data name="エンジンを導入・検証…" xml:space="preserve">
+    <value>安装或校验引擎…</value>
+  </data>
+  <data name="エンジンを準備…" xml:space="preserve">
+    <value>准备引擎…</value>
+  </data>
+  <data name="エンジンを準備してください" xml:space="preserve">
+    <value>请先配置引擎</value>
+  </data>
+  <data name="エンジンを設定…" xml:space="preserve">
+    <value>配置引擎…</value>
+  </data>
+  <data name="オーディオ" xml:space="preserve">
+    <value>音频</value>
+  </data>
+  <data name="オーディオ設定 (Win)" xml:space="preserve">
+    <value>Windows 音频设置</value>
+  </data>
+  <data name="カーソル移動・拡張ディスプレイの詳細操作" xml:space="preserve">
+    <value>光标移动与扩展屏幕高级操作</value>
+  </data>
+  <data name="カーソル補助" xml:space="preserve">
+    <value>光标辅助</value>
+  </data>
+  <data name="カーソル補助 ON" xml:space="preserve">
+    <value>开启光标辅助</value>
+  </data>
+  <data name="カーソル補助を有効にする" xml:space="preserve">
+    <value>启用光标辅助</value>
+  </data>
+  <data name="カーソル補助を無効にする" xml:space="preserve">
+    <value>禁用光标辅助</value>
+  </data>
+  <data name="キャンセル" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="クイック操作" xml:space="preserve">
+    <value>快捷操作</value>
+  </data>
+  <data name="クリップボード共有" xml:space="preserve">
+    <value>剪贴板共享</value>
+  </data>
+  <data name="サスペンド" xml:space="preserve">
+    <value>已挂起</value>
+  </data>
+  <data name="システムに合わせる (Auto)" xml:space="preserve">
+    <value>跟随系统 (Auto)</value>
+  </data>
+  <data name="システムメモリ" xml:space="preserve">
+    <value>系统内存</value>
+  </data>
+  <data name="シャットダウン" xml:space="preserve">
+    <value>关机</value>
+  </data>
+  <data name="シャットダウン（推奨）" xml:space="preserve">
+    <value>关机（推荐）</value>
+  </data>
+  <data name="ショートカット" xml:space="preserve">
+    <value>快捷入口</value>
+  </data>
+  <data name="シリアル番号" xml:space="preserve">
+    <value>序列号</value>
+  </data>
+  <data name="ストレージ" xml:space="preserve">
+    <value>存储</value>
+  </data>
+  <data name="ストレージ設定を開く" xml:space="preserve">
+    <value>打开存储设置</value>
+  </data>
+  <data name="スナップショット" xml:space="preserve">
+    <value>快照</value>
+  </data>
+  <data name="スナップショットと保存先" xml:space="preserve">
+    <value>快照与存储位置</value>
+  </data>
+  <data name="スピーカー" xml:space="preserve">
+    <value>扬声器</value>
+  </data>
+  <data name="セットアップ" xml:space="preserve">
+    <value>开始配置</value>
+  </data>
+  <data name="ダウンロード済みのエンジン ZIP を使用" xml:space="preserve">
+    <value>使用已下载的引擎 ZIP</value>
+  </data>
+  <data name="ディスク" xml:space="preserve">
+    <value>磁盘</value>
+  </data>
+  <data name="ディスク (GiB)" xml:space="preserve">
+    <value>磁盘 (GiB)</value>
+  </data>
+  <data name="ディスク容量 (GiB)" xml:space="preserve">
+    <value>磁盘容量 (GiB)</value>
+  </data>
+  <data name="ネットワーク" xml:space="preserve">
+    <value>网络</value>
+  </data>
+  <data name="ネットワーク方式" xml:space="preserve">
+    <value>网络模式</value>
+  </data>
+  <data name="ネットワーク構成" xml:space="preserve">
+    <value>网络模式</value>
+  </data>
+  <data name="ネットワーク設定を開く" xml:space="preserve">
+    <value>打开网络设置</value>
+  </data>
+  <data name="ハードウェア" xml:space="preserve">
+    <value>硬件</value>
+  </data>
+  <data name="ハードウェア・識別情報" xml:space="preserve">
+    <value>硬件与标识信息</value>
+  </data>
+  <data name="ハードウェア設定を保存しました。次回起動から使用します。" xml:space="preserve">
+    <value>硬件设置已保存，将在下次启动时生效。</value>
+  </data>
+  <data name="フォルダーを開く" xml:space="preserve">
+    <value>打开文件夹</value>
+  </data>
+  <data name="ブリッジ / LAN 共有" xml:space="preserve">
+    <value>桥接 / 局域网共享</value>
+  </data>
+  <data name="ブリッジ作成用の TAP 名:" xml:space="preserve">
+    <value>用于创建桥接的 TAP 名称：</value>
+  </data>
+  <data name="ブリッジ接続時の SSH・クリップボード共有の接続先" xml:space="preserve">
+    <value>桥接模式下 SSH 与剪贴板共享的连接地址</value>
+  </data>
+  <data name="プロセッサ" xml:space="preserve">
+    <value>处理器</value>
+  </data>
+  <data name="プロセッサ設定を開く" xml:space="preserve">
+    <value>打开处理器设置</value>
+  </data>
+  <data name="ペアリング" xml:space="preserve">
+    <value>配对</value>
+  </data>
+  <data name="ホストのスピーカー・マイクを macOS と共有" xml:space="preserve">
+    <value>与 macOS 共享主机扬声器与麦克风</value>
+  </data>
+  <data name="ボードシリアル (MLB)" xml:space="preserve">
+    <value>主板序列号 (MLB)</value>
+  </data>
+  <data name="マイク入力" xml:space="preserve">
+    <value>麦克风</value>
+  </data>
+  <data name="メイン画面へカーソルを移動" xml:space="preserve">
+    <value>将光标移至主屏幕</value>
+  </data>
+  <data name="メイン画面へ移動" xml:space="preserve">
+    <value>移至主屏幕</value>
+  </data>
+  <data name="メモリ" xml:space="preserve">
+    <value>内存</value>
+  </data>
+  <data name="メモリ (MiB)" xml:space="preserve">
+    <value>内存 (MiB)</value>
+  </data>
+  <data name="メモリ設定を開く" xml:space="preserve">
+    <value>打开内存设置</value>
+  </data>
+  <data name="モデル名" xml:space="preserve">
+    <value>型号名称</value>
+  </data>
+  <data name="ライブラリを再読込" xml:space="preserve">
+    <value>重新加载列表</value>
+  </data>
+  <data name="ライブラリ・管理画面を表示" xml:space="preserve">
+    <value>显示列表与管理界面</value>
+  </data>
+  <data name="ライブラリ登録やアプリ設定のバックアップ・復元" xml:space="preserve">
+    <value>备份或导入虚拟机列表与应用配置</value>
+  </data>
+  <data name="ランダム生成…" xml:space="preserve">
+    <value>随机生成…</value>
+  </data>
+  <data name="一時停止" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="一時停止中は構成を変更できません" xml:space="preserve">
+    <value>暂停状态下无法更改配置</value>
+  </data>
+  <data name="一般" xml:space="preserve">
+    <value>常规</value>
+  </data>
+  <data name="一覧から登録解除…" xml:space="preserve">
+    <value>从列表中移除…</value>
+  </data>
+  <data name="一覧を更新" xml:space="preserve">
+    <value>刷新列表</value>
+  </data>
+  <data name="上の「一覧を更新」を押すと、接続可能な USB デバイス・iPhone が表示されます" xml:space="preserve">
+    <value>点击上方“刷新列表”即可显示可连接的 USB 设备和 iPhone。</value>
+  </data>
+  <data name="仮想ディスクと OpenCore を準備" xml:space="preserve">
+    <value>准备虚拟磁盘与 OpenCore</value>
+  </data>
+  <data name="仮想ディスクは使用量に応じて増えます。選んだフォルダーの中に VM ごとのフォルダーを作成します。" xml:space="preserve">
+    <value>虚拟磁盘会随使用量动态增长，并将在所选目录下为每个虚拟机创建独立子文件夹。</value>
+  </data>
+  <data name="仮想ディスク容量" xml:space="preserve">
+    <value>虚拟磁盘容量</value>
+  </data>
+  <data name="仮想マシン" xml:space="preserve">
+    <value>虚拟机</value>
+  </data>
+  <data name="仮想マシンの名前" xml:space="preserve">
+    <value>虚拟机名称</value>
+  </data>
+  <data name="仮想マシンを作成" xml:space="preserve">
+    <value>创建虚拟机</value>
+  </data>
+  <data name="仮想マシンを追加・開く" xml:space="preserve">
+    <value>添加或打开虚拟机</value>
+  </data>
+  <data name="保存" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="保存先の親フォルダー" xml:space="preserve">
+    <value>保存目录</value>
+  </data>
+  <data name="保存先を選んでセットアップを開始します。" xml:space="preserve">
+    <value>选择保存路径后即可开始配置。</value>
+  </data>
+  <data name="保存先フォルダーを開く" xml:space="preserve">
+    <value>打开保存文件夹</value>
+  </data>
+  <data name="保存済みの VM (.reimsvm) を開く" xml:space="preserve">
+    <value>打开已保存的虚拟机 (.reimsvm)</value>
+  </data>
+  <data name="保存済みの VM (.reimsvm) を開く… (Ctrl+O)" xml:space="preserve">
+    <value>打开已保存的虚拟机 (.reimsvm)… (Ctrl+O)</value>
+  </data>
+  <data name="保存済みスナップショットへ復元" xml:space="preserve">
+    <value>恢复至已保存的快照</value>
+  </data>
+  <data name="元に戻す" xml:space="preserve">
+    <value>恢复默认</value>
+  </data>
+  <data name="全画面を終了" xml:space="preserve">
+    <value>退出全屏</value>
+  </data>
+  <data name="全画面表示" xml:space="preserve">
+    <value>全屏显示</value>
+  </data>
+  <data name="全画面表示 (F11)" xml:space="preserve">
+    <value>全屏显示 (F11)</value>
+  </data>
+  <data name="再確認" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="再読み込み" xml:space="preserve">
+    <value>重新加载</value>
+  </data>
+  <data name="再起動" xml:space="preserve">
+    <value>重启</value>
+  </data>
+  <data name="再開" xml:space="preserve">
+    <value>继续</value>
+  </data>
+  <data name="再開して macOS をシャットダウンし、VM を完全終了してから変更できます。" xml:space="preserve">
+    <value>请先继续运行并关闭 macOS，完全退出虚拟机后再进行更改。</value>
+  </data>
+  <data name="処理が完了するまでお待ちください…" xml:space="preserve">
+    <value>请等待当前操作完成…</value>
+  </data>
+  <data name="初期セットアップ" xml:space="preserve">
+    <value>初始设置</value>
+  </data>
+  <data name="別ウィンドウ" xml:space="preserve">
+    <value>独立窗口</value>
+  </data>
+  <data name="別フォルダーや外付けドライブにある VM をライブラリへ追加します" xml:space="preserve">
+    <value>将其他文件夹或外部硬盘中的虚拟机添加到列表</value>
+  </data>
+  <data name="割り当てる仮想 CPU コア数" xml:space="preserve">
+    <value>分配给 macOS 的虚拟 CPU 核心数</value>
+  </data>
+  <data name="割り当てを再確認" xml:space="preserve">
+    <value>重新检查分配</value>
+  </data>
+  <data name="参照…" xml:space="preserve">
+    <value>浏览…</value>
+  </data>
+  <data name="変更を保存" xml:space="preserve">
+    <value>保存更改</value>
+  </data>
+  <data name="完全停止" xml:space="preserve">
+    <value>已停止</value>
+  </data>
+  <data name="実行中" xml:space="preserve">
+    <value>运行中</value>
+  </data>
+  <data name="容量を拡張…" xml:space="preserve">
+    <value>扩容…</value>
+  </data>
+  <data name="対応するリリースをダウンロード" xml:space="preserve">
+    <value>下载对应版本</value>
+  </data>
+  <data name="対象アダプター:" xml:space="preserve">
+    <value>目标适配器：</value>
+  </data>
+  <data name="専用 TAP を導入（管理者）" xml:space="preserve">
+    <value>安装专用 TAP 驱动（管理员）</value>
+  </data>
+  <data name="導入済みのエンジンを検証して再利用" xml:space="preserve">
+    <value>校验并复用已安装的引擎</value>
+  </data>
+  <data name="差分ディスクの整理・最適化" xml:space="preserve">
+    <value>整理并优化差分磁盘</value>
+  </data>
+  <data name="差分ディスクを統合して検証します（元データは保持）" xml:space="preserve">
+    <value>合并并校验差分磁盘（保留原始数据）</value>
+  </data>
+  <data name="強制終了…" xml:space="preserve">
+    <value>强制退出…</value>
+  </data>
+  <data name="復元…" xml:space="preserve">
+    <value>恢复…</value>
+  </data>
+  <data name="復元エラーをリセット…" xml:space="preserve">
+    <value>重置恢复错误…</value>
+  </data>
+  <data name="復元ポイントを作成します（英数字と _ - . が使えます）" xml:space="preserve">
+    <value>创建还原点（可使用字母、数字及 _ - .）</value>
+  </data>
+  <data name="必要な機能を確認しています…" xml:space="preserve">
+    <value>正在检查所需功能…</value>
+  </data>
+  <data name="必要条件に戻る" xml:space="preserve">
+    <value>返回环境检查</value>
+  </data>
+  <data name="必須の項目を確認します。USB・ブリッジ接続の準備は後からでも行えます。" xml:space="preserve">
+    <value>正在检查必需项。USB 与桥接网络可稍后再配置。</value>
+  </data>
+  <data name="拡張画面へカーソルを移動" xml:space="preserve">
+    <value>将光标移至扩展屏幕</value>
+  </data>
+  <data name="拡張画面へ移動" xml:space="preserve">
+    <value>移至扩展屏幕</value>
+  </data>
+  <data name="拡張画面を元に戻す" xml:space="preserve">
+    <value>恢复扩展屏幕设置</value>
+  </data>
+  <data name="拡張画面を軽量化" xml:space="preserve">
+    <value>优化扩展屏幕性能</value>
+  </data>
+  <data name="接続して自動接続に登録" xml:space="preserve">
+    <value>连接并设为自动连接</value>
+  </data>
+  <data name="接続・登録を解除" xml:space="preserve">
+    <value>断开并取消注册</value>
+  </data>
+  <data name="操作・診断ログ" xml:space="preserve">
+    <value>操作与诊断日志</value>
+  </data>
+  <data name="新しい VM を作成するか、保存済みの VM を開いて始めましょう。" xml:space="preserve">
+    <value>新建虚拟机或打开已保存的虚拟机以开始使用。</value>
+  </data>
+  <data name="新しい macOS VM を作成" xml:space="preserve">
+    <value>新建 macOS 虚拟机</value>
+  </data>
+  <data name="新しい macOS VM を作成… (Ctrl+N)" xml:space="preserve">
+    <value>新建 macOS 虚拟机… (Ctrl+N)</value>
+  </data>
+  <data name="新規導入では未使用のフォルダー、再利用では導入済みエンジンのフォルダーを指定します。VM は別の保存先に作成します。" xml:space="preserve">
+    <value>全新安装请选择空文件夹，复用请选择已安装引擎的文件夹。虚拟机将保存在其他位置。</value>
+  </data>
+  <data name="既存の仮想ディスクを取り込む" xml:space="preserve">
+    <value>导入现有虚拟磁盘</value>
+  </data>
+  <data name="既存の仮想ディスクを取り込む…" xml:space="preserve">
+    <value>导入现有虚拟磁盘…</value>
+  </data>
+  <data name="更新" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="最大化" xml:space="preserve">
+    <value>最大化</value>
+  </data>
+  <data name="最小化" xml:space="preserve">
+    <value>最小化</value>
+  </data>
+  <data name="最新の状態に更新 (F5)" xml:space="preserve">
+    <value>刷新状态 (F5)</value>
+  </data>
+  <data name="最適化を実行…" xml:space="preserve">
+    <value>执行优化…</value>
+  </data>
+  <data name="有線 TAP・Windows ブリッジ詳細" xml:space="preserve">
+    <value>有线 TAP 与 Windows 桥接详情</value>
+  </data>
+  <data name="未セットアップ" xml:space="preserve">
+    <value>未设置</value>
+  </data>
+  <data name="検索" xml:space="preserve">
+    <value>搜索</value>
+  </data>
+  <data name="概要" xml:space="preserve">
+    <value>概览</value>
+  </data>
+  <data name="構成に保存する TAP 名:" xml:space="preserve">
+    <value>保存至配置的 TAP 名称：</value>
+  </data>
+  <data name="構成を変更" xml:space="preserve">
+    <value>更改配置</value>
+  </data>
+  <data name="構成を読み込んでいます" xml:space="preserve">
+    <value>正在加载配置</value>
+  </data>
+  <data name="構成・ディスク変更には完全停止が必要です。USB 接続や解像度適用は各タブから行えます。" xml:space="preserve">
+    <value>更改硬件或磁盘需要先完全停止虚拟机；USB 连接与分辨率调整可在对应标签页直接操作。</value>
+  </data>
+  <data name="標準 Tahoe (apple-gfx-pci)" xml:space="preserve">
+    <value>标准 Tahoe (apple-gfx-pci)</value>
+  </data>
+  <data name="次回起動時にインストーラーを接続" xml:space="preserve">
+    <value>下次启动时连接安装镜像</value>
+  </data>
+  <data name="消去" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="準備ができたらインストーラーを起動する" xml:space="preserve">
+    <value>准备完成后立即启动安装程序</value>
+  </data>
+  <data name="準備完了後すぐに起動する" xml:space="preserve">
+    <value>准备完成后立即启动</value>
+  </data>
+  <data name="物理アダプター (Uplink)" xml:space="preserve">
+    <value>物理网络适配器 (Uplink)</value>
+  </data>
+  <data name="状態を確認できません" xml:space="preserve">
+    <value>无法获取状态</value>
+  </data>
+  <data name="現在の状態をスナップショット保存" xml:space="preserve">
+    <value>将当前状态保存为快照</value>
+  </data>
+  <data name="画面" xml:space="preserve">
+    <value>显示</value>
+  </data>
+  <data name="画面を開く" xml:space="preserve">
+    <value>打开画面</value>
+  </data>
+  <data name="画面・オーディオ・起動メディア" xml:space="preserve">
+    <value>显示、音频与启动介质</value>
+  </data>
+  <data name="画面・カーソル操作" xml:space="preserve">
+    <value>显示与光标操作</value>
+  </data>
+  <data name="破棄" xml:space="preserve">
+    <value>放弃</value>
+  </data>
+  <data name="管理" xml:space="preserve">
+    <value>管理</value>
+  </data>
+  <data name="管理画面" xml:space="preserve">
+    <value>管理界面</value>
+  </data>
+  <data name="自動共有" xml:space="preserve">
+    <value>自动同步</value>
+  </data>
+  <data name="表示" xml:space="preserve">
+    <value>显示</value>
+  </data>
+  <data name="表示言語 / Language" xml:space="preserve">
+    <value>显示语言 / Language</value>
+  </data>
+  <data name="解像度を適用" xml:space="preserve">
+    <value>应用分辨率</value>
+  </data>
+  <data name="記録済みブリッジを解除（管理者）" xml:space="preserve">
+    <value>移除已记录的桥接（管理员）</value>
+  </data>
+  <data name="設定" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="設定 JSON を取り込む…" xml:space="preserve">
+    <value>导入配置 JSON…</value>
+  </data>
+  <data name="設定ファイルと移行" xml:space="preserve">
+    <value>配置文件与迁移</value>
+  </data>
+  <data name="診断ログ一式を収集" xml:space="preserve">
+    <value>收集诊断日志</value>
+  </data>
+  <data name="詳細・ログ" xml:space="preserve">
+    <value>高级与日志</value>
+  </data>
+  <data name="詳細・診断ログ" xml:space="preserve">
+    <value>高级与诊断日志</value>
+  </data>
+  <data name="識別情報" xml:space="preserve">
+    <value>标识信息</value>
+  </data>
+  <data name="識別情報を保存" xml:space="preserve">
+    <value>保存标识信息</value>
+  </data>
+  <data name="起動" xml:space="preserve">
+    <value>启动</value>
+  </data>
+  <data name="起動待ち" xml:space="preserve">
+    <value>等待启动</value>
+  </data>
+  <data name="起動時に macOS へ適用する解像度" xml:space="preserve">
+    <value>启动时应用到 macOS 的屏幕分辨率</value>
+  </data>
+  <data name="起動時解像度" xml:space="preserve">
+    <value>启动分辨率</value>
+  </data>
+  <data name="起動設定を再適用" xml:space="preserve">
+    <value>重新应用启动配置</value>
+  </data>
+  <data name="通常は設定不要の NAT がおすすめです" xml:space="preserve">
+    <value>通常推荐使用免配置的 NAT 模式</value>
+  </data>
+  <data name="選んだスナップショットへ切り替えます（現在の状態も保持）" xml:space="preserve">
+    <value>切换至所选快照（同时保留当前磁盘状态）</value>
+  </data>
+  <data name="配布元の ZIP と .zip.sha256 を同じ場所に保存してください。照合は自動で行います。" xml:space="preserve">
+    <value>请将 ZIP 与对应的 .zip.sha256 放在同一文件夹中，系统将自动校验。</value>
+  </data>
+  <data name="閉じる" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="電源" xml:space="preserve">
+    <value>电源</value>
+  </data>
+  <data name="電源オフ" xml:space="preserve">
+    <value>已关机</value>
+  </data>
+  <data name="電源メニュー" xml:space="preserve">
+    <value>电源菜单</value>
+  </data>
+</root>

@@ -497,42 +497,66 @@
 
                       <!-- Ready VM Clean Summary -->
                       <StackPanel x:Name="OverviewReadyPanel">
-                        <!-- 4 Fluent Metric Tiles with Subtle Icons -->
-                        <UniformGrid Columns="4" Margin="0,0,0,20">
-                          <Border x:Name="OverviewMetricCard" Style="{StaticResource MetricCard}" Margin="0,0,8,0">
+                        <!-- 4 Interactive Fluent × Apple Metric Tiles -->
+                        <UniformGrid Columns="4" Margin="0,0,0,18">
+                          <Border x:Name="OverviewMetricCard" Style="{StaticResource MetricCard}" Margin="0,0,10,0" Cursor="Hand" MouseLeftButtonUp="OpenHardwareSettingsClick" ToolTip="{local:Loc 'プロセッサ設定を開く'}">
                             <StackPanel>
-                              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="{local:Loc 'プロセッサ'}" Style="{StaticResource MetricLabel}" Margin="0"/>
-                              </StackPanel>
-                              <TextBlock x:Name="OverviewCpuValue" Text="—" Style="{StaticResource MetricValue}"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xE950;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'プロセッサ'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewCpuValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22"/>
+                              <TextBlock Text="{local:Loc 'WHPX 仮想コア'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
-                          <Border Style="{StaticResource MetricCard}" Margin="0,0,8,0">
+                          <Border Style="{StaticResource MetricCard}" Margin="0,0,10,0" Cursor="Hand" MouseLeftButtonUp="OpenHardwareSettingsClick" ToolTip="{local:Loc 'メモリ設定を開く'}">
                             <StackPanel>
-                              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="&#xE964;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="{local:Loc 'メモリ'}" Style="{StaticResource MetricLabel}" Margin="0"/>
-                              </StackPanel>
-                              <TextBlock x:Name="OverviewMemoryValue" Text="—" Style="{StaticResource MetricValue}"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xE964;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'メモリ'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewMemoryValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22"/>
+                              <TextBlock Text="{local:Loc 'システムメモリ'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
-                          <Border Style="{StaticResource MetricCard}" Margin="0,0,8,0">
+                          <Border Style="{StaticResource MetricCard}" Margin="0,0,10,0" Cursor="Hand" MouseLeftButtonUp="OpenStorageSettingsClick" ToolTip="{local:Loc 'ストレージ設定を開く'}">
                             <StackPanel>
-                              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="{local:Loc 'ディスク'}" Style="{StaticResource MetricLabel}" Margin="0"/>
-                              </StackPanel>
-                              <TextBlock x:Name="OverviewDiskValue" Text="—" Style="{StaticResource MetricValue}"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'ディスク'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewDiskValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22"/>
+                              <TextBlock Text="{local:Loc 'APFS 仮想ディスク'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
-                          <Border Style="{StaticResource MetricCard}">
+                          <Border Style="{StaticResource MetricCard}" Cursor="Hand" MouseLeftButtonUp="OpenNetworkSettingsClick" ToolTip="{local:Loc 'ネットワーク設定を開く'}">
                             <StackPanel>
-                              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="{local:Loc 'ネットワーク'}" Style="{StaticResource MetricLabel}" Margin="0"/>
-                              </StackPanel>
-                              <TextBlock x:Name="OverviewNetworkValue" Text="—" Style="{StaticResource MetricValue}" TextTrimming="CharacterEllipsis"/>
+                              <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.65"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                  <Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,8,0">
+                                    <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                  </Border>
+                                  <TextBlock Text="{local:Loc 'ネットワーク'}" Style="{StaticResource MetricLabel}" Margin="0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock x:Name="OverviewNetworkValue" Text="—" Style="{StaticResource MetricValue}" FontSize="22" TextTrimming="CharacterEllipsis"/>
+                              <TextBlock Text="{local:Loc 'ネットワーク構成'}" Style="{StaticResource SettingDesc}" FontSize="11.5" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
                         </UniformGrid>
@@ -601,6 +625,47 @@
                             </StackPanel>
                           </DockPanel>
                         </Border>
+
+                        <TextBlock Text="{local:Loc 'ショートカット'}" Style="{StaticResource SectionHeading}"/>
+
+                        <UniformGrid Columns="3" Margin="0,0,0,8">
+                          <Button Click="OpenUsbPageClick" Style="{StaticResource WelcomeAction}" Padding="14,12" Margin="0,0,8,0">
+                            <DockPanel>
+                              <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}" Width="32" Height="32" Margin="0,0,10,0">
+                                <TextBlock Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.6"/>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc 'USB デバイス'}" Style="{StaticResource SettingTitle}" FontSize="13.5"/>
+                                <TextBlock Text="{local:Loc 'iPhone・外部機器を接続'}" Style="{StaticResource SettingDesc}" FontSize="11.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                              </StackPanel>
+                            </DockPanel>
+                          </Button>
+                          <Button Click="OpenNetworkSettingsClick" Style="{StaticResource WelcomeAction}" Padding="14,12" Margin="0,0,8,0">
+                            <DockPanel>
+                              <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}" Width="32" Height="32" Margin="0,0,10,0">
+                                <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.6"/>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc 'ネットワーク'}" Style="{StaticResource SettingTitle}" FontSize="13.5"/>
+                                <TextBlock Text="{local:Loc 'NAT / Wi-Fi・LAN ブリッジ'}" Style="{StaticResource SettingDesc}" FontSize="11.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                              </StackPanel>
+                            </DockPanel>
+                          </Button>
+                          <Button Click="OpenAdvancedSettingsClick" Style="{StaticResource WelcomeAction}" Padding="14,12" Margin="0">
+                            <DockPanel>
+                              <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}" Width="32" Height="32" Margin="0,0,10,0">
+                                <TextBlock Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.6"/>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc '詳細・診断ログ'}" Style="{StaticResource SettingTitle}" FontSize="13.5"/>
+                                <TextBlock Text="{local:Loc 'SMBIOS・OpenCore・ログ'}" Style="{StaticResource SettingDesc}" FontSize="11.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                              </StackPanel>
+                            </DockPanel>
+                          </Button>
+                        </UniformGrid>
                       </StackPanel>
                     </StackPanel>
                   </ScrollViewer>
@@ -1310,6 +1375,8 @@
                   <ComboBoxItem Tag="auto" Content="{local:Loc 'システムに合わせる (Auto)'}"/>
                   <ComboBoxItem Tag="ja" Content="日本語"/>
                   <ComboBoxItem Tag="en" Content="English"/>
+                  <ComboBoxItem Tag="ko" Content="한국어"/>
+                  <ComboBoxItem Tag="zh-Hans" Content="简体中文"/>
                 </ComboBox>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                   <Border Style="{StaticResource IconBadge}">

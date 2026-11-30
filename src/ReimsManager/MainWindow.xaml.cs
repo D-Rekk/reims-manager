@@ -519,8 +519,10 @@ public partial class MainWindow : Window
         if (!RequireAction("SetHardware") || !ValidateHardware()) return false;
         bool saved = await Operate("SetHardware", HardwareArguments());
         if (saved) {
-            RememberHardwareDraft();
-            loadedHardware = false; await RefreshState();
+            if (!loadedHardware) {
+                RememberHardwareDraft();
+                await RefreshState();
+            }
             ShowSettingsSaved(UiText.T("ハードウェア設定を保存しました。次回起動から使用します。"));
         }
         return saved;

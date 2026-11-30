@@ -257,12 +257,18 @@ internal static class ActionRouter
                     return NativeVmControlService.SetHardwareSimpleAsync(
                         vmDirectory, cpus, memoryMiB, resolution, audio, microphone, usbBackend, withInstaller, preserveNet, guestHost, cancellation);
                 }
-                if (preserveNet || NativeOpenCoreService.CanHandleNetworkSwitchNatively(vmDirectory, network, physicalAdapter)) {
-                    return NativeOpenCoreService.SetHardwareWithIsoOrBridgeAsync(
-                        engineRoot, toolsRoot, vmDirectory, cpus, memoryMiB, resolution, iso, audio, microphone, usbBackend, withInstaller, preserveNet, network, adapter, guestHost, physicalAdapter, cancellation);
-                }
-                return null;
+                return NativeOpenCoreService.SetHardwareWithIsoOrBridgeAsync(
+                    engineRoot, toolsRoot, vmDirectory, cpus, memoryMiB, resolution, iso, audio, microphone, usbBackend, withInstaller, preserveNet, network, adapter, guestHost, physicalAdapter, cancellation);
             }
+            case "SetNetwork":
+                return NativeOpenCoreService.SetNetworkAsync(
+                    engineRoot,
+                    vmDirectory,
+                    GetArg(arguments, "-Network", "nat"),
+                    GetArg(arguments, "-Adapter"),
+                    GetArg(arguments, "-GuestHost"),
+                    GetArg(arguments, "-PhysicalAdapter"),
+                    cancellation);
             default:
                 return null;
         }
