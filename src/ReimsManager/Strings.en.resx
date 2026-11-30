@@ -2947,4 +2947,73 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
   <data name="SMBIOS・OpenCore・ログ" xml:space="preserve">
     <value>SMBIOS, OpenCore &amp; logs</value>
   </data>
+  <data name="Golden Gate エンジンの準備" xml:space="preserve">
+    <value>Golden Gate Engine Setup</value>
+  </data>
+  <data name="Golden Gate 対応 QEMU エンジンをセットアップ" xml:space="preserve">
+    <value>Set up Golden Gate QEMU engine</value>
+  </data>
+  <data name="IPSW を選択しました。ローカルの macOS VM を使って Golden Gate 仮想ディスクと OpenCore を自動構築し、Golden Gate エンジン（reims-graphics-pci）を自動で準備します。" xml:space="preserve">
+    <value>Selected an IPSW. Manager will automatically build the Golden Gate virtual disk and OpenCore using a local macOS VM, and prepare the Golden Gate engine (reims-graphics-pci).</value>
+  </data>
+  <data name="NAT または別アダプターへ切り替える前に、管理者権限で「Wi-Fi 互換接続を解除」して専用 TAP 設定を復元する必要があります。&#10;&#10;今すぐ解除して設定を保存しますか？" xml:space="preserve">
+    <value>Before switching to NAT or another adapter, you need to disable Wi-Fi compatibility with administrator privileges to restore the dedicated TAP settings.
+
+Disable it now and save your settings?</value>
+  </data>
+  <data name="Wi-Fi ブリッジを使うには、Windows パケットフィルタードライバー（WinpkFilter / ntkernel.com）の導入条件に同意し、管理者権限で互換接続を準備する必要があります。&#10;&#10;条件に同意して、今すぐ準備と設定保存を実行しますか？" xml:space="preserve">
+    <value>To use Wi-Fi bridging, you must agree to the terms of the Windows Packet Filter driver (WinpkFilter / ntkernel.com) and prepare compatibility forwarding with administrator privileges.
+
+Agree to the terms, prepare now, and save your settings?</value>
+  </data>
+  <data name="Wi-Fi ブリッジを使うには、先に管理者権限で「Wi-Fi 互換接続の準備」を実行してから設定を保存する必要があります。&#10;&#10;今すぐ準備を実行して、変更を保存しますか？" xml:space="preserve">
+    <value>To use Wi-Fi bridging, you must prepare Wi-Fi compatibility forwarding with administrator privileges before saving.
+
+Prepare now and save your changes?</value>
+  </data>
+  <data name="Wi-Fi 互換接続の準備" xml:space="preserve">
+    <value>Prepare Wi-Fi Compatibility</value>
+  </data>
+  <data name="Wi-Fi 互換接続の解除" xml:space="preserve">
+    <value>Disable Wi-Fi Compatibility</value>
+  </data>
+  <data name="VM の準備ができました。上の「起動」から macOS のインストール・起動を始められます。" xml:space="preserve">
+    <value>VM is ready. Click 'Start' above to install or boot macOS.</value>
+  </data>
+  <data name="macOS の ISO / IMG / IPSW を参照ボタンから選択するか、完全なパスを指定してください。" xml:space="preserve">
+    <value>Choose a macOS ISO / IMG / IPSW using Browse or enter its full path.</value>
+  </data>
+  <data name="macOS のインストーラーまたは IPSW を選択" xml:space="preserve">
+    <value>Select macOS installer or IPSW</value>
+  </data>
+  <data name="macOS インストーラー / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw" xml:space="preserve">
+    <value>macOS Installer / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw</value>
+  </data>
+  <data name="先に VM のセットアップを完了してください。" xml:space="preserve">
+    <value>Complete VM setup first.</value>
+  </data>
+  <data name="実行中または一時停止中の VM は一覧から削除できません。先に完全終了してください。" xml:space="preserve">
+    <value>Cannot remove a running or paused VM from the library. Shut it down completely first.</value>
+  </data>
+  <data name="登録は保持しています。保存先を接続してライブラリを更新するか、「開く」で移動先の .reimsvm を選択してください。" xml:space="preserve">
+    <value>The registration is preserved. Reconnect the storage location and refresh the library, or use Open to select the moved .reimsvm.</value>
+  </data>
+  <data name="識別情報を読み込めません。" xml:space="preserve">
+    <value>Unable to read identity information.</value>
+  </data>
+  <data name="OpenCore 設定のルート辞書がありません。" xml:space="preserve">
+    <value>OpenCore configuration root dictionary is missing.</value>
+  </data>
+  <data name="PlatformInfo が見つかりません。" xml:space="preserve">
+    <value>PlatformInfo was not found.</value>
+  </data>
+  <data name="PlatformInfo/Generic が見つかりません。" xml:space="preserve">
+    <value>PlatformInfo/Generic was not found.</value>
+  </data>
+  <data name="QEMU から不正なプロパティ値が返されました。" xml:space="preserve">
+    <value>QEMU returned an invalid property value.</value>
+  </data>
+  <data name="USB 保存先の識別情報を取得できません。転送は開始しません。" xml:space="preserve">
+    <value>Unable to retrieve target USB device identity. Forwarding will not start.</value>
+  </data>
 </root>

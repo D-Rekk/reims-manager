@@ -762,4 +762,136 @@
   <data name="電源メニュー" xml:space="preserve">
     <value>전원 메뉴</value>
   </data>
+  <data name="Golden Gate エンジンの準備" xml:space="preserve">
+    <value>Golden Gate 엔진 준비</value>
+  </data>
+  <data name="Golden Gate 対応 QEMU エンジンをセットアップ" xml:space="preserve">
+    <value>Golden Gate 지원 QEMU 엔진 설정</value>
+  </data>
+  <data name="IPSW を選択しました。ローカルの macOS VM を使って Golden Gate 仮想ディスクと OpenCore を自動構築し、Golden Gate エンジン（reims-graphics-pci）を自動で準備します。" xml:space="preserve">
+    <value>IPSW를 선택했습니다. 로컬 macOS VM을 사용하여 Golden Gate 가상 디스크와 OpenCore를 자동 구성하고 Golden Gate 엔진(reims-graphics-pci)을 자동으로 준비합니다.</value>
+  </data>
+  <data name="NAT または別アダプターへ切り替える前に、管理者権限で「Wi-Fi 互換接続を解除」して専用 TAP 設定を復元する必要があります。&#10;&#10;今すぐ解除して設定を保存しますか？" xml:space="preserve">
+    <value>NAT 또는 다른 어댑터로 전환하기 전에 관리자 권한으로 'Wi-Fi 호환 연결 해제'를 실행하여 전용 TAP 설정을 복원해야 합니다.
+
+지금 해제하고 설정을 저장하시겠습니까?</value>
+  </data>
+  <data name="Wi-Fi ブリッジを使うには、Windows パケットフィルタードライバー（WinpkFilter / ntkernel.com）の導入条件に同意し、管理者権限で互換接続を準備する必要があります。&#10;&#10;条件に同意して、今すぐ準備と設定保存を実行しますか？" xml:space="preserve">
+    <value>Wi-Fi 브리지를 사용하려면 Windows 패킷 필터 드라이버(WinpkFilter / ntkernel.com) 설치 조건에 동의하고 관리자 권한으로 호환 연결을 준비해야 합니다.
+
+조건에 동의하고 지금 준비 및 설정 저장을 실행하시겠습니까?</value>
+  </data>
+  <data name="Wi-Fi ブリッジを使うには、先に管理者権限で「Wi-Fi 互換接続の準備」を実行してから設定を保存する必要があります。&#10;&#10;今すぐ準備を実行して、変更を保存しますか？" xml:space="preserve">
+    <value>Wi-Fi 브리지를 사용하려면 먼저 관리자 권한으로 'Wi-Fi 호환 연결 준비'를 실행한 후 설정을 저장해야 합니다.
+
+지금 준비를 실행하고 변경 사항을 저장하시겠습니까?</value>
+  </data>
+  <data name="Wi-Fi 互換接続の準備" xml:space="preserve">
+    <value>Wi-Fi 호환 연결 준비</value>
+  </data>
+  <data name="Wi-Fi 互換接続の解除" xml:space="preserve">
+    <value>Wi-Fi 호환 연결 해제</value>
+  </data>
+  <data name="VM の準備ができました。上の「起動」から macOS のインストール・起動を始められます。" xml:space="preserve">
+    <value>VM 준비가 완료되었습니다. 상단의 '시작'을 눌러 macOS 설치 및 부팅을 시작할 수 있습니다.</value>
+  </data>
+  <data name="macOS の ISO / IMG / IPSW を参照ボタンから選択するか、完全なパスを指定してください。" xml:space="preserve">
+    <value>찾아보기 버튼으로 macOS ISO / IMG / IPSW 파일을 선택하거나 전체 경로를 지정하세요.</value>
+  </data>
+  <data name="macOS のインストーラーまたは IPSW を選択" xml:space="preserve">
+    <value>macOS 설치 프로그램 또는 IPSW 선택</value>
+  </data>
+  <data name="macOS インストーラー / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw" xml:space="preserve">
+    <value>macOS 설치 프로그램 / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw</value>
+  </data>
+  <data name="先に VM のセットアップを完了してください。" xml:space="preserve">
+    <value>먼저 VM 설정을 완료해 주세요.</value>
+  </data>
+  <data name="実行中または一時停止中の VM は一覧から削除できません。先に完全終了してください。" xml:space="preserve">
+    <value>실행 중이거나 일시 중지된 VM은 목록에서 제거할 수 없습니다. 먼저 완전히 종료하세요.</value>
+  </data>
+  <data name="登録は保持しています。保存先を接続してライブラリを更新するか、「開く」で移動先の .reimsvm を選択してください。" xml:space="preserve">
+    <value>등록 정보는 유지됩니다. 저장 위치를 연결하고 라이브러리를 새로 고치거나 '열기'로 이동된 .reimsvm 파일을 선택하세요.</value>
+  </data>
+  <data name="識別情報を読み込めません。" xml:space="preserve">
+    <value>식별 정보를 읽을 수 없습니다.</value>
+  </data>
+  <data name="OpenCore 設定のルート辞書がありません。" xml:space="preserve">
+    <value>OpenCore 구성의 루트 딕셔너리가 없습니다.</value>
+  </data>
+  <data name="PlatformInfo が見つかりません。" xml:space="preserve">
+    <value>PlatformInfo를 찾을 수 없습니다.</value>
+  </data>
+  <data name="PlatformInfo/Generic が見つかりません。" xml:space="preserve">
+    <value>PlatformInfo/Generic을 찾을 수 없습니다.</value>
+  </data>
+  <data name="QEMU から不正なプロパティ値が返されました。" xml:space="preserve">
+    <value>QEMU에서 잘못된 속성 값을 반환했습니다.</value>
+  </data>
+  <data name="USB 保存先の識別情報を取得できません。転送は開始しません。" xml:space="preserve">
+    <value>USB 대상 장치의 식별 정보를 가져올 수 없습니다. 전달을 시작하지 않습니다.</value>
+  </data>
+  <data name="1 / 3  エンジンの準備" xml:space="preserve">
+    <value>1 / 3  엔진 준비</value>
+  </data>
+  <data name="インストーラー" xml:space="preserve">
+    <value>설치 프로그램</value>
+  </data>
+  <data name="エンジンの固定版情報を読み込めません。" xml:space="preserve">
+    <value>고정된 엔진 버전 정보를 읽을 수 없습니다.</value>
+  </data>
+  <data name="ダウンロードして続ける" xml:space="preserve">
+    <value>다운로드하여 계속</value>
+  </data>
+  <data name="必要な部品を固定版から取得します。導入後、そのまま VM の作成に進みます。" xml:space="preserve">
+    <value>고정 버전에서 필수 구성 요소를 가져옵니다. 설치 후 바로 VM 생성으로 진행합니다.</value>
+  </data>
+  <data name="CPU 数" xml:space="preserve">
+    <value>CPU 수</value>
+  </data>
+  <data name="SSH 指紋" xml:space="preserve">
+    <value>SSH 지문</value>
+  </data>
+  <data name="VM の親フォルダー" xml:space="preserve">
+    <value>VM 상위 폴더</value>
+  </data>
+  <data name="macOS ホスト名" xml:space="preserve">
+    <value>macOS 호스트 이름</value>
+  </data>
+  <data name="エンジン ZIP" xml:space="preserve">
+    <value>엔진 ZIP</value>
+  </data>
+  <data name="エンジン保存先" xml:space="preserve">
+    <value>엔진 저장 위치</value>
+  </data>
+  <data name="スナップショット一覧" xml:space="preserve">
+    <value>스냅샷 목록</value>
+  </data>
+  <data name="スナップショット名" xml:space="preserve">
+    <value>스냅샷 이름</value>
+  </data>
+  <data name="セットアップ ISO" xml:space="preserve">
+    <value>설정 ISO</value>
+  </data>
+  <data name="セットアップの詳細" xml:space="preserve">
+    <value>설정 세부 정보</value>
+  </data>
+  <data name="ハードウェア ISO パス" xml:space="preserve">
+    <value>하드웨어 ISO 경로</value>
+  </data>
+  <data name="メモリ MiB" xml:space="preserve">
+    <value>메모리 MiB</value>
+  </data>
+  <data name="仮想ディスク容量 GiB" xml:space="preserve">
+    <value>가상 디스크 용량 GiB</value>
+  </data>
+  <data name="拡張サイズ GiB" xml:space="preserve">
+    <value>확장 크기 GiB</value>
+  </data>
+  <data name="操作ログ" xml:space="preserve">
+    <value>작업 로그</value>
+  </data>
+  <data name="設定ファイルの場所" xml:space="preserve">
+    <value>구성 파일 위치</value>
+  </data>
 </root>

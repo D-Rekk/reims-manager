@@ -207,8 +207,15 @@ internal static partial class NativeOpenCoreService
                 if (!preserveNetwork)
                     selectedNet = ResolveSavedNetworkObject(vmDirectory, savedConfig, network, adapter, guestHost, physicalAdapter);
 
-                if (!string.IsNullOrWhiteSpace(iso))
-                    PrepareVmMediaAndDisksAsync(engineRoot, toolsRoot, vmDirectory, iso, diskGiB: 128, qmpPort: 4444, sshPort: 2222, cancellation).GetAwaiter().GetResult();
+                string savedIso = savedConfig["iso"]?.GetValue<string>() ?? "";
+                if (!string.IsNullOrWhiteSpace(iso) &&
+                    (!string.Equals(savedIso, iso, StringComparison.OrdinalIgnoreCase) ||
+                     !File.Exists(Path.Combine(vmDirectory, "state", "media.json")))) {
+                    PrepareVmMediaAndDisksAsync(
+                        engineRoot, toolsRoot, vmDirectory, iso,
+                        diskGiB: 128, qmpPort: 4444, sshPort: 2222,
+                        cancellation, IsGoldenGateProfile(vmDirectory)).GetAwaiter().GetResult();
+                }
 
                 var config = AtomicFileStore.ReadVmConfig(vmDirectory);
                 config["iso"] = iso;
@@ -264,9 +271,10 @@ internal static partial class NativeOpenCoreService
         }
 
         if ((mode == "bridge" && uplink?.Kind == "wifi") || isWifi) {
-            if (isWifi && mode != "bridge")
+            if (isWifi && (mode != "bridge" || (uplink is not null && uplink.Kind != "wifi")))
                 throw new InvalidOperationException("Disable Wi-Fi compatibility before switching network mode, to restore its owned TAP settings.");
             string targetUplink = uplink?.Id ?? config["network"]?["physical_adapter_id"]?.GetValue<string>() ?? "";
+            string targetUplinkName = uplink?.Name ?? config["network"]?["physical_adapter_name"]?.GetValue<string>() ?? "";
             string wifiPath = Path.Combine(vmDirectory, "state", "wifi-forwarder.json");
             if (!File.Exists(wifiPath))
                 throw new InvalidOperationException("Enable this dedicated TAP/Wi-Fi pair before saving Wi-Fi mode.");
@@ -290,6 +298,7 @@ internal static partial class NativeOpenCoreService
                 ["adapter"] = recTapName,
                 ["tap_id"] = recTapId,
                 ["physical_adapter_id"] = recUplink,
+                ["physical_adapter_name"] = targetUplinkName,
                 ["guest_host"] = guestHost
             };
         }

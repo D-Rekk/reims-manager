@@ -762,4 +762,136 @@
   <data name="電源メニュー" xml:space="preserve">
     <value>电源菜单</value>
   </data>
+  <data name="Golden Gate エンジンの準備" xml:space="preserve">
+    <value>Golden Gate 引擎准备</value>
+  </data>
+  <data name="Golden Gate 対応 QEMU エンジンをセットアップ" xml:space="preserve">
+    <value>安装支持 Golden Gate 的 QEMU 引擎</value>
+  </data>
+  <data name="IPSW を選択しました。ローカルの macOS VM を使って Golden Gate 仮想ディスクと OpenCore を自動構築し、Golden Gate エンジン（reims-graphics-pci）を自動で準備します。" xml:space="preserve">
+    <value>已选择 IPSW。将使用本地 macOS VM 自动构建 Golden Gate 虚拟磁盘和 OpenCore，并自动准备 Golden Gate 引擎 (reims-graphics-pci)。</value>
+  </data>
+  <data name="NAT または別アダプターへ切り替える前に、管理者権限で「Wi-Fi 互換接続を解除」して専用 TAP 設定を復元する必要があります。&#10;&#10;今すぐ解除して設定を保存しますか？" xml:space="preserve">
+    <value>在切换到 NAT 或其他适配器之前，需要先以管理员权限禁用“Wi-Fi 兼容连接”以恢复专用 TAP 设置。
+
+是否立即解除并保存设置？</value>
+  </data>
+  <data name="Wi-Fi ブリッジを使うには、Windows パケットフィルタードライバー（WinpkFilter / ntkernel.com）の導入条件に同意し、管理者権限で互換接続を準備する必要があります。&#10;&#10;条件に同意して、今すぐ準備と設定保存を実行しますか？" xml:space="preserve">
+    <value>要使用 Wi-Fi 桥接，需要同意 Windows 数据包过滤驱动程序 (WinpkFilter / ntkernel.com) 的安装条款，并以管理员权限准备兼容连接。
+
+是否同意条款并立即执行准备和保存设置？</value>
+  </data>
+  <data name="Wi-Fi ブリッジを使うには、先に管理者権限で「Wi-Fi 互換接続の準備」を実行してから設定を保存する必要があります。&#10;&#10;今すぐ準備を実行して、変更を保存しますか？" xml:space="preserve">
+    <value>要使用 Wi-Fi 桥接，需要先以管理员权限执行“准备 Wi-Fi 兼容连接”，然后再保存设置。
+
+是否立即执行准备并保存更改？</value>
+  </data>
+  <data name="Wi-Fi 互換接続の準備" xml:space="preserve">
+    <value>准备 Wi-Fi 兼容连接</value>
+  </data>
+  <data name="Wi-Fi 互換接続の解除" xml:space="preserve">
+    <value>解除 Wi-Fi 兼容连接</value>
+  </data>
+  <data name="VM の準備ができました。上の「起動」から macOS のインストール・起動を始められます。" xml:space="preserve">
+    <value>虚拟机已准备就绪。点击上方的“启动”即可开始安装或启动 macOS。</value>
+  </data>
+  <data name="macOS の ISO / IMG / IPSW を参照ボタンから選択するか、完全なパスを指定してください。" xml:space="preserve">
+    <value>请点击“浏览”选择 macOS ISO / IMG / IPSW，或输入完整路径。</value>
+  </data>
+  <data name="macOS のインストーラーまたは IPSW を選択" xml:space="preserve">
+    <value>选择 macOS 安装程序或 IPSW</value>
+  </data>
+  <data name="macOS インストーラー / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw" xml:space="preserve">
+    <value>macOS 安装程序 / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw</value>
+  </data>
+  <data name="先に VM のセットアップを完了してください。" xml:space="preserve">
+    <value>请先完成虚拟机设置。</value>
+  </data>
+  <data name="実行中または一時停止中の VM は一覧から削除できません。先に完全終了してください。" xml:space="preserve">
+    <value>无法从列表中移除正在运行或已暂停的虚拟机。请先完全关闭。</value>
+  </data>
+  <data name="登録は保持しています。保存先を接続してライブラリを更新するか、「開く」で移動先の .reimsvm を選択してください。" xml:space="preserve">
+    <value>已保留注册信息。请连接存储位置后刷新列表，或通过“打开”选择移动后的 .reimsvm。</value>
+  </data>
+  <data name="識別情報を読み込めません。" xml:space="preserve">
+    <value>无法读取身份信息。</value>
+  </data>
+  <data name="OpenCore 設定のルート辞書がありません。" xml:space="preserve">
+    <value>缺少 OpenCore 配置的根字典。</value>
+  </data>
+  <data name="PlatformInfo が見つかりません。" xml:space="preserve">
+    <value>未找到 PlatformInfo。</value>
+  </data>
+  <data name="PlatformInfo/Generic が見つかりません。" xml:space="preserve">
+    <value>未找到 PlatformInfo/Generic。</value>
+  </data>
+  <data name="QEMU から不正なプロパティ値が返されました。" xml:space="preserve">
+    <value>QEMU 返回了无效的属性值。</value>
+  </data>
+  <data name="USB 保存先の識別情報を取得できません。転送は開始しません。" xml:space="preserve">
+    <value>无法获取目标 USB 设备识别信息，不会启动传输。</value>
+  </data>
+  <data name="1 / 3  エンジンの準備" xml:space="preserve">
+    <value>1 / 3  准备引擎</value>
+  </data>
+  <data name="インストーラー" xml:space="preserve">
+    <value>安装程序</value>
+  </data>
+  <data name="エンジンの固定版情報を読み込めません。" xml:space="preserve">
+    <value>无法读取固定的引擎版本信息。</value>
+  </data>
+  <data name="ダウンロードして続ける" xml:space="preserve">
+    <value>下载并继续</value>
+  </data>
+  <data name="必要な部品を固定版から取得します。導入後、そのまま VM の作成に進みます。" xml:space="preserve">
+    <value>将从固定版本获取所需组件。安装完成后直接进入创建虚拟机。</value>
+  </data>
+  <data name="CPU 数" xml:space="preserve">
+    <value>CPU 数量</value>
+  </data>
+  <data name="SSH 指紋" xml:space="preserve">
+    <value>SSH 指纹</value>
+  </data>
+  <data name="VM の親フォルダー" xml:space="preserve">
+    <value>VM 父文件夹</value>
+  </data>
+  <data name="macOS ホスト名" xml:space="preserve">
+    <value>macOS 主机名</value>
+  </data>
+  <data name="エンジン ZIP" xml:space="preserve">
+    <value>引擎 ZIP</value>
+  </data>
+  <data name="エンジン保存先" xml:space="preserve">
+    <value>引擎保存位置</value>
+  </data>
+  <data name="スナップショット一覧" xml:space="preserve">
+    <value>快照列表</value>
+  </data>
+  <data name="スナップショット名" xml:space="preserve">
+    <value>快照名称</value>
+  </data>
+  <data name="セットアップ ISO" xml:space="preserve">
+    <value>安装 ISO</value>
+  </data>
+  <data name="セットアップの詳細" xml:space="preserve">
+    <value>安装详情</value>
+  </data>
+  <data name="ハードウェア ISO パス" xml:space="preserve">
+    <value>硬件 ISO 路径</value>
+  </data>
+  <data name="メモリ MiB" xml:space="preserve">
+    <value>内存 MiB</value>
+  </data>
+  <data name="仮想ディスク容量 GiB" xml:space="preserve">
+    <value>虚拟磁盘容量 GiB</value>
+  </data>
+  <data name="拡張サイズ GiB" xml:space="preserve">
+    <value>扩展大小 GiB</value>
+  </data>
+  <data name="操作ログ" xml:space="preserve">
+    <value>操作日志</value>
+  </data>
+  <data name="設定ファイルの場所" xml:space="preserve">
+    <value>配置文件位置</value>
+  </data>
 </root>

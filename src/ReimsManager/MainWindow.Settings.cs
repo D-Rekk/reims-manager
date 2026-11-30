@@ -130,11 +130,12 @@ public partial class MainWindow
                         if (!await PrepareWifiCore()) return;
                         if (!hardwareDirty && !identityDirty) return;
                     }
-                } else if (WifiForwarderState.IsMacNat(hardwareForwarder) && Nat.IsChecked == true &&
+                } else if (WifiForwarderState.IsMacNat(hardwareForwarder) &&
+                           (Nat.IsChecked == true || (Bridge.IsChecked == true && Uplink.SelectedItem is NetworkUplink u && u.Kind != "wifi")) &&
                            wifiForwarder is { KnownKind: true }) {
                     var answer = MessageBox.Show(
                         this,
-                        UiText.T("NAT へ切り替える前に、管理者権限で「Wi-Fi 互換接続を解除」して専用 TAP 設定を復元する必要があります。\n\n今すぐ解除して設定を保存しますか？"),
+                        UiText.T("NAT または別アダプターへ切り替える前に、管理者権限で「Wi-Fi 互換接続を解除」して専用 TAP 設定を復元する必要があります。\n\n今すぐ解除して設定を保存しますか？"),
                         UiText.T("Wi-Fi 互換接続の解除"),
                         MessageBoxButton.YesNo,
                         MessageBoxImage.Question);
