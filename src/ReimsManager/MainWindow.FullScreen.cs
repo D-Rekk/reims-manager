@@ -57,8 +57,8 @@ public partial class MainWindow
             AppLayout.RowDefinitions[0].Height = new GridLength(0);
             sessionCommandParent.Children.Remove(SessionCommands);
             var commands = new ScrollViewer { Content = SessionCommands, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
-            var surface = new Border { Child = commands, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(0, 0, 8, 8) };
-            surface.SetResourceReference(Border.BackgroundProperty, "CardBackground");
+            var surface = new Border { Child = commands, Padding = new Thickness(6, 4, 6, 4), BorderThickness = new Thickness(1, 0, 1, 1), CornerRadius = new CornerRadius(0, 0, 8, 8) };
+            surface.SetResourceReference(Border.BackgroundProperty, "ApplicationBackgroundBrush");
             surface.SetResourceReference(Border.BorderBrushProperty, "CardBorderBrush");
             fullScreenToolbar = new Window {
                 Owner = this, Content = surface, WindowStyle = WindowStyle.None,

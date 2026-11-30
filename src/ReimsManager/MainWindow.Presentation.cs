@@ -9,7 +9,7 @@ public partial class MainWindow
 {
     private readonly WorkspacePresentation presentation = new();
     private bool wasConsoleFocused;
-    private GridLength libraryWidth = new(228);
+    private GridLength libraryWidth = new(236);
     private string settingsFeedback = "";
     private bool SettingsOpen => Tabs.SelectedIndex != 1;
     private bool OverlayOpen => AppSettingsOverlay?.Visibility == Visibility.Visible;
@@ -40,7 +40,7 @@ public partial class MainWindow
         bool manager = !focus;
         if (focus != wasConsoleFocused) {
             if (focus) libraryWidth = LibraryColumn.Width;
-            LibraryColumn.MinWidth = focus ? 0 : 196;
+            LibraryColumn.MinWidth = focus ? 0 : 200;
             LibraryColumn.Width = focus ? new GridLength(0) : libraryWidth;
             WorkstationLayout.ColumnDefinitions[1].Width = new GridLength(focus ? 0 : 1);
             wasConsoleFocused = focus;
@@ -60,10 +60,12 @@ public partial class MainWindow
         ConsoleFrame.CornerRadius = new CornerRadius(focus ? 0 : 8);
         SessionCommands.Visibility = focus ? Visibility.Visible : Visibility.Collapsed;
         ApplicationBrand.Visibility = focus ? Visibility.Collapsed : Visibility.Visible;
-        SessionTitle.Visibility = focus && HasVm ? Visibility.Visible : Visibility.Collapsed;
+        SessionTitleHost.Visibility = focus && HasVm ? Visibility.Visible : Visibility.Collapsed;
         Title = selectedEntry is not null ? $"{selectedEntry.Name} — Reims Manager" : "Reims Manager";
 
-        if (StateDot is not null) StateDot.Fill = StatusDotBrush(currentState);
+        var statusBrush = StatusDotBrush(currentState);
+        if (StateDot is not null) StateDot.Fill = statusBrush;
+        if (SessionTitleDot is not null) SessionTitleDot.Fill = statusBrush;
         if (EngineStatusDot is not null) {
             EngineStatusDot.Fill = HasEngine
                 ? new SolidColorBrush(Color.FromRgb(0x16, 0xC6, 0x0C))
