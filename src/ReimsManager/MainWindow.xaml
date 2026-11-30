@@ -71,7 +71,7 @@
                   <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/>
                 </Button>
                 <Button x:Name="SessionPauseButton" Style="{StaticResource TitleBarIconButton}" Tag="Pause" Click="ActionClick"
-                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" Content="&#xE769;"
+                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Content="&#xE769;"
                         ToolTip="{local:Loc '一時停止'}" AutomationProperties.Name="{local:Loc '一時停止'}"/>
 
                 <Border Style="{StaticResource TitleBarDivider}"/>
@@ -275,9 +275,17 @@
         <Grid x:Name="MainWorkspace" Grid.Column="2" Margin="24,10,24,16">
           <!-- Empty / Welcome State -->
           <ScrollViewer x:Name="Welcome" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="580" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,32">
-              <TextBlock Text="{local:Loc 'macOS 仮想マシンを始めましょう'}" Style="{StaticResource PageHeading}" Margin="0,0,0,6"/>
-              <TextBlock Text="{local:Loc '新しい VM を作成するか、保存済みの仮想マシンを開いてください。'}" Style="{StaticResource MutedText}" Margin="0,0,0,22"/>
+            <StackPanel Width="560" MaxWidth="560" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,32">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,14,0" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{local:Loc 'macOS 仮想マシン'}" Style="{StaticResource PageHeading}"/>
+                  <TextBlock Text="{local:Loc '新しい VM を作成するか、保存済みの VM を開いて始めましょう。'}" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
+                </StackPanel>
+              </StackPanel>
+              <Border Height="16" Background="Transparent"/>
 
               <Border x:Name="EngineNotice" Style="{StaticResource WarningNoticeCard}" Margin="0,0,0,16" Visibility="Collapsed">
                 <DockPanel>
@@ -575,7 +583,12 @@
                           <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
                               <Button Content="{local:Loc '管理'}" Click="OpenStorageSettingsClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
-                              <Button x:Name="RevealButton" Content="{local:Loc 'フォルダーを開く'}" Click="RevealVm" Style="{StaticResource GhostButton}"/>
+                              <Button x:Name="RevealButton" Click="RevealVm" Style="{StaticResource GhostButton}">
+                                <StackPanel Orientation="Horizontal">
+                                  <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                  <TextBlock Text="{local:Loc 'フォルダーを開く'}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </Button>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                               <Border Style="{StaticResource IconBadge}">
@@ -792,7 +805,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- Fluent Segmented Sub-Section Switcher -->
-                    <Border Grid.Row="0" Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="3" Margin="0,0,0,14" HorizontalAlignment="Left">
+                    <Border Grid.Row="0" Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="3" Margin="0,0,0,14" HorizontalAlignment="Left">
                       <ListBox x:Name="SettingsSectionNav" SelectionChanged="SettingsSectionChanged" SelectedIndex="0"
                                BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource SegmentNavItem}"
                                ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
@@ -866,7 +879,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'プロセッサ'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc 'macOS に割り当てる仮想 CPU コア数'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '割り当てる仮想 CPU コア数'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -886,7 +899,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'メモリ'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc '4〜128 GiB の範囲で 4 MiB 単位で指定します'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '4〜128 GiB（4 MiB 単位）'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -906,7 +919,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc '起動時解像度'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc 'VM 起動時に macOS へ通知する画面サイズ'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '起動時に macOS へ適用する解像度'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -924,7 +937,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'オーディオ'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc 'Windows の音声入出力を macOS と共有します'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc 'ホストのスピーカー・マイクを macOS と共有'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -977,7 +990,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc '差分ディスクの整理・最適化'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc '現在の差分をまとめ、内容の一致を検証します（元データは保持）'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '差分ディスクを統合して検証します（元データは保持）'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -997,7 +1010,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc '現在の状態をスナップショット保存'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc '英数字・_・-・. の名前を付けて復元ポイントを作成します'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '復元ポイントを作成します（英数字と _ - . が使えます）'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -1015,7 +1028,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc '保存済みスナップショットへ復元'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc '選択した時点の状態へ切り替えます（現在のディスクも保持）'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '選んだスナップショットへ切り替えます（現在の状態も保持）'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -1040,7 +1053,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'ネットワーク方式'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc '通常は設定不要の NAT を使います'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc '通常は設定不要の NAT がおすすめです'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -1073,7 +1086,7 @@
                                   </Border>
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'macOS の IP / ホスト名'}" Style="{StaticResource SettingTitle}"/>
-                                    <TextBlock Text="{local:Loc 'ブリッジ接続時の SSH・共有の接続先'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock Text="{local:Loc 'ブリッジ接続時の SSH・クリップボード共有の接続先'}" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -1258,7 +1271,7 @@
       <!-- WinUI 3 ContentDialog-Style Modal for App & Engine Settings -->
       <Grid x:Name="AppSettingsOverlay" Grid.RowSpan="3" Background="#80000000" Visibility="Collapsed">
         <Border x:Name="AppSettingsCard" Background="{DynamicResource ApplicationBackgroundBrush}"
-                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10"
+                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12"
                 Width="560" MaxWidth="580" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="24" Margin="20">
           <Border.Effect>
             <DropShadowEffect BlurRadius="32" ShadowDepth="10" Opacity="0.32" Direction="270"/>
@@ -1274,9 +1287,14 @@
 
             <Border Style="{StaticResource SettingRowCard}">
               <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                  <TextBlock Text="&#xE9F5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14.5" VerticalAlignment="Center" Margin="0,0,9,0"/>
-                  <TextBlock Text="{local:Loc 'Reims エンジン'}" Style="{StaticResource SettingTitle}" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <Border Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xE9F5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc 'Reims エンジン'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc 'QEMU・OpenCore・GPU ROM の保存先'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
                 </StackPanel>
                 <TextBox x:Name="Root" IsReadOnly="True" Margin="0,0,0,10" AutomationProperties.Name="{local:Loc 'エンジン保存先'}"/>
                 <WrapPanel>
@@ -1307,9 +1325,14 @@
 
             <Border Style="{StaticResource SettingRowCard}" Margin="0">
               <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                  <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14.5" VerticalAlignment="Center" Margin="0,0,9,0"/>
-                  <TextBlock Text="{local:Loc '設定ファイルと移行'}" Style="{StaticResource SettingTitle}" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <Border Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc '設定ファイルと移行'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc 'ライブラリ登録やアプリ設定のバックアップ・復元'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
                 </StackPanel>
                 <TextBox x:Name="PreferencesLocation" IsReadOnly="True" Margin="0,0,0,10" AutomationProperties.Name="{local:Loc '設定ファイルの場所'}"/>
                 <WrapPanel>

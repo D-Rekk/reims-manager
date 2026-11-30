@@ -2845,6 +2845,55 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
     <value>Import disk profile</value>
   </data>
   <data name="モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
-    <value>Update serial, MLB, and ROM for model &quot;{0}&quot;. SystemUUID is preserved.</value>
+    <value>Update serial, MLB, and ROM for model "{0}". SystemUUID is preserved.</value>
+  </data>
+  <data name="macOS 仮想マシン" xml:space="preserve">
+    <value>macOS Virtual Machines</value>
+  </data>
+  <data name="新しい VM を作成するか、保存済みの VM を開いて始めましょう。" xml:space="preserve">
+    <value>Create a new VM or open an existing one to get started.</value>
+  </data>
+  <data name="割り当てる仮想 CPU コア数" xml:space="preserve">
+    <value>Virtual CPU cores assigned to macOS</value>
+  </data>
+  <data name="4〜128 GiB（4 MiB 単位）" xml:space="preserve">
+    <value>4–128 GiB (in 4 MiB steps)</value>
+  </data>
+  <data name="起動時に macOS へ適用する解像度" xml:space="preserve">
+    <value>Display resolution applied to macOS at boot</value>
+  </data>
+  <data name="ホストのスピーカー・マイクを macOS と共有" xml:space="preserve">
+    <value>Share host speaker and microphone with macOS</value>
+  </data>
+  <data name="差分ディスクを統合して検証します（元データは保持）" xml:space="preserve">
+    <value>Compact and verify differential disk images (originals kept)</value>
+  </data>
+  <data name="復元ポイントを作成します（英数字と _ - . が使えます）" xml:space="preserve">
+    <value>Create a restore point (letters, numbers, _, -, .)</value>
+  </data>
+  <data name="選んだスナップショットへ切り替えます（現在の状態も保持）" xml:space="preserve">
+    <value>Switch to the selected snapshot (current disk kept)</value>
+  </data>
+  <data name="通常は設定不要の NAT がおすすめです" xml:space="preserve">
+    <value>NAT works out of the box and is recommended</value>
+  </data>
+  <data name="ブリッジ接続時の SSH・クリップボード共有の接続先" xml:space="preserve">
+    <value>Destination for SSH and clipboard sharing in bridged mode</value>
+  </data>
+  <data name="QEMU・OpenCore・GPU ROM の保存先" xml:space="preserve">
+    <value>Location of QEMU, OpenCore, and GPU ROM</value>
+  </data>
+  <data name="ライブラリ登録やアプリ設定のバックアップ・復元" xml:space="preserve">
+    <value>Back up or import your VM library and app preferences</value>
+  </data>
+  <data name="「一覧を更新」で、この VM の USB 登録と接続状態を確認します。" xml:space="preserve">
+    <value>Select Refresh to check USB registrations and connection status for this VM.</value>
+  </data>
+  <data name="USB の一覧を取得できません。「一覧を更新」で再試行してください。&#10;" xml:space="preserve">
+    <value>Could not retrieve the USB device list. Select Refresh to try again.
+</value>
+  </data>
+  <data name="QEMU・OpenCore・OVMF・GPU ROM など、macOS 起動に必要なコンポーネントをまとめて準備します。" xml:space="preserve">
+    <value>Install QEMU, OpenCore, OVMF, GPU ROM, and supporting tools together.</value>
   </data>
 </root>

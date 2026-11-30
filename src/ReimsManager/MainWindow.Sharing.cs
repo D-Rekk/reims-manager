@@ -176,7 +176,7 @@ public partial class MainWindow
         usbInventoryContext = -1; refreshingUsb = false;
         usbAutoRefreshAttemptContext = -1;
         UsbDevices.ItemsSource = null;
-        UsbHint.Text = UiText.T("「デバイス一覧を更新」で、この VM の USB 登録と接続状態を確認します。");
+        UsbHint.Text = UiText.T("「一覧を更新」で、この VM の USB 登録と接続状態を確認します。");
     }
 
     private void EnsureUsbLivePoll()
@@ -365,7 +365,7 @@ public partial class MainWindow
                 UsbDevices.ItemsSource = null;
                 UsbHint.Text = error is OperationCanceledException
                     ? UiText.T("USB の確認を中断しました。一覧を更新して再試行してください。")
-                    : UiText.T("USB の一覧を取得できません。「デバイス一覧を更新」で再試行してください。\n") + Services.BackendErrorFormatter.CleanMessage(error.Message);
+                    : UiText.T("USB の一覧を取得できません。「一覧を更新」で再試行してください。\n") + Services.BackendErrorFormatter.CleanMessage(error.Message);
             }
             return false;
         } finally {

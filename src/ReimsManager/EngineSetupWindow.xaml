@@ -13,7 +13,7 @@
 
       <StackPanel Margin="0,0,0,16">
         <TextBlock x:Name="HeaderTitle" Text="{local:Loc 'VM を動かす準備'}" Style="{StaticResource PageHeading}" Margin="0,0,0,6"/>
-        <TextBlock Text="{local:Loc 'Reims 対応 QEMU、必要な DLL、OpenCore、OVMF、GPU ROM、ISO ツールをまとめて導入します。'}" Style="{StaticResource MutedText}"/>
+        <TextBlock Text="{local:Loc 'QEMU・OpenCore・OVMF・GPU ROM など、macOS 起動に必要なコンポーネントをまとめて準備します。'}" Style="{StaticResource MutedText}"/>
       </StackPanel>
 
       <StackPanel Grid.Row="1" Margin="0,0,0,12" x:Name="Inputs">
