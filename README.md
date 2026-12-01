@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/banner.png" alt="Reims Manager" width="900">
+
 # Reims Manager
 
 **Windows 11 desktop manager for running macOS virtual machines on Reims QEMU**

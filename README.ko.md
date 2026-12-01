@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/banner.png" alt="Reims Manager" width="900">
+
 # Reims Manager
 
 **Windows 11에서 Reims QEMU 기반 macOS 가상 머신을 관리하는 데스크톱 앱**

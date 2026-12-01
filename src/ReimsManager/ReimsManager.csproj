@@ -8,7 +8,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>ReimsManager</AssemblyName>
+    <ApplicationIcon>Assets/ReimsManager.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets/ReimsManager.ico" />
+    <Resource Include="Assets/ReimsManager.png" />
+  </ItemGroup>
   <ItemGroup>
     <Content Include="../../backend/*.ps1" Link="scripts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../backend/*.json" Link="scripts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
