@@ -117,12 +117,38 @@ def _reconcile_golden_gate_drivers(uefi: dict, drivers_dir: pathlib.Path | None)
     uefi['Drivers'] = drivers
 
 
+GOLDEN_GATE_BUILTIN_PATCHES = (
+    {
+        'Arch': 'x86_64',
+        'Base': '',
+        'Comment': 'Fix getattrlist ENOTTY for HFS+ disk images on QEMU (Darwin 27)',
+        'Count': 1,
+        'Enabled': True,
+        'Find': '48c785b0fcffff000000006641837e72107555488d95b0fcffffbe21412040',
+        'Identifier': 'kernel',
+        'Limit': 0,
+        'Mask': '',
+        'MinKernel': '27.0.0',
+        'MaxKernel': '27.99.99',
+        'Replace': '48c785b0fcffff000000006641837e7210eb55488d95b0fcffffbe21412040',
+        'ReplaceMask': '',
+        'Skip': 0,
+    },
+)
+
+
 def _reconcile_golden_gate_patches(kernel: dict, kernel_patches: list[dict] | None) -> None:
-    if not kernel_patches:
+    provided = [entry for entry in (kernel_patches or ()) if isinstance(entry, dict)]
+    provided_comments = {entry.get('Comment', '') for entry in provided if entry.get('Comment')}
+    combined = [
+        *provided,
+        *(patch for patch in GOLDEN_GATE_BUILTIN_PATCHES if patch['Comment'] not in provided_comments),
+    ]
+    if not combined:
         return
     existing = [entry for entry in kernel.get('Patch', []) if isinstance(entry, dict)]
     by_comment = {entry.get('Comment', ''): i for i, entry in enumerate(existing) if entry.get('Comment')}
-    for raw in kernel_patches:
+    for raw in combined:
         if not isinstance(raw, dict):
             continue
         decoded = {

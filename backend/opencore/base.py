@@ -5,7 +5,7 @@ for section, keys in {'ACPI': ('Add','Delete','Patch'), 'Booter': ('MmioWhitelis
                       'Kernel': ('Add','Block','Force','Patch'), 'Misc': ('Entries','Tools')}.items():
     for key in keys:
         c[section][key] = []
-c['DeviceProperties']['Add'] = {}
+c['DeviceProperties']['Add'] = {'PciRoot(0x0)/Pci(0x3,0x0)': {'built-in': b'\x01'}}
 c['DeviceProperties']['Delete'] = {}
 c['Booter']['Quirks'].update(EnableWriteUnprotector=False, RebuildAppleMemoryMap=True, SyncRuntimePermissions=True)
 c['Kernel']['Emulate']['DummyPowerManagement'] = True

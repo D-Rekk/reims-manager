@@ -36,22 +36,29 @@ class OpenCorePatches(unittest.TestCase):
             self.assertEqual(result['Misc']['Security']['SecureBootModel'], 'x86legacy')
             self.assertEqual(result['Misc']['Security']['ScanPolicy'], (1 << 0) | (1 << 8) | (1 << 9))
             self.assertFalse(result['Misc']['Boot']['HideAuxiliary'])
+            self.assertEqual(result['DeviceProperties']['Add']['PciRoot(0x0)/Pci(0x3,0x0)'], {'built-in': b'\x01'})
             self.assertEqual(plistlib.loads(source.read_bytes()), original)
             result['Kernel']['Patch'].append({'Comment': 'Keep unrelated patch'})
+            result['Kernel']['Patch'].append({'Comment': 'Reims Tahoe 25.4.0 legacy'})
             base.write_bytes(plistlib.dumps(result))
             run('apple-account.py', base, patched, 'Enable')
             enabled = plistlib.loads(patched.read_bytes())
             additions = enabled['Kernel']['Patch'][1:]
             self.assertEqual(len(additions), 2)
             for patch in additions:
-                self.assertEqual(patch['MinKernel'], '25.4.0')
-                self.assertEqual(patch['MaxKernel'], '25.4.0')
+                self.assertEqual(patch['MinKernel'], '24.0.0')
+                self.assertEqual(patch['MaxKernel'], '27.99.99')
                 self.assertEqual(len(patch['Find']), len(patch['Replace']))
             self.assertEqual(enabled['NVRAM'], result['NVRAM'])
             run('apple-account.py', patched, removed, 'Enable')
             self.assertEqual(plistlib.loads(removed.read_bytes()), enabled)
             run('apple-account.py', patched, removed, 'Disable')
-            self.assertEqual(plistlib.loads(removed.read_bytes()), result)
+            expected_after_disable = copy.deepcopy(result)
+            expected_after_disable['Kernel']['Patch'] = [
+                p for p in expected_after_disable['Kernel']['Patch']
+                if not p.get('Comment', '').startswith('Reims Tahoe 25.4.0 ')
+            ]
+            self.assertEqual(plistlib.loads(removed.read_bytes()), expected_after_disable)
 
     def test_explicit_boot_profile_preserves_identity_and_other_settings(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -101,7 +108,8 @@ class OpenCorePatches(unittest.TestCase):
             run_script(source, enabled_p, 'Enable')
             enabled = plistlib.loads(enabled_p.read_bytes())
             self.assertEqual(enabled['PlatformInfo'], original['PlatformInfo'])
-            self.assertEqual(enabled['Kernel']['Patch'], original['Kernel']['Patch'])
+            self.assertEqual(enabled['Kernel']['Patch'][0], original['Kernel']['Patch'][0])
+            self.assertTrue(any('getattrlist ENOTTY' in p.get('Comment', '') and p.get('Enabled') for p in enabled['Kernel']['Patch']))
             self.assertTrue(enabled['Kernel']['Quirks']['DisableLinkeditJettison'])
             self.assertEqual(enabled['Misc']['Security']['SecureBootModel'], 'Disabled')
             self.assertEqual(enabled['Misc']['Security']['DmgLoading'], 'Any')
@@ -176,6 +184,13 @@ class OpenCorePatches(unittest.TestCase):
             self.assertFalse(by_name['ReimsGraphics.kext'])
             self.assertFalse(by_name['RgfxGate.kext'])
             self.assertTrue(by_name['Lilu.kext'])
+            hfs_en = [p for p in enabled['Kernel']['Patch'] if 'getattrlist ENOTTY' in p.get('Comment', '')]
+            self.assertEqual(len(hfs_en), 1)
+            self.assertTrue(hfs_en[0]['Enabled'])
+            self.assertEqual(hfs_en[0]['Identifier'], 'kernel')
+            hfs_rev = [p for p in reverted['Kernel']['Patch'] if 'getattrlist ENOTTY' in p.get('Comment', '')]
+            self.assertEqual(len(hfs_rev), 1)
+            self.assertFalse(hfs_rev[0]['Enabled'])
 
     def test_golden_gate_profile_stages_apfs_cryptex_commpage_haoexec_and_patches(self):
         import json
@@ -228,8 +243,9 @@ class OpenCorePatches(unittest.TestCase):
             ])
             drv_paths = [d['Path'] for d in enabled['UEFI']['Drivers'] if d.get('Enabled')]
             self.assertIn('apfs.efi', drv_paths)
-            self.assertEqual(len(enabled['Kernel']['Patch']), 2)
+            self.assertEqual(len(enabled['Kernel']['Patch']), 3)
             self.assertEqual(enabled['Kernel']['Patch'][0]['Find'], b'\x48\xc7\x05')
+            self.assertIn('getattrlist ENOTTY', enabled['Kernel']['Patch'][2]['Comment'])
 
 
 if __name__ == '__main__':

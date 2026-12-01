@@ -679,6 +679,7 @@ internal static partial class NativeOpenCoreService
         if (!File.Exists(plist)) {
             string basePy = NativeStatusService.ResolveScriptAssetPath("opencore/base.py");
             await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", basePy, Path.Combine(package, "Docs", "Sample.plist"), plist], cancellation: cancellation).ConfigureAwait(false);
+            await EnsureAppleAccountAndEthernetAsync(python, plist, cancellation).ConfigureAwait(false);
         }
 
         string ocvalidate = Path.Combine(package, "Utilities", "ocvalidate", "ocvalidate.exe");
@@ -686,10 +687,8 @@ internal static partial class NativeOpenCoreService
         string outputMsg = "";
 
         if (generateIdentity) {
-            string cfgPathForId = Path.Combine(vmDirectory, "state", "config.json");
-            string vmMac = File.Exists(cfgPathForId)
-                ? AtomicFileStore.ReadVmConfig(vmDirectory)["mac"]!.GetValue<string>()
-                : GenerateRandomMac();
+            string vmMac = GenerateRandomMac();
+            string newUuid = Guid.NewGuid().ToString().ToUpperInvariant();
             string model = (await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-c", "import plistlib,sys; print(plistlib.load(open(sys.argv[1],'rb'))['PlatformInfo']['Generic']['SystemProductName'])", plist], cancellation: cancellation).ConfigureAwait(false)).Trim();
             if (!string.IsNullOrWhiteSpace(modelOverride)) {
                 string trimmedModel = modelOverride.Trim();
@@ -706,27 +705,37 @@ internal static partial class NativeOpenCoreService
                 ["model"] = model,
                 ["serial"] = m.Groups[1].Value,
                 ["mlb"] = m.Groups[2].Value,
+                ["uuid"] = newUuid,
                 ["mac"] = vmMac
             };
             AtomicFileStore.WriteJsonAtomic(identityPath, idObj, engineRoot, vmDirectory);
             string backup = BackupOpenCorePlist(vmDirectory, plist, "identity");
+            string candidate = backup + ".candidate";
             const string pyGen = """
                 import json, pathlib, plistlib, sys, uuid
-                p, manifest = map(pathlib.Path, sys.argv[1:])
-                c = plistlib.loads(p.read_bytes())
+                src, dst, manifest = map(pathlib.Path, sys.argv[1:])
+                c = plistlib.loads(src.read_bytes())
                 i = json.loads(manifest.read_text(encoding='utf-8-sig'))
                 g = c['PlatformInfo']['Generic']
-                uuid.UUID(g['SystemUUID'])
+                u = str(uuid.UUID(i['uuid'])).upper()
                 rom = bytes.fromhex(i['mac'].replace(':', ''))
                 assert len(rom) == 6 and not rom[0] & 1, 'ROM must be a nonzero unicast VM MAC'
-                g.update(SystemProductName=i['model'], SystemSerialNumber=i['serial'], MLB=i['mlb'], ROM=rom)
+                g.update(SystemProductName=i['model'], SystemSerialNumber=i['serial'], MLB=i['mlb'], SystemUUID=u, ROM=rom)
                 c['PlatformInfo'].update(Automatic=True, UpdateDataHub=True, UpdateNVRAM=True, UpdateSMBIOS=True)
-                i.update(uuid=g['SystemUUID'], rom=rom.hex())
-                p.write_bytes(plistlib.dumps(c, sort_keys=False))
+                i.update(uuid=u, rom=rom.hex())
+                dst.write_bytes(plistlib.dumps(c, sort_keys=False))
                 manifest.write_text(json.dumps(i, indent=2) + '\n', encoding='utf-8')
                 """;
-            await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-", plist, identityPath], stdinText: pyGen, cancellation: cancellation).ConfigureAwait(false);
-            outputMsg = $"Generated a VM-specific identity ({model}); preserved SystemUUID. Backup: {backup}";
+            try {
+                await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-", plist, candidate, identityPath], stdinText: pyGen, cancellation: cancellation).ConfigureAwait(false);
+                await EnsureAppleAccountAndEthernetAsync(python, candidate, cancellation).ConfigureAwait(false);
+                await NativeToolRunner.RunCheckedAsync(ocvalidate, [candidate], cancellation: cancellation).ConfigureAwait(false);
+                File.Move(candidate, plist, overwrite: true);
+            } finally {
+                if (File.Exists(candidate)) try { File.Delete(candidate); } catch { }
+            }
+            SyncIdentitySideEffects(engineRoot, vmDirectory, vmMac, varsDst);
+            outputMsg = $"Generated a VM-specific identity ({model}), refreshed SystemUUID and MAC/ROM, and reset NVRAM. Backup: {backup}";
         }
 
         if (applyBootProfile) {
@@ -734,6 +743,7 @@ internal static partial class NativeOpenCoreService
             string candidate = backup + ".candidate";
             string bootPy = NativeStatusService.ResolveScriptAssetPath("opencore/boot-policy.py");
             await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", bootPy, plist, candidate], cancellation: cancellation).ConfigureAwait(false);
+            await EnsureAppleAccountAndEthernetAsync(python, candidate, cancellation).ConfigureAwait(false);
             await NativeToolRunner.RunCheckedAsync(ocvalidate, [candidate], cancellation: cancellation).ConfigureAwait(false);
             File.Move(candidate, plist, overwrite: true);
             outputMsg = $"起動項目を APFS / HFS に限定しました。変更前の設定: {backup}";
@@ -755,6 +765,8 @@ internal static partial class NativeOpenCoreService
             }
             try {
                 await NativeToolRunner.RunCheckedAsync(python, ggArgs, cancellation: cancellation).ConfigureAwait(false);
+                if (goldenGateProfile == "Enable")
+                    await EnsureAppleAccountAndEthernetAsync(python, candidate, cancellation).ConfigureAwait(false);
                 await NativeToolRunner.RunCheckedAsync(ocvalidate, [candidate], cancellation: cancellation).ConfigureAwait(false);
                 File.Move(candidate, plist, overwrite: true);
             } finally {
@@ -790,20 +802,26 @@ internal static partial class NativeOpenCoreService
                         MLB=i['mlb'],SystemUUID=str(u).upper(),ROM=rom)
                     c['PlatformInfo'].update(Automatic=True,UpdateDataHub=True,UpdateNVRAM=True,UpdateSMBIOS=True)
                     destination.write_bytes(plistlib.dumps(c,sort_keys=False))
-                    i.update(uuid=str(u).upper(),rom=rom.hex()); identity.write_text(json.dumps(i),encoding='utf-8')
+                    mac = ':'.join(f'{b:02x}' for b in rom)
+                    i.update(uuid=str(u).upper(),rom=rom.hex(),mac=mac); identity.write_text(json.dumps(i, indent=2) + '\n',encoding='utf-8')
                     """;
                 try {
                     await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-", plist, candidate, tempIdFile], stdinText: pyEdit, cancellation: cancellation).ConfigureAwait(false);
                 } catch {
                     throw new InvalidDataException("識別情報の形式を確認してください。元の設定は保持されています。");
                 }
-                var editedModel = AtomicFileStore.ReadJsonNode(tempIdFile)["model"]?.GetValue<string>() ?? "";
+                await EnsureAppleAccountAndEthernetAsync(python, candidate, cancellation).ConfigureAwait(false);
+                var editedNode = AtomicFileStore.ReadJsonNode(tempIdFile).AsObject();
+                var editedModel = editedNode["model"]?.GetValue<string>() ?? "";
                 string modelsOut = await NativeToolRunner.RunCheckedAsync(macserial, ["-l"], cancellation: cancellation).ConfigureAwait(false);
                 if (!MacSerialModelRegex().Matches(modelsOut).Any(m => string.Equals(m.Groups[1].Value, editedModel, StringComparison.Ordinal)))
                     throw new InvalidOperationException("OpenCore が認識する Mac モデルを指定してください。");
                 await NativeToolRunner.RunCheckedAsync(ocvalidate, [candidate], cancellation: cancellation).ConfigureAwait(false);
                 File.Move(candidate, plist, overwrite: true);
                 File.Copy(tempIdFile, Path.Combine(vmDirectory, "state", "opencore-identity.json"), overwrite: true);
+                string editedMac = editedNode["mac"]?.GetValue<string>() ?? "";
+                if (!string.IsNullOrWhiteSpace(editedMac))
+                    SyncIdentitySideEffects(engineRoot, vmDirectory, editedMac, varsDst);
                 outputMsg = $"識別情報を保存しました。変更前の設定: {backup}";
             } finally {
                 if (File.Exists(tempIdFile)) try { File.Delete(tempIdFile); } catch { }
@@ -1646,9 +1664,73 @@ internal static partial class NativeOpenCoreService
             CopyDirectoryRecursive(sub, Path.Combine(destinationDir, Path.GetFileName(sub)));
     }
 
-    private static string GenerateRandomMac()
+    private static async Task EnsureAppleAccountAndEthernetAsync(string python, string plistPath, CancellationToken cancellation)
     {
+        string appleAccountPy = NativeStatusService.ResolveScriptAssetPath("opencore/apple-account.py");
+        await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", appleAccountPy, plistPath, plistPath, "Enable"], cancellation: cancellation).ConfigureAwait(false);
+        const string pyBuiltIn = """
+            import pathlib, plistlib, sys
+            p = pathlib.Path(sys.argv[1])
+            c = plistlib.loads(p.read_bytes())
+            dp = c.setdefault('DeviceProperties', {}).setdefault('Add', {})
+            nic = dp.setdefault('PciRoot(0x0)/Pci(0x3,0x0)', {})
+            if nic.get('built-in') != b'\x01':
+                nic['built-in'] = b'\x01'
+                p.write_bytes(plistlib.dumps(c, sort_keys=False))
+            """;
+        await NativeToolRunner.RunCheckedAsync(python, ["-X", "utf8", "-", plistPath], stdinText: pyBuiltIn, cancellation: cancellation).ConfigureAwait(false);
+    }
+
+    internal static void SyncIdentitySideEffects(string engineRoot, string vmDirectory, string mac, string? varsTemplatePath)
+    {
+        string cfgPath = Path.Combine(vmDirectory, "state", "config.json");
+        string? configuredVars = null;
+        if (File.Exists(cfgPath)) {
+            var cfg = AtomicFileStore.ReadVmConfig(vmDirectory);
+            cfg["mac"] = mac;
+            configuredVars = cfg["firmware_vars"]?.GetValue<string>();
+            AtomicFileStore.WriteJsonAtomic(cfgPath, cfg, engineRoot, vmDirectory);
+        }
+
+        if (string.IsNullOrWhiteSpace(varsTemplatePath) || !File.Exists(varsTemplatePath))
+            return;
+
+        string tmplFull = Path.GetFullPath(varsTemplatePath);
+        string defaultVars = Path.GetFullPath(Path.Combine(vmDirectory, "firmware", "OVMF_VARS.fd"));
+        Directory.CreateDirectory(Path.GetDirectoryName(defaultVars)!);
+        if (!string.Equals(tmplFull, defaultVars, StringComparison.OrdinalIgnoreCase))
+            File.Copy(tmplFull, defaultVars, overwrite: true);
+
+        if (!string.IsNullOrWhiteSpace(configuredVars)) {
+            string? resolved = null;
+            try {
+                AtomicFileStore.AssertVmOwnedPath(configuredVars, vmDirectory);
+                resolved = Path.GetFullPath(configuredVars);
+            } catch {
+            }
+            if (resolved is not null &&
+                !string.Equals(resolved, tmplFull, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(resolved, defaultVars, StringComparison.OrdinalIgnoreCase)) {
+                Directory.CreateDirectory(Path.GetDirectoryName(resolved)!);
+                File.Copy(tmplFull, resolved, overwrite: true);
+            }
+        }
+    }
+
+    private static readonly string[] AppleOuiPrefixes =
+    [
+        "3c:22:fb",
+        "a4:83:e7",
+        "f0:18:98",
+        "8c:85:90",
+        "f4:5c:89",
+        "ac:bc:32",
+    ];
+
+    internal static string GenerateRandomMac()
+    {
+        string prefix = AppleOuiPrefixes[RandomNumberGenerator.GetInt32(AppleOuiPrefixes.Length)];
         byte[] bytes = RandomNumberGenerator.GetBytes(3);
-        return $"52:54:00:{bytes[0]:x2}:{bytes[1]:x2}:{bytes[2]:x2}";
+        return $"{prefix}:{bytes[0]:x2}:{bytes[1]:x2}:{bytes[2]:x2}";
     }
 }
