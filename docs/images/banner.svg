@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <!-- 全体背景：深みのあるダークスレート -->
+    <radialGradient id="bannerBg" cx="75%" cy="35%" r="85%">
+      <stop offset="0%" stop-color="#1E2536"/>
+      <stop offset="55%" stop-color="#11151F"/>
+      <stop offset="100%" stop-color="#090B10"/>
+    </radialGradient>
+
+    <!-- 背景グリッドパターン -->
+    <pattern id="dotGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#FFFFFF" fill-opacity="0.06"/>
+    </pattern>
+
+    <!-- 外枠の微細なリムライト -->
+    <linearGradient id="frameBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#1E293B" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <!-- タイトル文字グラデーション -->
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#93C5FD"/>
+    </linearGradient>
+
+    <!-- アクセントライン＆バッジ枠 -->
+    <linearGradient id="cyanAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+
+    <!-- ホストウィンドウ（Fluent Blue〜Indigo） -->
+    <linearGradient id="hostWinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B9BFF"/>
+      <stop offset="55%" stop-color="#006CBE"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+
+    <!-- 肉厚アクリルガラス本体 -->
+    <linearGradient id="acrylicPane" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="35%" stop-color="#8AE2FF" stop-opacity="0.13"/>
+      <stop offset="75%" stop-color="#0F172A" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- ガラス断面エッジ（スペキュラー反射） -->
+    <linearGradient id="paneEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="25%" stop-color="#BAE6FD" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.8"/>
+    </linearGradient>
+
+    <!-- 斜め光沢（シーン） -->
+    <linearGradient id="paneSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- フィルター：ドロップシャドウ＆環境光ブラー -->
+    <filter id="heavyShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="-12" dy="24" stdDeviation="20" flood-color="#030508" flood-opacity="0.72"/>
+    </filter>
+    <filter id="ambientBlur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="55"/>
+    </filter>
+    <filter id="glassRefract" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="prismGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0284C7" flood-opacity="0.65"/>
+    </filter>
+
+    <!-- 前面ガラス用クリップパス -->
+    <clipPath id="mainGlassClip">
+      <rect x="830" y="120" width="350" height="330" rx="36"/>
+    </clipPath>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="1280" height="640" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    <!-- 1. ベース背景＆ドットグリッド -->
+    <rect x="0" y="0" width="1280" height="640" fill="url(#bannerBg)"/>
+    <rect x="0" y="0" width="1280" height="640" fill="url(#dotGrid)"/>
+
+    <!-- 2. 背面のアンビエント環境光（右側に集中させて立体感を強調） -->
+    <circle cx="960" cy="340" r="190" fill="#0078D4" opacity="0.38" filter="url(#ambientBlur)"/>
+    <circle cx="1100" cy="190" r="150" fill="#7C3AED" opacity="0.32" filter="url(#ambientBlur)"/>
+    <circle cx="240" cy="520" r="160" fill="#0369A1" opacity="0.15" filter="url(#ambientBlur)"/>
+
+    <!-- ========================================== -->
+    <!-- 3. 右側：立体アクリル＆仮想マシンレイヤー群 -->
+    <!-- ========================================== -->
+
+    <!-- 背面：Windowsホストウィンドウ -->
+    <g filter="url(#heavyShadow)">
+      <rect x="730" y="210" width="330" height="300" rx="34" fill="url(#hostWinGrad)" stroke="#7CC4FA" stroke-opacity="0.38" stroke-width="2.5"/>
+      <!-- ホストUIの抽象スケルトン -->
+      <rect x="766" y="254" width="110" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.30"/>
+      <rect x="766" y="280" width="74" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.16"/>
+      <rect x="766" y="320" width="160" height="90" rx="14" fill="#090D16" fill-opacity="0.28" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
+    </g>
+
+    <!-- 前面：ゲストmacOSコンソール（肉厚フロストアクリル） -->
+    <g filter="url(#heavyShadow)">
+      <g clip-path="url(#mainGlassClip)">
+        <!-- ガラス内部の屈折（背面のホスト窓がズレてボケて透ける表現） -->
+        <rect x="748" y="198" width="330" height="300" rx="34" fill="#38BDF8" opacity="0.48" filter="url(#glassRefract)"/>
+        <circle cx="1080" cy="180" r="120" fill="#A855F7" opacity="0.30" filter="url(#glassRefract)"/>
+
+        <!-- アクリルパネル塗り -->
+        <rect x="830" y="120" width="350" height="330" rx="36" fill="url(#acrylicPane)"/>
+
+        <!-- コンソールタイトルバーの段差 -->
+        <rect x="830" y="120" width="350" height="64" fill="#FFFFFF" fill-opacity="0.09"/>
+        <line x1="830" y1="184" x2="1180" y2="184" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+
+        <!-- 斜めに走るガラス光沢（シーン） -->
+        <polygon points="810,120 960,120 870,460 720,460" fill="url(#paneSheen)"/>
+      </g>
+
+      <!-- カットガラスの断面ベベル（2重ストローク） -->
+      <rect x="830" y="120" width="350" height="330" rx="36" fill="none" stroke="url(#paneEdge)" stroke-width="3.5"/>
+      <rect x="833" y="123" width="344" height="324" rx="33" fill="none" stroke="#090D16" stroke-opacity="0.4" stroke-width="1.5"/>
+
+      <!-- macOSコンソール風3ドット -->
+      <circle cx="872" cy="152" r="8" fill="#FF5F56" fill-opacity="0.9"/>
+      <circle cx="898" cy="152" r="8" fill="#FFBD2E" fill-opacity="0.9"/>
+      <circle cx="924" cy="152" r="8" fill="#27C93F" fill-opacity="0.9"/>
+
+      <!-- 右上の小さなステータスインジケーター（vGPU Active風） -->
+      <rect x="1076" y="141" width="72" height="22" rx="11" fill="#0F172A" fill-opacity="0.45" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="1"/>
+      <circle cx="1091" cy="152" r="4" fill="#38BDF8"/>
+      <text x="1102" y="156" font-family="'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="600" fill="#E0F2FE">vGPU</text>
+
+      <!-- 中央のReimsプリズム・コア（ファセット立体構造） -->
+      <g filter="url(#prismGlow)">
+        <polygon points="1005,228 1073,296 1005,318 937,296" fill="#FFFFFF"/>
+        <polygon points="1005,318 1073,296 1005,364" fill="#BAE6FD"/>
+        <polygon points="1005,318 937,296 1005,364" fill="#7DD3FC"/>
+      </g>
+    </g>
+
+    <!-- ========================================== -->
+    <!-- 4. 左側：タイポグラフィ＆バッジ情報         -->
+    <!-- ========================================== -->
+
+    <!-- 上部アクセントピル -->
+    <rect x="88" y="168" width="246" height="32" rx="16" fill="#0F172A" fill-opacity="0.75" stroke="url(#cyanAccent)" stroke-opacity="0.6" stroke-width="1.5"/>
+    <circle cx="108" cy="184" r="4.5" fill="#38BDF8"/>
+    <text x="122" y="189" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600" letter-spacing="1.2" fill="#BAE6FD">WINDOWS 11 FLUENT UI</text>
+
+    <!-- メインタイトル：Reims Manager -->
+    <text x="84" y="286" font-family="'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" font-size="76" font-weight="800" letter-spacing="-1.5" fill="url(#titleGrad)">Reims Manager</text>
+
+    <!-- サブタイトル（キャッチコピー） -->
+    <text x="88" y="342" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" font-size="23" font-weight="400" fill="#94A3B8">
+      Native desktop manager for running <tspan fill="#E2E8F0" font-weight="600">macOS VMs</tspan>
+    </text>
+    <text x="88" y="376" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" font-size="23" font-weight="400" fill="#94A3B8">
+      powered by Reims QEMU &amp; Vulkan vGPU
+    </text>
+
+    <!-- 技術スタック・ガラスピルバッジ群 -->
+    <g transform="translate(88, 424)" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">
+      <!-- Badge 1 -->
+      <rect x="0" y="0" width="118" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+      <text x="59" y="23" text-anchor="middle">.NET 10 WPF</text>
+
+      <!-- Badge 2 -->
+      <rect x="132" y="0" width="166" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+      <text x="215" y="23" text-anchor="middle">WHPX + reims-vgpu</text>
+
+      <!-- Badge 3 -->
+      <rect x="312" y="0" width="144" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+      <text x="384" y="23" text-anchor="middle">USB Passthrough</text>
+    </g>
+
+    <!-- 外枠のベゼルストローク（READMEに貼った時にダーク背景でも境界が綺麗に立つ） -->
+    <rect x="1.5" y="1.5" width="1277" height="637" rx="22.5" fill="none" stroke="url(#frameBorder)" stroke-width="3"/>
+  </g>
+</svg>

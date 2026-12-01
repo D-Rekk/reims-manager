@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/banner.png" alt="Reims Manager" width="900">
+
 # Reims Manager
 
 **在 Windows 11 上管理 Reims QEMU macOS 虚拟机的原生桌面应用**
