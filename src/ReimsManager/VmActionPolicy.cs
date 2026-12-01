@@ -21,6 +21,8 @@ internal static class VmActionPolicy
             "ShowHostCursor" => state is "running" or "paused" or "stopped" or "shutdown" or "prelaunch" or "suspended",
             "ListUsb" => state is "running" or "stopped" or "shutdown" or "paused" or "prelaunch" or "suspended",
             "DetachUsb" or "ResetIphoneUsb" => state is "running" or "stopped",
+            "SetCpuPinning" or "SetSharing" => state is "stopped" or "shutdown" or "running" or "paused" or "prelaunch" or "suspended",
+            "DeployGuestTools" => state == "running",
             "Resume" => state is "paused" or "prelaunch" or "suspended",
             "Exit" => state is "running" or "shutdown",
             "ForceExit" => state is "running" or "paused" or "prelaunch" or "suspended" or "shutdown" or "io-error" or "internal-error" or "guest-panicked" or "watchdog",
@@ -59,6 +61,9 @@ internal static class VmActionPolicy
         "ApplyResolution" => UiText.T("ゲストの解像度を変更"),
         "ListUsb" => UiText.T("USB デバイスを取得"), "AttachUsb" => UiText.T("USB の接続を確認"), "DetachUsb" => UiText.T("USB の登録を解除"),
         "ResetIphoneUsb" => UiText.T("iPhone 復元エラーをリセット"),
+        "SetCpuPinning" => UiText.T("CPU ピン留め設定を保存"),
+        "SetSharing" => UiText.T("共有フォルダー設定を保存"),
+        "DeployGuestTools" => UiText.T("Guest Tools を macOS へ導入"),
         "InstallUsbDk" => UiText.T("USB 転送ドライバーを導入"), _ => action
     };
 }

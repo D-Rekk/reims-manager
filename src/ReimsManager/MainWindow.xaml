@@ -583,6 +583,25 @@
                           </DockPanel>
                         </Border>
 
+                        <!-- Row 1b: Guest Tools HTTP + WebDAV -->
+                        <Border x:Name="GuestToolsCard" Style="{StaticResource SettingRowCard}">
+                          <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                              <Button x:Name="DeployGuestToolsButton" Content="{local:Loc 'Mac へ導入 / 同期'}" Click="DeployGuestToolsClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
+                              <Button x:Name="OpenSharingSettingsButton" Content="{local:Loc '共有フォルダー設定'}" Click="OpenSharingSettingsClick" Style="{StaticResource CompactButton}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                              <Border Style="{StaticResource IconBadge}">
+                                <TextBlock Text="&#xE838;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc 'Guest Tools 連携'}" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock x:Name="GuestToolsStatus" Style="{StaticResource SettingDesc}" TextTrimming="CharacterEllipsis"/>
+                              </StackPanel>
+                            </StackPanel>
+                          </DockPanel>
+                        </Border>
+
                         <!-- Row 2: Boot & Media Summary -->
                         <Border Style="{StaticResource SettingRowCard}">
                           <DockPanel>
@@ -950,6 +969,34 @@
                               </DockPanel>
                             </Border>
 
+                            <Border x:Name="CpuPinningCard" Style="{StaticResource SettingRowCard}">
+                              <StackPanel>
+                                <DockPanel>
+                                  <Button x:Name="ApplyCpuPinButton" DockPanel.Dock="Right" Content="{local:Loc '適用 / 保存'}" Click="ApplyCpuPinningClick" Style="{StaticResource CompactButton}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource IconBadge}">
+                                      <TextBlock Text="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                      <TextBlock Text="{local:Loc 'ハイブリッド CPU 固定・EcoQoS'}" Style="{StaticResource SettingTitle}"/>
+                                      <TextBlock x:Name="CpuTopologySummary" Style="{StaticResource SettingDesc}"/>
+                                    </StackPanel>
+                                  </StackPanel>
+                                </DockPanel>
+                                <WrapPanel Orientation="Horizontal" Margin="48,10,0,0">
+                                  <ComboBox x:Name="CpuPinMode" Width="172" SelectedValuePath="Tag" SelectionChanged="CpuPinModeChanged" Margin="0,0,8,4">
+                                    <ComboBoxItem Tag="auto" Content="{local:Loc '自動（P コア優先）'}"/>
+                                    <ComboBoxItem Tag="p_only" Content="{local:Loc 'P コアのみ'}"/>
+                                    <ComboBoxItem Tag="p_and_e" Content="{local:Loc 'P + E コア'}"/>
+                                    <ComboBoxItem Tag="manual" Content="{local:Loc '手動マスク (Hex)'}"/>
+                                    <ComboBoxItem Tag="off" Content="{local:Loc '無効（OS 任せ）'}"/>
+                                  </ComboBox>
+                                  <TextBox x:Name="CpuPinMask" Width="96" Margin="0,0,8,4" IsEnabled="False" AutomationProperties.Name="{local:Loc '手動アフィニティマスク'}"/>
+                                  <CheckBox x:Name="DisableEcoQosCheck" Content="{local:Loc 'EcoQoS を無効化'}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                              </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource SettingRowCard}">
                               <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -965,6 +1012,7 @@
                                   <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{local:Loc 'メモリ'}" Style="{StaticResource SettingTitle}"/>
                                     <TextBlock Text="{local:Loc '4〜128 GiB（4 MiB 単位）'}" Style="{StaticResource SettingDesc}"/>
+                                    <TextBlock x:Name="MemoryHint" Style="{StaticResource SettingDesc}"/>
                                   </StackPanel>
                                 </StackPanel>
                               </DockPanel>
@@ -1019,6 +1067,61 @@
                                 </StackPanel>
                               </Border>
                             </Expander>
+
+                            <Border x:Name="SharingSettingsCard" Style="{StaticResource SettingRowCard}" Margin="0,12,0,0">
+                              <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                    <Button x:Name="SettingDeployGuestToolsButton" Content="{local:Loc 'Guest Tools を導入 / 同期'}" Click="DeployGuestToolsClick" Style="{StaticResource CompactButton}" Margin="0,0,8,0"/>
+                                    <Button x:Name="SaveSharingButton" Content="{local:Loc '共有設定を保存'}" Click="SaveSharingClick" Style="{StaticResource CompactButton}"/>
+                                  </StackPanel>
+                                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource IconBadge}">
+                                      <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                      <TextBlock Text="{local:Loc 'フォルダー・ホストドライブ共有 (WebDAV)'}" Style="{StaticResource SettingTitle}"/>
+                                      <TextBlock Text="{local:Loc '127.0.0.1 限定・256bit トークン認証で macOS ~/ReimsShared へマウントします'}" Style="{StaticResource SettingDesc}"/>
+                                    </StackPanel>
+                                  </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,8">
+                                  <Button x:Name="AddShareFolderButton" DockPanel.Dock="Right" Content="{local:Loc '追加'}" Click="AddShareFolderClick" Style="{StaticResource CompactButton}" Margin="8,0,0,0"/>
+                                  <CheckBox x:Name="NewShareReadOnly" DockPanel.Dock="Right" Content="{local:Loc '読み取り専用'}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                  <Button DockPanel.Dock="Right" Content="{local:Loc '選択…'}" Click="BrowseShareFolderClick" Margin="8,0,0,0"/>
+                                  <TextBox x:Name="NewShareName" DockPanel.Dock="Left" Width="116" Margin="0,0,8,0" AutomationProperties.Name="{local:Loc '共有名'}"/>
+                                  <TextBox x:Name="NewSharePath" AutomationProperties.Name="{local:Loc '共有フォルダーパス'}"/>
+                                </DockPanel>
+
+                                <ListBox x:Name="SharedFoldersList" MinHeight="48" MaxHeight="140" Margin="0,0,0,10">
+                                  <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                      <DockPanel LastChildFill="True">
+                                        <Button DockPanel.Dock="Right" Content="{local:Loc '削除'}" Click="RemoveShareFolderClick" Tag="{Binding Name}" Style="{StaticResource CompactButton}" Margin="8,0,0,0"/>
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ModeLabel}" Style="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Path}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                      </DockPanel>
+                                    </DataTemplate>
+                                  </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Text="{local:Loc 'ホストドライブ共有（オプトイン・厳密に読み取り専用 / ボリューム GUID 固定）'}" Style="{StaticResource FieldLabel}" Margin="0,2,0,6"/>
+                                <ItemsControl x:Name="SharedDrivesList">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                      <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                      <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,14,4"/>
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                              </StackPanel>
+                            </Border>
                           </StackPanel>
                         </ScrollViewer>
                       </TabItem>

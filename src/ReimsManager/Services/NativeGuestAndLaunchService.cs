@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.IO;
 using System.Net;
@@ -277,7 +278,9 @@ internal static partial class NativeGuestAndLaunchService
         // Cold launch checks
         AtomicFileStore.AssertVmStopped(vmDirectory);
         _ = NativePnpUsb.GetProtectedUsbIds(engineRoot, vmDirectory);
-        string prereqJson = await NativeStatusService.GetPrerequisitesJsonAsync(engineRoot, toolsRoot, config["cpus"]!.GetValue<int>(), config["memory_mib"]!.GetValue<int>(), cancellation).ConfigureAwait(false);
+        int requestedMemMiB = config["memory_mib"]!.GetValue<int>();
+        await HostTopologyService.EnsureCommitHeadroomAsync(requestedMemMiB, waitForReclaim: true, cancellation).ConfigureAwait(false);
+        string prereqJson = await NativeStatusService.GetPrerequisitesJsonAsync(engineRoot, toolsRoot, config["cpus"]!.GetValue<int>(), requestedMemMiB, cancellation).ConfigureAwait(false);
         using var prereqDoc = JsonDocument.Parse(prereqJson);
         var checks = prereqDoc.RootElement.GetProperty("checks").EnumerateArray().ToArray();
         var whpxCheck = checks.FirstOrDefault(c => c.TryGetProperty("id", out var id) && id.GetString() == "whpx");
@@ -357,17 +360,33 @@ internal static partial class NativeGuestAndLaunchService
         };
         AtomicFileStore.WriteJsonAtomic(Path.Combine(runDir, "command.json"), launchJson, engineRoot, vmDirectory);
 
+        string qmpUnixSock = QmpClient.GetUnixSocketPath(vmDirectory);
+        bool useColdRebootRecovery = !HostTopologyService.HasWhvResetPartition;
+        if (useColdRebootRecovery && File.Exists(qmpUnixSock)) {
+            try { File.Delete(qmpUnixSock); } catch { }
+        }
+
         var (pid, ticks) = StartDetachedQemuProcess(
             qemuExe, qemuArgs, engineRoot,
             Path.Combine(runDir, "stdout.log"),
             Path.Combine(runDir, "stderr.log"),
             usbBackend, headless);
 
+        string cpuPolicyNote = "";
+        try {
+            var pinRes = HostTopologyService.ApplyForVmConfig(config, pid, ticks);
+            cpuPolicyNote = pinRes.Message;
+        } catch {
+            // Non-fatal: continue launch even if an optional affinity policy could not be applied.
+        }
+
         var rtObj = new JsonObject {
             ["pid"] = pid,
             ["start_ticks"] = ticks,
             ["executable"] = qemuExe,
             ["qmp_port"] = qmpPort,
+            ["qmp_unix"] = useColdRebootRecovery ? qmpUnixSock : "",
+            ["cpu_policy"] = cpuPolicyNote,
             ["run_directory"] = runDir,
             ["disk"] = activeDisk,
             ["diagnostic_only"] = false,
@@ -404,8 +423,77 @@ internal static partial class NativeGuestAndLaunchService
         }
 
         string appleWarning = TryStartIphoneUsbAutoConnect(engineRoot, toolsRoot, vmDirectory, config, rtObj, cancellation);
+        if (useColdRebootRecovery) {
+            StartColdRebootMonitor(engineRoot, toolsRoot, vmDirectory, explicitQemu, withInstaller, headless, qmpUnixSock, qmpPort, pid, ticks, requestedMemMiB);
+        }
         string startedMsg = $"Started PID {pid}, QMP 127.0.0.1:{qmpPort}, SSH 127.0.0.1:{sshPort}. Logs: {runDir}";
         return string.IsNullOrEmpty(appleWarning) ? startedMsg : startedMsg + "\n" + appleWarning;
+    }
+
+    private static readonly ConcurrentDictionary<string, CancellationTokenSource> ColdRebootMonitors = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static void CancelColdRebootMonitor(string vmDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(vmDirectory)) return;
+        string key = Path.GetFullPath(vmDirectory);
+        if (ColdRebootMonitors.TryRemove(key, out var prev)) {
+            try { prev.Cancel(); } catch { }
+            prev.Dispose();
+        }
+    }
+
+    private static void StartColdRebootMonitor(
+        string engineRoot, string toolsRoot, string vmDirectory, string? explicitQemu,
+        bool withInstaller, bool headless, string qmpUnixSock, int qmpPort, int pid, long ticks, int memoryMiB)
+    {
+        string key = Path.GetFullPath(vmDirectory);
+        CancelColdRebootMonitor(key);
+        var cts = new CancellationTokenSource();
+        ColdRebootMonitors[key] = cts;
+        var ct = cts.Token;
+
+        _ = Task.Run(async () => {
+            try {
+                // Wait briefly until QEMU creates its AF_UNIX QMP socket.
+                for (int i = 0; i < 40 && !File.Exists(qmpUnixSock) && !ct.IsCancellationRequested; i++) {
+                    await Task.Delay(100, ct).ConfigureAwait(false);
+                }
+                if (ct.IsCancellationRequested || !File.Exists(qmpUnixSock)) return;
+
+                string? eventKind = await QmpClient.WaitForResetOrShutdownEventUnixAsync(qmpUnixSock, ct).ConfigureAwait(false);
+                if (ct.IsCancellationRequested || eventKind != "reset") return;
+
+                // Stop retained paused QEMU (-no-shutdown -no-reboot), wait for WHPX page reclamation, and cold-relaunch.
+                try {
+                    using var _ = await QmpClient.ExecuteUnixAsync(qmpUnixSock, "quit", null, CancellationToken.None).ConfigureAwait(false);
+                } catch {
+                    try { using var _ = await QmpClient.ExecuteAsync(qmpPort, "quit", null, CancellationToken.None).ConfigureAwait(false); } catch { }
+                }
+
+                var exitDeadline = DateTime.UtcNow.AddSeconds(15);
+                while (DateTime.UtcNow < exitDeadline && !ct.IsCancellationRequested) {
+                    bool stillUp = false;
+                    try {
+                        using var p = System.Diagnostics.Process.GetProcessById(pid);
+                        if (!p.HasExited && p.StartTime.ToUniversalTime().Ticks == ticks) stillUp = true;
+                    } catch { }
+                    if (!stillUp) break;
+                    await Task.Delay(150, ct).ConfigureAwait(false);
+                }
+
+                if (ct.IsCancellationRequested) return;
+                await HostTopologyService.EnsureCommitHeadroomAsync(memoryMiB, waitForReclaim: true, ct).ConfigureAwait(false);
+                if (ct.IsCancellationRequested) return;
+                _ = await StartVmAsync(engineRoot, toolsRoot, vmDirectory, explicitQemu, withInstaller, paused: false, headless: headless, ct).ConfigureAwait(false);
+            } catch {
+                // Best-effort monitor; user-initiated Stop/Exit cancels cts.
+            } finally {
+                if (ColdRebootMonitors.TryGetValue(key, out var active) && ReferenceEquals(active, cts)) {
+                    ColdRebootMonitors.TryRemove(key, out _);
+                }
+                cts.Dispose();
+            }
+        }, ct);
     }
 
     private static (int Pid, long StartTicks) StartDetachedQemuProcess(
@@ -568,7 +656,7 @@ internal static partial class NativeGuestAndLaunchService
     internal static List<string> BuildQemuArguments(
         string engineRoot, string vmDirectory, JsonObject config, string runDir,
         bool paused, bool withoutInstaller, bool hideHostCursor,
-        bool goldenGate = false, string? romOverride = null)
+        bool goldenGate = false, string? romOverride = null, bool? forceNoReboot = null)
     {
         static string QPath(string p) => p.Replace('\\', '/').Replace(",", ",,");
         string audio = config["audio"]?.GetValue<string>() ?? "none";
@@ -699,6 +787,13 @@ internal static partial class NativeGuestAndLaunchService
         string toolsImg = Path.Combine(vmDirectory, "tools", "ReimsTools.img");
         if (File.Exists(toolsImg))
             args.AddRange(["-drive", $"id=tools,if=none,format=raw,snapshot=on,file={QPath(toolsImg)}", "-device", "ide-hd,id=tools,bus=sata.5,drive=tools"]);
+        bool useNoReboot = forceNoReboot ?? !HostTopologyService.HasWhvResetPartition;
+        if (useNoReboot) {
+            args.AddRange([
+                "-no-reboot",
+                "-qmp", $"unix:{QPath(QmpClient.GetUnixSocketPath(vmDirectory))},server=on,wait=off"
+            ]);
+        }
         args.Add("-no-shutdown");
         if (paused) args.Add("-S");
         return args;

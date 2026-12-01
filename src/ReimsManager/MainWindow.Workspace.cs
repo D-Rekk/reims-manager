@@ -121,6 +121,7 @@ public partial class MainWindow
         closing = true;
         contextVersion++;
         statusCancellation.Cancel();
+        DisposeGuestToolsServer();
     }
 
     private void InvalidateReadRequests()
@@ -155,6 +156,7 @@ public partial class MainWindow
             NetworkNotice.Text = "";
             wifiForwarder = null; wifiStatusError = null; hardwareForwarder = ""; PacketFilterTerms.IsChecked = false;
             ResetUsbInventory();
+            ResetGuestToolsState();
         } finally { loadingIdentity = loadingHardware = false; }
         RememberHardwareDraft(); RememberIdentityDraft();
         State.Text = UiText.T("確認中"); StatusDetail.Text = UiText.T("選択した VM の状態を取得しています。");

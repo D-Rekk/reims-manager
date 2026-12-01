@@ -894,4 +894,136 @@
   <data name="設定ファイルの場所" xml:space="preserve">
     <value>配置文件位置</value>
   </data>
+  <data name="127.0.0.1 限定・256bit トークン認証で macOS ~/ReimsShared へマウントします" xml:space="preserve">
+    <value>仅限 127.0.0.1 及 256 位令牌认证并挂载到 macOS ~/ReimsShared</value>
+  </data>
+  <data name="CPU ピン留め設定を保存" xml:space="preserve">
+    <value>保存 CPU 绑定设置</value>
+  </data>
+  <data name="EcoQoS を無効化" xml:space="preserve">
+    <value>禁用 EcoQoS</value>
+  </data>
+  <data name="Golden Gate PoC 設定を解除" xml:space="preserve">
+    <value>停用 Golden Gate 配置</value>
+  </data>
+  <data name="Golden Gate PoC 設定を適用" xml:space="preserve">
+    <value>启用 Golden Gate 配置</value>
+  </data>
+  <data name="Guest Tools のローカル連携（画像クリップボード / WebDAV 共有）は 127.0.0.1 限定のセキュリティ設計のため、NAT ネットワーク構成時に利用できます。" xml:space="preserve">
+    <value>出于安全考虑，Guest Tools 本地联动（图片剪贴板 / WebDAV 共享）仅绑定 127.0.0.1，需在 NAT 网络配置下使用。</value>
+  </data>
+  <data name="Guest Tools を macOS へ導入" xml:space="preserve">
+    <value>向 macOS 安装 Guest Tools</value>
+  </data>
+  <data name="Guest Tools を導入 / 同期" xml:space="preserve">
+    <value>安装 / 同步 Guest Tools</value>
+  </data>
+  <data name="Guest Tools（画像クリップボード / WebDAV 共有）" xml:space="preserve">
+    <value>Guest Tools（图像剪贴板 / WebDAV 共享）</value>
+  </data>
+  <data name="Mac へ導入 / 同期" xml:space="preserve">
+    <value>安装 / 同步到 Mac</value>
+  </data>
+  <data name="P + E コア" xml:space="preserve">
+    <value>P + E 核心</value>
+  </data>
+  <data name="P コアのみ" xml:space="preserve">
+    <value>仅 P 核心</value>
+  </data>
+  <data name="VM 識別子が取得できません。状態更新後に再試行してください。" xml:space="preserve">
+    <value>无法获取 VM 标识符，请刷新状态后重试。</value>
+  </data>
+  <data name="WebDAV 共有設定を保存しました。" xml:space="preserve">
+    <value>已保存 WebDAV 共享设置。</value>
+  </data>
+  <data name="macOS と共有するホストフォルダーを選択" xml:space="preserve">
+    <value>选择要与 macOS 共享的主机文件夹</value>
+  </data>
+  <data name="ハイブリッド CPU 固定・EcoQoS" xml:space="preserve">
+    <value>混合架构 CPU 绑定与 EcoQoS</value>
+  </data>
+  <data name="ハイブリッド CPU: P {0} / E {1} / LP-E {2} · 適用マスク: {3}" xml:space="preserve">
+    <value>混合 CPU: P {0} / E {1} / LP-E {2} · 应用掩码: {3}</value>
+  </data>
+  <data name="フォルダー・ホストドライブ共有 (WebDAV)" xml:space="preserve">
+    <value>文件夹与主机驱动器共享 (WebDAV)</value>
+  </data>
+  <data name="ホストドライブ共有（オプトイン・厳密に読み取り専用 / ボリューム GUID 固定）" xml:space="preserve">
+    <value>主机驱动器共享（需手动勾选 · 严格只读 / 卷 GUID 固定）</value>
+  </data>
+  <data name="共有フォルダーパス" xml:space="preserve">
+    <value>共享文件夹路径</value>
+  </data>
+  <data name="共有フォルダー設定" xml:space="preserve">
+    <value>共享文件夹设置</value>
+  </data>
+  <data name="共有フォルダー設定を保存" xml:space="preserve">
+    <value>保存共享文件夹设置</value>
+  </data>
+  <data name="共有名" xml:space="preserve">
+    <value>共享名称</value>
+  </data>
+  <data name="共有名は &quot;drives&quot; 以外のフォルダー名（記号 \ / : 不可）で入力してください。" xml:space="preserve">
+    <value>请输入除 "drives" 以外的共享名称（不能包含 \ / : 符号）。</value>
+  </data>
+  <data name="共有設定を保存" xml:space="preserve">
+    <value>保存共享设置</value>
+  </data>
+  <data name="削除" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="同じ共有名が既に登録されています。" xml:space="preserve">
+    <value>已存在同名的共享名称。</value>
+  </data>
+  <data name="均一 CPU: {0} 論理コア · 適用マスク: {1}" xml:space="preserve">
+    <value>对称 CPU: {0} 个逻辑核心 · 应用掩码: {1}</value>
+  </data>
+  <data name="存在するホストフォルダーを選択してください。" xml:space="preserve">
+    <value>请选择存在的主机文件夹。</value>
+  </data>
+  <data name="待ち受け中: http://127.0.0.1:{0}（ゲスト接続先 10.0.2.2）· フォルダー {1} / ドライブ {2}" xml:space="preserve">
+    <value>正在监听: http://127.0.0.1:{0}（客户机访问 10.0.2.2）· {1} 个文件夹 / {2} 个驱动器</value>
+  </data>
+  <data name="待ち受け中: http://127.0.0.1:{0}（ゲスト自動連携は NAT モードで有効）· フォルダー {1}" xml:space="preserve">
+    <value>正在监听: http://127.0.0.1:{0}（仅 NAT 模式下支持客户机自动联动）· {1} 个文件夹</value>
+  </data>
+  <data name="手動アフィニティマスク" xml:space="preserve">
+    <value>手动亲和性掩码</value>
+  </data>
+  <data name="手動マスク (Hex)" xml:space="preserve">
+    <value>手动掩码 (Hex)</value>
+  </data>
+  <data name="無効（OS 任せ）" xml:space="preserve">
+    <value>关闭（由系统调度）</value>
+  </data>
+  <data name="現在の空きコミット: {0} MiB · 推奨上限: {1} MiB" xml:space="preserve">
+    <value>当前可用提交内存: {0} MiB · 建议上限: {1} MiB</value>
+  </data>
+  <data name="自動（P コア優先）" xml:space="preserve">
+    <value>自动（优先 P 核心）</value>
+  </data>
+  <data name="読み取り専用" xml:space="preserve">
+    <value>只读</value>
+  </data>
+  <data name="読み書き可" xml:space="preserve">
+    <value>读写</value>
+  </data>
+  <data name="追加" xml:space="preserve">
+    <value>添加</value>
+  </data>
+  <data name="適用 / 保存" xml:space="preserve">
+    <value>应用 / 保存</value>
+  </data>
+  <data name="選択…" xml:space="preserve">
+    <value>浏览…</value>
+  </data>
+  <data name="シリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。" xml:space="preserve">
+    <value>将重新生成序列号、MLB、SystemUUID、ROM (MAC) 并重置 NVRAM。</value>
+  </data>
+  <data name="モデル「{0}」でシリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。" xml:space="preserve">
+    <value>将使用型号“{0}”重新生成序列号、MLB、SystemUUID、ROM (MAC) 并重置 NVRAM。</value>
+  </data>
+  <data name="Guest Tools 連携" xml:space="preserve">
+    <value>Guest Tools 联动</value>
+  </data>
 </root>

@@ -980,8 +980,8 @@ Details: </value>
   <data name="シャットダウン" xml:space="preserve">
     <value>Shut Down</value>
   </data>
-  <data name="シリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
-    <value>Update the serial number, MLB and ROM. SystemUUID is preserved.</value>
+  <data name="シリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。" xml:space="preserve">
+    <value>Regenerate the serial number, MLB, SystemUUID, and ROM (MAC), and reset NVRAM.</value>
   </data>
   <data name="シリアル番号" xml:space="preserve">
     <value>Serial Number</value>
@@ -2844,8 +2844,8 @@ Windows LAN may briefly disconnect and its IP address may change. Create the bri
   <data name="仮想ディスクの取り込み構成" xml:space="preserve">
     <value>Import disk profile</value>
   </data>
-  <data name="モデル「{0}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。" xml:space="preserve">
-    <value>Update serial, MLB, and ROM for model "{0}". SystemUUID is preserved.</value>
+  <data name="モデル「{0}」でシリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。" xml:space="preserve">
+    <value>Regenerate the serial number, MLB, SystemUUID, and ROM (MAC) for model "{0}", and reset NVRAM.</value>
   </data>
   <data name="macOS 仮想マシン" xml:space="preserve">
     <value>macOS Virtual Machines</value>
@@ -3015,5 +3015,125 @@ Prepare now and save your changes?</value>
   </data>
   <data name="USB 保存先の識別情報を取得できません。転送は開始しません。" xml:space="preserve">
     <value>Unable to retrieve target USB device identity. Forwarding will not start.</value>
+  </data>
+  <data name="127.0.0.1 限定・256bit トークン認証で macOS ~/ReimsShared へマウントします" xml:space="preserve">
+    <value>Mounts to macOS ~/ReimsShared over 127.0.0.1-only HTTP/WebDAV with 256-bit token auth</value>
+  </data>
+  <data name="CPU ピン留め設定を保存" xml:space="preserve">
+    <value>Save CPU Pinning Settings</value>
+  </data>
+  <data name="EcoQoS を無効化" xml:space="preserve">
+    <value>Disable EcoQoS</value>
+  </data>
+  <data name="Guest Tools のローカル連携（画像クリップボード / WebDAV 共有）は 127.0.0.1 限定のセキュリティ設計のため、NAT ネットワーク構成時に利用できます。" xml:space="preserve">
+    <value>Guest Tools local sync (image clipboard / WebDAV shares) binds 127.0.0.1 only for security and is available when using NAT networking.</value>
+  </data>
+  <data name="Guest Tools を macOS へ導入" xml:space="preserve">
+    <value>Install Guest Tools to macOS</value>
+  </data>
+  <data name="Guest Tools を導入 / 同期" xml:space="preserve">
+    <value>Install / Sync Guest Tools</value>
+  </data>
+  <data name="Guest Tools（画像クリップボード / WebDAV 共有）" xml:space="preserve">
+    <value>Guest Tools (Image Clipboard / WebDAV Sharing)</value>
+  </data>
+  <data name="Mac へ導入 / 同期" xml:space="preserve">
+    <value>Install / Sync to Mac</value>
+  </data>
+  <data name="P + E コア" xml:space="preserve">
+    <value>P + E cores</value>
+  </data>
+  <data name="P コアのみ" xml:space="preserve">
+    <value>P cores only</value>
+  </data>
+  <data name="VM 識別子が取得できません。状態更新後に再試行してください。" xml:space="preserve">
+    <value>Could not obtain the VM identifier. Refresh status and try again.</value>
+  </data>
+  <data name="WebDAV 共有設定を保存しました。" xml:space="preserve">
+    <value>Saved WebDAV sharing settings.</value>
+  </data>
+  <data name="macOS と共有するホストフォルダーを選択" xml:space="preserve">
+    <value>Select host folder to share with macOS</value>
+  </data>
+  <data name="ハイブリッド CPU 固定・EcoQoS" xml:space="preserve">
+    <value>Hybrid CPU Pinning &amp; EcoQoS</value>
+  </data>
+  <data name="ハイブリッド CPU: P {0} / E {1} / LP-E {2} · 適用マスク: {3}" xml:space="preserve">
+    <value>Hybrid CPU: P {0} / E {1} / LP-E {2} · Affinity mask: {3}</value>
+  </data>
+  <data name="フォルダー・ホストドライブ共有 (WebDAV)" xml:space="preserve">
+    <value>Folder &amp; Host Drive Sharing (WebDAV)</value>
+  </data>
+  <data name="ホストドライブ共有（オプトイン・厳密に読み取り専用 / ボリューム GUID 固定）" xml:space="preserve">
+    <value>Host Drive Sharing (Opt-in · Strictly Read-Only / Pinned by Volume GUID)</value>
+  </data>
+  <data name="共有フォルダーパス" xml:space="preserve">
+    <value>Shared folder path</value>
+  </data>
+  <data name="共有フォルダー設定" xml:space="preserve">
+    <value>Shared Folders...</value>
+  </data>
+  <data name="共有フォルダー設定を保存" xml:space="preserve">
+    <value>Save Shared Folders Configuration</value>
+  </data>
+  <data name="共有名" xml:space="preserve">
+    <value>Share name</value>
+  </data>
+  <data name="共有名は &quot;drives&quot; 以外のフォルダー名（記号 \ / : 不可）で入力してください。" xml:space="preserve">
+    <value>Enter a share name other than "drives" without \, / or : characters.</value>
+  </data>
+  <data name="共有設定を保存" xml:space="preserve">
+    <value>Save Sharing</value>
+  </data>
+  <data name="削除" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="同じ共有名が既に登録されています。" xml:space="preserve">
+    <value>A share with the same name is already listed.</value>
+  </data>
+  <data name="均一 CPU: {0} 論理コア · 適用マスク: {1}" xml:space="preserve">
+    <value>Uniform CPU: {0} logical cores · Affinity mask: {1}</value>
+  </data>
+  <data name="存在するホストフォルダーを選択してください。" xml:space="preserve">
+    <value>Select an existing host folder.</value>
+  </data>
+  <data name="待ち受け中: http://127.0.0.1:{0}（ゲスト接続先 10.0.2.2）· フォルダー {1} / ドライブ {2}" xml:space="preserve">
+    <value>Listening: http://127.0.0.1:{0} (guest endpoint 10.0.2.2) · {1} folder(s) / {2} drive(s)</value>
+  </data>
+  <data name="待ち受け中: http://127.0.0.1:{0}（ゲスト自動連携は NAT モードで有効）· フォルダー {1}" xml:space="preserve">
+    <value>Listening: http://127.0.0.1:{0} (guest sync available in NAT mode) · {1} folder(s)</value>
+  </data>
+  <data name="手動アフィニティマスク" xml:space="preserve">
+    <value>Manual Affinity Mask</value>
+  </data>
+  <data name="手動マスク (Hex)" xml:space="preserve">
+    <value>Manual Mask (Hex)</value>
+  </data>
+  <data name="無効（OS 任せ）" xml:space="preserve">
+    <value>Off (OS default)</value>
+  </data>
+  <data name="現在の空きコミット: {0} MiB · 推奨上限: {1} MiB" xml:space="preserve">
+    <value>Available commit memory: {0} MiB · Recommended limit: {1} MiB</value>
+  </data>
+  <data name="自動（P コア優先）" xml:space="preserve">
+    <value>Auto (Prefer P-cores)</value>
+  </data>
+  <data name="読み取り専用" xml:space="preserve">
+    <value>Read-Only</value>
+  </data>
+  <data name="読み書き可" xml:space="preserve">
+    <value>Read / Write</value>
+  </data>
+  <data name="追加" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="適用 / 保存" xml:space="preserve">
+    <value>Apply / Save</value>
+  </data>
+  <data name="選択…" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="Guest Tools 連携" xml:space="preserve">
+    <value>Guest Tools Integration</value>
   </data>
 </root>

@@ -1,13 +1,77 @@
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 namespace ReimsManager.Services;
 
-internal static class QmpClient
+internal static partial class QmpClient
 {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetShortPathNameW(string lpszLongPath, StringBuilder lpszShortPath, uint cchBuffer);
+
+    internal static string GetUnixSocketPath(string vmDirectory)
+    {
+        byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(vmDirectory).TrimEnd('\\', '/').ToLowerInvariant()));
+        string id = Convert.ToHexStringLower(digest.AsSpan(0, 8));
+        string tmp = Path.GetTempPath();
+        var sb = new StringBuilder(260);
+        uint n = GetShortPathNameW(tmp, sb, (uint)sb.Capacity);
+        string dir = (n > 0 && n < sb.Capacity) ? sb.ToString() : tmp;
+        string candidate = Path.Combine(dir, $"reims-qmp-{id}.sock");
+        if (Encoding.UTF8.GetByteCount(candidate) > 95 || candidate.Any(c => c > 0x7F)) {
+            string altDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Reims", "run");
+            Directory.CreateDirectory(altDir);
+            candidate = Path.Combine(altDir, $"r-{id}.sock");
+        }
+        return candidate;
+    }
+
+    internal static async Task<JsonDocument> ExecuteUnixAsync(string socketPath, string command, object? arguments = null, CancellationToken cancellation = default)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        var token = deadline.Token;
+        using var sock = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        await sock.ConnectAsync(new UnixDomainSocketEndPoint(socketPath), token).ConfigureAwait(false);
+        using var stream = new NetworkStream(sock, ownsSocket: false);
+        return await ExecuteOnStreamAsync(stream, command, arguments, token).ConfigureAwait(false);
+    }
+
+    internal static async Task<string?> WaitForResetOrShutdownEventUnixAsync(string socketPath, CancellationToken cancellation)
+    {
+        using var sock = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        await sock.ConnectAsync(new UnixDomainSocketEndPoint(socketPath), cancellation).ConfigureAwait(false);
+        using var stream = new NetworkStream(sock, ownsSocket: false);
+        using var reader = new StreamReader(stream, Encoding.UTF8, false, 1024, true);
+        using var writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, true) { AutoFlush = true, NewLine = "\n" };
+        using (var greeting = JsonDocument.Parse(await ReadLineAsync(reader, cancellation).ConfigureAwait(false))) {
+            if (!greeting.RootElement.TryGetProperty("QMP", out _)) return null;
+        }
+        string capId = Guid.NewGuid().ToString("N");
+        await writer.WriteLineAsync(JsonSerializer.Serialize(new { execute = "qmp_capabilities", id = capId }).AsMemory(), cancellation).ConfigureAwait(false);
+        while (!cancellation.IsCancellationRequested) {
+            string line = await ReadLineAsync(reader, cancellation).ConfigureAwait(false);
+            using var msg = JsonDocument.Parse(line);
+            var root = msg.RootElement;
+            if (root.TryGetProperty("event", out var evProp)) {
+                string? ev = evProp.GetString();
+                if (ev == "RESET") return "reset";
+                if (ev == "SHUTDOWN") {
+                    bool guest = root.TryGetProperty("data", out var data) &&
+                                 data.TryGetProperty("guest", out var g) && g.ValueKind == JsonValueKind.True;
+                    string? reason = root.TryGetProperty("data", out var d2) &&
+                                     d2.TryGetProperty("reason", out var r) ? r.GetString() : null;
+                    if (guest && reason == "guest-reset") return "reset";
+                    return reason ?? "shutdown";
+                }
+            }
+        }
+        return null;
+    }
     internal static Task<string> QueryStatusAsync(int port, CancellationToken cancellation = default) =>
         ExecuteAsync(port, "query-status", null, cancellation).ContinueWith(t => {
             using var doc = t.GetAwaiter().GetResult();
@@ -77,6 +141,11 @@ internal static class QmpClient
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, token).ConfigureAwait(false);
         using var stream = client.GetStream();
+        return await ExecuteOnStreamAsync(stream, command, arguments, token).ConfigureAwait(false);
+    }
+
+    private static async Task<JsonDocument> ExecuteOnStreamAsync(Stream stream, string command, object? arguments, CancellationToken token)
+    {
         using var reader = new StreamReader(stream, Encoding.UTF8, false, 1024, true);
         using var writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, true) { AutoFlush = true, NewLine = "\n" };
         using (var greeting = JsonDocument.Parse(await ReadLineAsync(reader, token).ConfigureAwait(false))) {

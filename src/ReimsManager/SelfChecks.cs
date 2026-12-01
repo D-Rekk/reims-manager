@@ -66,6 +66,7 @@ internal static class SelfChecks
         catch (InvalidDataException) { }
 
         await CheckNativeServicesAsync(folder);
+        await CheckIssue39ServicesAsync(folder);
     }
 
     private static async Task CheckNativeServicesAsync(string folder)
@@ -193,6 +194,25 @@ internal static class SelfChecks
         string diagResult = await Services.NativeStorageService.CollectLogsAsync(folder, "", screenshot: true);
         if (!diagResult.Contains("Local diagnostics:", StringComparison.Ordinal))
             throw new Exception("Native CollectLogsAsync failed without VM.");
+
+        for (int i = 0; i < 8; i++) {
+            string mac = Services.NativeOpenCoreService.GenerateRandomMac();
+            if (mac.StartsWith("52:54:00:", StringComparison.OrdinalIgnoreCase))
+                throw new Exception("GenerateRandomMac emitted QEMU OUI 52:54:00: " + mac);
+            byte firstByte = Convert.ToByte(mac[..2], 16);
+            if ((firstByte & 1) != 0)
+                throw new Exception("GenerateRandomMac emitted non-unicast MAC: " + mac);
+        }
+        string tmplVars = Path.Combine(nativeVm, "firmware", "OVMF_VARS.template.fd");
+        string activeVars = Path.Combine(nativeVm, "firmware", "OVMF_VARS.fd");
+        Directory.CreateDirectory(Path.GetDirectoryName(tmplVars)!);
+        File.WriteAllBytes(tmplVars, [0x41, 0x42, 0x43]);
+        File.WriteAllBytes(activeVars, [0x99, 0x99, 0x99]);
+        Services.NativeOpenCoreService.SyncIdentitySideEffects(folder, nativeVm, "3c:22:fb:01:02:03", tmplVars);
+        if (Services.AtomicFileStore.ReadVmConfig(nativeVm)["mac"]?.GetValue<string>() != "3c:22:fb:01:02:03")
+            throw new Exception("SyncIdentitySideEffects did not update config mac.");
+        if (!File.ReadAllBytes(activeVars).SequenceEqual(new byte[] { 0x41, 0x42, 0x43 }))
+            throw new Exception("SyncIdentitySideEffects did not reset OVMF_VARS.fd from template.");
     }
 
     private static void CheckUsbDriverResult(string folder)
@@ -257,6 +277,10 @@ internal static class SelfChecks
                 throw new Exception("Host cursor recovery is unavailable or bypasses the known-state policy.");
             foreach (string action in new[] { "EnableAppleAccount", "DisableAppleAccount" })
                 if (VmActionPolicy.CanRun(action, state, true, true)) throw new Exception("A retired version-specific account patch remains a UI action.");
+            if (VmActionPolicy.CanRun("SetCpuPinning", state, true, true) != (state is "stopped" or "shutdown" or "running" or "paused" or "prelaunch" or "suspended") ||
+                VmActionPolicy.CanRun("SetSharing", state, true, true) != (state is "stopped" or "shutdown" or "running" or "paused" or "prelaunch" or "suspended") ||
+                VmActionPolicy.CanRun("DeployGuestTools", state, true, true) != (state == "running"))
+                throw new Exception("Guest Tools / CPU pinning policy failed for " + state);
         }
         if (VmActionPolicy.CanRun("PowerOff", "paused", true, true) || VmActionPolicy.CanRun("Restart", "paused", true, true) ||
             VmActionPolicy.CanRun("ForceExit", "unknown", true, true) || !VmActionPolicy.CanRun("Resume", "paused", true, true))
@@ -431,7 +455,8 @@ internal static class SelfChecks
         File.WriteAllBytes(ggRomFile, [0x55, 0xaa]);
         if (!NativeStatusService.IsGoldenGateEngine(customEngine))
             throw new Exception("IsGoldenGateEngine failed to detect ReimsGraphics.rom");
-        var ggPinDoc = new JsonObject { ["schema"] = 1, ["id"] = "gg-engine-37ac03a0-0b4dff0c-1" };
+        var ggLock = AtomicFileStore.ReadJsonNode(NativeStatusService.ResolveScriptAssetPath("golden-gate-engine-lock.json")).AsObject();
+        var ggPinDoc = new JsonObject { ["schema"] = 1, ["id"] = ggLock["id"]?.GetValue<string>() ?? "gg-engine-37ac03a0-0b4dff0c-1" };
         if (NativeStatusService.ResolveMatchingEnginePin(ggPinDoc)["asset"]?.GetValue<string>() != "GoldenGateEngine-win-x64.zip")
             throw new Exception("ResolveMatchingEnginePin failed to match Golden Gate engine lock");
     }
@@ -468,5 +493,231 @@ internal static class SelfChecks
             } catch (IOException) when(error) { }
             await server.WaitAsync(TimeSpan.FromSeconds(5));
         } finally { listener.Stop(); }
+    }
+
+    private sealed class MockClipboardBridge : GuestToolsServer.IClipboardBridge
+    {
+        public string? Text;
+        public byte[]? Png;
+        public string? GetText() => Text;
+        public void SetText(string text) => Text = text;
+        public byte[]? GetPngImage() => Png;
+        public void SetPngImage(byte[] pngBytes) => Png = [.. pngBytes];
+    }
+
+    private static async Task CheckIssue39ServicesAsync(string folder)
+    {
+        // 1. Hybrid CPU topology (P + E + LP-E), auto/p_only/p_and_e/manual/off masks, recommended memory
+        var hybridCores = new (byte EfficiencyClass, ulong Group0Mask, bool HasSmt)[] {
+            (2, 0b0000_0011UL, true),
+            (2, 0b0000_1100UL, true),
+            (1, 0b0001_0000UL, false),
+            (1, 0b0010_0000UL, false),
+            (0, 0b1100_0000UL, false)
+        };
+        var topo = HostTopologyService.BuildTopology(hybridCores, 0b1111_1111UL);
+        if (!topo.IsHybrid || topo.PhysicalCount != 5 || topo.PLogicalCount != 4 || topo.ELogicalCount != 2 || topo.LpELogicalCount != 2 ||
+            topo.AllPMask != 0b0000_1111UL || topo.AllPEMask != 0b0011_1111UL)
+            throw new Exception("Hybrid CPU topology classification failed");
+        if (HostTopologyService.ComputeAffinityMask(topo, 4, "auto") != 0b0000_1111UL ||
+            HostTopologyService.ComputeAffinityMask(topo, 6, "auto") != 0b0011_1111UL ||
+            HostTopologyService.ComputeAffinityMask(topo, 8, "auto") != 0b1111_1111UL ||
+            HostTopologyService.ComputeAffinityMask(topo, 2, "p_only") != 0b0000_1111UL ||
+            HostTopologyService.ComputeAffinityMask(topo, 2, "p_and_e") != 0b0011_1111UL ||
+            HostTopologyService.ComputeAffinityMask(topo, 2, "manual", "0x5") != 0x5UL ||
+            HostTopologyService.ComputeAffinityMask(topo, 2, "off") != 0)
+            throw new Exception("Hybrid CPU affinity mask calculation failed");
+        try { HostTopologyService.ComputeAffinityMask(topo, 2, "manual", "0x0"); throw new Exception("Zero manual CPU mask was accepted"); }
+        catch (InvalidDataException) { }
+        var uniform = HostTopologyService.BuildTopology([(0, 0b0001UL, false), (0, 0b0010UL, false)], 0b0011UL);
+        if (uniform.IsHybrid || HostTopologyService.ComputeAffinityMask(uniform, 2, "auto") != 0)
+            throw new Exception("Uniform CPU auto pinning should defer to OS");
+
+        if (HostTopologyService.ComputeRecommendedMemoryMiB(8192) != 4096 ||
+            HostTopologyService.ComputeRecommendedMemoryMiB(16384) != 8192 ||
+            HostTopologyService.ComputeRecommendedMemoryMiB(65536) != 32768 ||
+            HostTopologyService.ComputeRecommendedMemoryMiB(131072) != 32768)
+            throw new Exception("Recommended host memory heuristic mismatch");
+        _ = HostTopologyService.HasWhvResetPartition;
+        var memSnap = HostTopologyService.QueryHostMemory();
+        if (memSnap.TotalPhysMiB <= 0 || memSnap.AvailCommitMiB < 0)
+            throw new Exception("Host memory query returned invalid metrics");
+
+        // 2. -no-reboot + AF_UNIX QMP args & real UnixDomainSocketEndPoint roundtrip
+        string qmpCheckVm = Path.Combine(folder, "日本語 VM");
+        string unixSockPath = QmpClient.GetUnixSocketPath(qmpCheckVm);
+        if (unixSockPath.Any(c => c > 0x7F) || Encoding.UTF8.GetByteCount(unixSockPath) > 95)
+            throw new Exception($"QmpClient.GetUnixSocketPath exceeded Windows AF_UNIX ASCII/length limits: {unixSockPath}");
+
+        string engineDir = Path.Combine(folder, "unix-qmp-engine");
+        string stateDir = Path.Combine(qmpCheckVm, "state");
+        Directory.CreateDirectory(engineDir);
+        Directory.CreateDirectory(stateDir);
+        var qmpCfg = new JsonObject {
+            ["schema"] = 1,
+            ["cpus"] = 4,
+            ["memory_mib"] = 4096,
+            ["cpu"] = "host",
+            ["mac"] = "52:54:00:12:34:56",
+            ["qmp_port"] = 4445,
+            ["ssh_port"] = 2222,
+            ["audio"] = "none",
+            ["resolution"] = "1920x1080",
+            ["rom"] = Path.Combine(engineDir, "efi-virtio.rom"),
+            ["firmware_code"] = Path.Combine(engineDir, "OVMF_CODE.fd"),
+            ["firmware_vars"] = Path.Combine(qmpCheckVm, "OVMF_VARS.fd"),
+            ["opencore"] = Path.Combine(qmpCheckVm, "OpenCore.img"),
+            ["active_disk"] = Path.Combine(qmpCheckVm, "macOS.qcow2"),
+            ["network"] = new JsonObject { ["mode"] = "nat" }
+        };
+        string runDir = Path.Combine(folder, "unix-qmp-run");
+        Directory.CreateDirectory(runDir);
+        string noRebootArgs = string.Join(" ", NativeGuestAndLaunchService.BuildQemuArguments(engineDir, qmpCheckVm, qmpCfg, runDir, paused: false, withoutInstaller: true, hideHostCursor: false, goldenGate: true, forceNoReboot: true));
+        if (!noRebootArgs.Contains("-no-reboot") || !noRebootArgs.Contains("-qmp unix:"))
+            throw new Exception("BuildQemuArguments(forceNoReboot: true) omitted -no-reboot or unix QMP");
+        string normalArgs = string.Join(" ", NativeGuestAndLaunchService.BuildQemuArguments(engineDir, qmpCheckVm, qmpCfg, runDir, paused: false, withoutInstaller: true, hideHostCursor: false, goldenGate: true, forceNoReboot: false));
+        if (normalArgs.Contains("-no-reboot") || normalArgs.Contains("-qmp unix:"))
+            throw new Exception("BuildQemuArguments(forceNoReboot: false) unexpectedly included -no-reboot");
+
+        string testSock = Path.Combine(Path.GetTempPath(), $"rm-qt-{Guid.NewGuid():N}"[..16] + ".sock");
+        if (File.Exists(testSock)) File.Delete(testSock);
+        using (var unixListener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified)) {
+            unixListener.Bind(new UnixDomainSocketEndPoint(testSock));
+            unixListener.Listen(2);
+            Task unixSrv = Task.Run(async () => {
+                for (int round = 0; round < 2; round++) {
+                    using Socket acc = await unixListener.AcceptAsync();
+                    using var stream = new NetworkStream(acc, ownsSocket: false);
+                    using var reader = new StreamReader(stream, Encoding.UTF8, false, 1024, true);
+                    using var writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, true) { AutoFlush = true, NewLine = "\n" };
+                    await writer.WriteLineAsync("{\"QMP\":{}}");
+                    using var capReq = JsonDocument.Parse(await reader.ReadLineAsync() ?? "");
+                    string capId = capReq.RootElement.GetProperty("id").GetString()!;
+                    await writer.WriteLineAsync(JsonSerializer.Serialize(new { @return = new { }, id = capId }));
+                    if (round == 0) {
+                        using var cmdReq = JsonDocument.Parse(await reader.ReadLineAsync() ?? "");
+                        string cmdId = cmdReq.RootElement.GetProperty("id").GetString()!;
+                        await writer.WriteLineAsync(JsonSerializer.Serialize(new { @return = new { ok = true }, id = cmdId }));
+                    } else {
+                        await writer.WriteLineAsync("{\"event\":\"SHUTDOWN\",\"data\":{\"guest\":true,\"reason\":\"guest-reset\"}}");
+                    }
+                }
+            });
+            try {
+                using var cmdRes = await QmpClient.ExecuteUnixAsync(testSock, "quit");
+                if (!cmdRes.RootElement.TryGetProperty("ok", out var okP) || !okP.GetBoolean())
+                    throw new Exception("ExecuteUnixAsync failed");
+                string? ev = await QmpClient.WaitForResetOrShutdownEventUnixAsync(testSock, CancellationToken.None);
+                if (ev != "reset")
+                    throw new Exception($"WaitForResetOrShutdownEventUnixAsync expected reset, got {ev}");
+                await unixSrv.WaitAsync(TimeSpan.FromSeconds(5));
+            } finally {
+                if (File.Exists(testSock)) File.Delete(testSock);
+            }
+        }
+
+        // 3. GuestToolsServer 127.0.0.1 HTTP + RFC 4918 WebDAV + Volume GUID + Junction security check
+        string shareBase = Path.Combine(folder, "guest-tools-shares");
+        string rwDir = Path.Combine(shareBase, "rw-work");
+        string roDir = Path.Combine(shareBase, "ro-ref");
+        string secretDir = Path.Combine(folder, "outside-secret");
+        Directory.CreateDirectory(rwDir);
+        Directory.CreateDirectory(roDir);
+        Directory.CreateDirectory(secretDir);
+        File.WriteAllText(Path.Combine(roDir, "readme.txt"), "hello readonly", Encoding.UTF8);
+        File.WriteAllText(Path.Combine(secretDir, "secret.txt"), "top-secret", Encoding.UTF8);
+
+        string junctionPath = Path.Combine(rwDir, "escape-junction");
+        using (var mkj = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{junctionPath}\" \"{secretDir}\"") {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
+        })!) {
+            await mkj.WaitForExitAsync();
+        }
+        if (Directory.Exists(junctionPath)) {
+            if (GuestToolsServer.ResolveSafePath(rwDir, ["escape-junction", "secret.txt"], allowMissingLeaf: false, out bool blockedRep) is not null || !blockedRep)
+                throw new Exception("GuestToolsServer failed to block NTFS junction reparse point traversal");
+        }
+
+        string winRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+        if (!GuestToolsServer.TryGetVolumeGuidForMountPoint(winRoot, out string sysVolGuid) ||
+            !GuestToolsServer.TryResolveVolumeGuidPath(sysVolGuid, out string resolvedRoot) ||
+            !string.Equals(resolvedRoot.TrimEnd('\\'), winRoot.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            throw new Exception("Volume GUID pinning roundtrip failed on system drive");
+
+        var clip = new MockClipboardBridge();
+        await using var gtServer = new GuestToolsServer(clip, fixedToken: null);
+        string testVmId = GuestToolsServer.ComputeVmId(qmpCheckVm);
+        string sysDriveLetter = winRoot.TrimEnd('\\', ':');
+        gtServer.RegisterVm(new GuestToolsServer.VmShareRegistration(
+            testVmId,
+            qmpCheckVm,
+            [
+                new GuestToolsServer.SharedFolderConfig("Work", rwDir, ReadOnly: false),
+                new GuestToolsServer.SharedFolderConfig("Refs", roDir, ReadOnly: true)
+            ],
+            [new GuestToolsServer.SharedDriveConfig(sysDriveLetter, sysVolGuid)]));
+
+        using var http = new System.Net.Http.HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{gtServer.Port}") };
+        var unauth = await http.GetAsync("/v1/status");
+        if (unauth.StatusCode != HttpStatusCode.Unauthorized)
+            throw new Exception($"Expected 401 for unauthenticated GuestTools call, got {unauth.StatusCode}");
+
+        http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", gtServer.Token);
+        var stResp = await http.GetAsync("/v1/status");
+        stResp.EnsureSuccessStatusCode();
+        string stJson = await stResp.Content.ReadAsStringAsync();
+        if (!stJson.Contains(testVmId, StringComparison.Ordinal))
+            throw new Exception("GuestTools /v1/status missing registered VM");
+
+        // Clipboard text + ETag 304
+        var txtPost = await http.PostAsync("/v1/clipboard/text", new System.Net.Http.ByteArrayContent(Encoding.UTF8.GetBytes("日本語コピー 📋")));
+        txtPost.EnsureSuccessStatusCode();
+        var txtGet = await http.GetAsync("/v1/clipboard/text");
+        if (await txtGet.Content.ReadAsStringAsync() != "日本語コピー 📋")
+            throw new Exception("GuestTools UTF-8 clipboard roundtrip failed");
+        var txtEtag = txtGet.Headers.ETag?.Tag ?? throw new Exception("Missing clipboard text ETag");
+        using (var condReq = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, "/v1/clipboard/text")) {
+            condReq.Headers.TryAddWithoutValidation("If-None-Match", txtEtag);
+            var condResp = await http.SendAsync(condReq);
+            if (condResp.StatusCode != HttpStatusCode.NotModified)
+                throw new Exception("Clipboard text If-None-Match did not return 304");
+        }
+
+        // Clipboard image reject non-PNG, accept valid PNG + ETag 304
+        var badPng = await http.PostAsync("/v1/clipboard/image", new System.Net.Http.ByteArrayContent(Encoding.ASCII.GetBytes("not-a-png")));
+        if (badPng.StatusCode != HttpStatusCode.BadRequest && badPng.StatusCode != HttpStatusCode.UnsupportedMediaType)
+            throw new Exception("GuestTools accepted non-PNG image payload");
+        byte[] samplePng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0];
+        (await http.PostAsync("/v1/clipboard/image", new System.Net.Http.ByteArrayContent(samplePng))).EnsureSuccessStatusCode();
+        var pngGet = await http.GetAsync("/v1/clipboard/image");
+        if (!(await pngGet.Content.ReadAsByteArrayAsync()).SequenceEqual(samplePng))
+            throw new Exception("GuestTools PNG image clipboard roundtrip failed");
+
+        // WebDAV PUT / GET / MKCOL / PROPFIND / read-only enforcement / drives read-only
+        (await http.PutAsync($"/dav/{testVmId}/Work/note.txt", new System.Net.Http.ByteArrayContent("guest-data"u8.ToArray()))).EnsureSuccessStatusCode();
+        if (await http.GetStringAsync($"/dav/{testVmId}/Work/note.txt") != "guest-data")
+            throw new Exception("WebDAV PUT/GET roundtrip failed");
+        var roPut = await http.PutAsync($"/dav/{testVmId}/Refs/blocked.txt", new System.Net.Http.ByteArrayContent("nope"u8.ToArray()));
+        if (roPut.StatusCode != HttpStatusCode.Forbidden)
+            throw new Exception("WebDAV allowed write on read-only share");
+        var drvPut = await http.PutAsync($"/dav/{testVmId}/drives/{sysDriveLetter}/blocked.txt", new System.Net.Http.ByteArrayContent("nope"u8.ToArray()));
+        if (drvPut.StatusCode != HttpStatusCode.Forbidden)
+            throw new Exception("WebDAV allowed write under read-only /drives/");
+        using (var infProp = new System.Net.Http.HttpRequestMessage(new System.Net.Http.HttpMethod("PROPFIND"), $"/dav/{testVmId}/")) {
+            infProp.Headers.TryAddWithoutValidation("Depth", "infinity");
+            var infResp = await http.SendAsync(infProp);
+            if (infResp.StatusCode != HttpStatusCode.Forbidden)
+                throw new Exception("WebDAV allowed Depth: infinity");
+        }
+        using (var propReq = new System.Net.Http.HttpRequestMessage(new System.Net.Http.HttpMethod("PROPFIND"), $"/dav/{testVmId}/")) {
+            propReq.Headers.TryAddWithoutValidation("Depth", "1");
+            var propResp = await http.SendAsync(propReq);
+            if ((int)propResp.StatusCode != 207)
+                throw new Exception($"Expected 207 Multi-Status, got {propResp.StatusCode}");
+            string xml = await propResp.Content.ReadAsStringAsync();
+            if (!xml.Contains($"/dav/{testVmId}/Work/", StringComparison.Ordinal) ||
+                !xml.Contains($"/dav/{testVmId}/drives/", StringComparison.Ordinal))
+                throw new Exception("WebDAV PROPFIND root listing missing Work or drives");
+        }
     }
 }

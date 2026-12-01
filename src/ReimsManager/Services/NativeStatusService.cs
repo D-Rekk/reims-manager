@@ -114,6 +114,21 @@ internal static partial class NativeStatusService
         string networkAdapter = networkNode?["adapter"]?.GetValue<string>() ?? "";
         string guestHost = networkNode?["guest_host"]?.GetValue<string>() ?? "";
         string uplinkId = networkNode?["physical_adapter_id"]?.GetValue<string>() ?? "";
+        var topo = HostTopologyService.GetTopology();
+        var memSnap = HostTopologyService.QueryHostMemory();
+        var (pinMode, pinMaskHex, pinDisableEco) = HostTopologyService.ReadPinningPolicy(config);
+        int vmCpus = config?["cpus"]?.GetValue<int>() ?? 8;
+        ulong resolvedPinMask = 0;
+        try { resolvedPinMask = HostTopologyService.ComputeAffinityMask(topo, vmCpus, pinMode, pinMaskHex); } catch { }
+        var hostDrivesJson = new JsonArray();
+        foreach (var hd in GuestToolsServer.EnumerateFixedHostDrives()) {
+            hostDrivesJson.Add(new JsonObject {
+                ["letter"] = hd.Letter,
+                ["volume_guid"] = hd.VolumeGuid,
+                ["label"] = hd.Label,
+                ["drive_format"] = hd.DriveFormat
+            });
+        }
 
         var result = new JsonObject {
             ["state"] = state,
@@ -123,12 +138,13 @@ internal static partial class NativeStatusService
             ["adapters"] = adaptersJson,
             ["runtime"] = runtimeAlive && runtime is not null ? runtime.DeepClone() : null,
             ["vm_directory"] = vmDirectory,
+            ["vm_id"] = string.IsNullOrWhiteSpace(vmDirectory) ? "" : GuestToolsServer.ComputeVmId(vmDirectory),
             ["host_cursor_hidden"] = hostCursorHidden,
             ["microphone"] = config?["microphone"]?.GetValue<bool>() ?? false,
             ["usb_backend"] = config?["usb_backend"]?.GetValue<string>() ?? "winusb",
             ["usb_backend_active"] = runtimeAlive ? runtime?["usb_backend"]?.DeepClone() : null,
             ["usb_usbdk_installed"] = usbdkInstalled,
-            ["cpus"] = config?["cpus"]?.GetValue<int>() ?? 8,
+            ["cpus"] = vmCpus,
             ["memory_mib"] = config?["memory_mib"]?.GetValue<int>() ?? 8192,
             ["disk_gib"] = config?["disk_gib"]?.GetValue<int>() ?? 128,
             ["disk"] = config?["active_disk"]?.GetValue<string>() ?? "",
@@ -141,7 +157,35 @@ internal static partial class NativeStatusService
             ["resolution"] = config?["resolution"]?.GetValue<string>() ?? "1920x1080",
             ["network"] = networkMode,
             ["network_forwarder"] = GetWifiStatusNode(vmDirectory, config, runtimeAlive ? runtime : null, adaptersList),
-            ["iso"] = config?["iso"]?.GetValue<string>() ?? ""
+            ["iso"] = config?["iso"]?.GetValue<string>() ?? "",
+            ["whv_reset_partition"] = HostTopologyService.HasWhvResetPartition,
+            ["host_topology"] = new JsonObject {
+                ["physical_count"] = topo.PhysicalCount,
+                ["total_logical"] = topo.TotalLogical,
+                ["p_count"] = topo.PLogicalCount,
+                ["e_count"] = topo.ELogicalCount,
+                ["lpe_count"] = topo.LpELogicalCount,
+                ["is_hybrid"] = topo.IsHybrid,
+                ["system_mask"] = $"0x{topo.SystemMask:x}",
+                ["all_p_mask"] = $"0x{topo.AllPMask:x}",
+                ["all_pe_mask"] = $"0x{topo.AllPEMask:x}"
+            },
+            ["host_memory"] = new JsonObject {
+                ["total_phys_mib"] = memSnap.TotalPhysMiB,
+                ["avail_phys_mib"] = memSnap.AvailPhysMiB,
+                ["total_commit_mib"] = memSnap.TotalCommitMiB,
+                ["avail_commit_mib"] = memSnap.AvailCommitMiB,
+                ["recommended_mib"] = memSnap.RecommendedMiB
+            },
+            ["cpu_pinning"] = new JsonObject {
+                ["mode"] = pinMode,
+                ["mask"] = pinMaskHex,
+                ["disable_ecoqos"] = pinDisableEco,
+                ["resolved_mask"] = $"0x{resolvedPinMask:x}"
+            },
+            ["shared_folders"] = config?["shared_folders"] is JsonArray sf ? sf.DeepClone() : new JsonArray(),
+            ["shared_drives"] = config?["shared_drives"] is JsonArray sd ? sd.DeepClone() : new JsonArray(),
+            ["host_drives"] = hostDrivesJson
         };
         return result.ToJsonString();
     }
@@ -409,12 +453,14 @@ internal static partial class NativeStatusService
             ["action"] = "InstallUsbDk"
         });
 
-        bool planFits = availableMemMiB >= memoryMiB + 1024 && cpus <= logicalCpus;
+        var hostMem = HostTopologyService.QueryHostMemory();
+        bool commitFits = hostMem.AvailCommitMiB >= memoryMiB + 512;
+        bool planFits = availableMemMiB >= memoryMiB + 1024 && commitFits && cpus <= logicalCpus;
         checks.Add(new JsonObject {
             ["id"] = "capacity", ["label"] = "VM memory / CPU plan", ["required"] = false, ["ready"] = planFits,
             ["message"] = planFits
-                ? $"空き RAM {availableMemMiB} MiB。計画 {memoryMiB} MiB / {cpus} vCPU を起動できます。"
-                : $"空き RAM {availableMemMiB} MiB / ホスト {logicalCpus} 論理 CPU。計画 {memoryMiB} MiB / {cpus} vCPU は保存できますが、自動起動の前に RAM を確保するか割り当てを下げてください。ホスト用に 1024 MiB を残します。"
+                ? $"空き RAM {availableMemMiB} MiB / コミット残 {hostMem.AvailCommitMiB} MiB（推奨上限 {hostMem.RecommendedMiB} MiB）。計画 {memoryMiB} MiB / {cpus} vCPU を起動できます。"
+                : $"空き RAM {availableMemMiB} MiB / コミット残 {hostMem.AvailCommitMiB} MiB / ホスト {logicalCpus} 論理 CPU。計画 {memoryMiB} MiB / {cpus} vCPU は推奨 {hostMem.RecommendedMiB} MiB に合わせて調整するか、空きメモリを確保してください。"
         });
 
         bool ready = checks.All(node => {
@@ -431,6 +477,8 @@ internal static partial class NativeStatusService
                 ["cpus"] = cpus,
                 ["memory_mib"] = memoryMiB,
                 ["available_memory_mib"] = availableMemMiB,
+                ["available_commit_mib"] = hostMem.AvailCommitMiB,
+                ["recommended_memory_mib"] = hostMem.RecommendedMiB,
                 ["start_ready"] = ready && !restartRequired && planFits
             }
         }.ToJsonString();

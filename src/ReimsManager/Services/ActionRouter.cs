@@ -269,6 +269,47 @@ internal static class ActionRouter
                     GetArg(arguments, "-GuestHost"),
                     GetArg(arguments, "-PhysicalAdapter"),
                     cancellation);
+            case "SetCpuPinning": {
+                string mode = GetArg(arguments, "-Mode", "auto");
+                string mask = GetArg(arguments, "-Mask");
+                bool disableEco = !HasSwitch(arguments, "-AllowEcoQos");
+                return NativeVmControlService.SetCpuPinningAsync(vmDirectory, mode, mask, disableEco, cancellation);
+            }
+            case "SetSharing": {
+                var doc = JsonNode.Parse(input ?? "{}")?.AsObject() ?? new JsonObject();
+                var folders = new List<GuestToolsServer.SharedFolderConfig>();
+                if (doc["folders"] is JsonArray fArr) {
+                    foreach (var n in fArr) {
+                        if (n is not JsonObject o) continue;
+                        folders.Add(new GuestToolsServer.SharedFolderConfig(
+                            o["name"]?.GetValue<string>() ?? "",
+                            o["path"]?.GetValue<string>() ?? "",
+                            o["read_only"]?.GetValue<bool>() ?? false));
+                    }
+                }
+                var drives = new List<string>();
+                if (doc["drives"] is JsonArray dArr) {
+                    foreach (var n in dArr) {
+                        string? letter = n?.GetValue<string>();
+                        if (!string.IsNullOrWhiteSpace(letter)) drives.Add(letter);
+                    }
+                }
+                return NativeVmControlService.SetSharingAsync(vmDirectory, folders, drives, cancellation);
+            }
+            case "DeployGuestTools": {
+                var doc = JsonNode.Parse(input ?? "{}")?.AsObject() ?? throw new InvalidDataException("Missing Guest Tools configuration payload.");
+                string url = doc["url"]?.GetValue<string>() ?? throw new InvalidDataException("Missing Guest Tools URL.");
+                string token = doc["token"]?.GetValue<string>() ?? throw new InvalidDataException("Missing Guest Tools token.");
+                string vmId = doc["vm_id"]?.GetValue<string>() ?? throw new InvalidDataException("Missing Guest Tools VM ID.");
+                var mounts = new List<string>();
+                if (doc["mount_paths"] is JsonArray mArr) {
+                    foreach (var n in mArr) {
+                        string? p = n?.GetValue<string>();
+                        if (!string.IsNullOrWhiteSpace(p)) mounts.Add(p);
+                    }
+                }
+                return NativeVmControlService.DeployGuestToolsAsync(vmDirectory, url, token, vmId, mounts, cancellation);
+            }
             default:
                 return null;
         }

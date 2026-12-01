@@ -894,4 +894,136 @@
   <data name="設定ファイルの場所" xml:space="preserve">
     <value>구성 파일 위치</value>
   </data>
+  <data name="127.0.0.1 限定・256bit トークン認証で macOS ~/ReimsShared へマウントします" xml:space="preserve">
+    <value>127.0.0.1 전용 및 256비트 토큰 인증으로 macOS ~/ReimsShared에 마운트합니다</value>
+  </data>
+  <data name="CPU ピン留め設定を保存" xml:space="preserve">
+    <value>CPU 고정 설정 저장</value>
+  </data>
+  <data name="EcoQoS を無効化" xml:space="preserve">
+    <value>EcoQoS 비활성화</value>
+  </data>
+  <data name="Golden Gate PoC 設定を解除" xml:space="preserve">
+    <value>Golden Gate 프로필 해제</value>
+  </data>
+  <data name="Golden Gate PoC 設定を適用" xml:space="preserve">
+    <value>Golden Gate 프로필 적용</value>
+  </data>
+  <data name="Guest Tools のローカル連携（画像クリップボード / WebDAV 共有）は 127.0.0.1 限定のセキュリティ設計のため、NAT ネットワーク構成時に利用できます。" xml:space="preserve">
+    <value>Guest Tools 로컬 연동(이미지 클립보드 / WebDAV 공유)은 보안을 위해 127.0.0.1만 바인딩하므로 NAT 네트워크 구성 시 사용할 수 있습니다.</value>
+  </data>
+  <data name="Guest Tools を macOS へ導入" xml:space="preserve">
+    <value>macOS에 Guest Tools 설치</value>
+  </data>
+  <data name="Guest Tools を導入 / 同期" xml:space="preserve">
+    <value>Guest Tools 설치 / 동기화</value>
+  </data>
+  <data name="Guest Tools（画像クリップボード / WebDAV 共有）" xml:space="preserve">
+    <value>Guest Tools (이미지 클립보드 / WebDAV 공유)</value>
+  </data>
+  <data name="Mac へ導入 / 同期" xml:space="preserve">
+    <value>Mac에 설치 / 동기화</value>
+  </data>
+  <data name="P + E コア" xml:space="preserve">
+    <value>P + E 코어</value>
+  </data>
+  <data name="P コアのみ" xml:space="preserve">
+    <value>P 코어만</value>
+  </data>
+  <data name="VM 識別子が取得できません。状態更新後に再試行してください。" xml:space="preserve">
+    <value>VM 식별자를 가져올 수 없습니다. 상태를 새로 고친 후 다시 시도하세요.</value>
+  </data>
+  <data name="WebDAV 共有設定を保存しました。" xml:space="preserve">
+    <value>WebDAV 공유 설정을 저장했습니다.</value>
+  </data>
+  <data name="macOS と共有するホストフォルダーを選択" xml:space="preserve">
+    <value>macOS와 공유할 호스트 폴더 선택</value>
+  </data>
+  <data name="ハイブリッド CPU 固定・EcoQoS" xml:space="preserve">
+    <value>하이브리드 CPU 고정 · EcoQoS</value>
+  </data>
+  <data name="ハイブリッド CPU: P {0} / E {1} / LP-E {2} · 適用マスク: {3}" xml:space="preserve">
+    <value>하이브리드 CPU: P {0} / E {1} / LP-E {2} · 적용 마스크: {3}</value>
+  </data>
+  <data name="フォルダー・ホストドライブ共有 (WebDAV)" xml:space="preserve">
+    <value>폴더 · 호스트 드라이브 공유 (WebDAV)</value>
+  </data>
+  <data name="ホストドライブ共有（オプトイン・厳密に読み取り専用 / ボリューム GUID 固定）" xml:space="preserve">
+    <value>호스트 드라이브 공유(선택 참여 · 엄격한 읽기 전용 / 볼륨 GUID 고정)</value>
+  </data>
+  <data name="共有フォルダーパス" xml:space="preserve">
+    <value>공유 폴더 경로</value>
+  </data>
+  <data name="共有フォルダー設定" xml:space="preserve">
+    <value>공유 폴더 설정</value>
+  </data>
+  <data name="共有フォルダー設定を保存" xml:space="preserve">
+    <value>공유 폴더 설정 저장</value>
+  </data>
+  <data name="共有名" xml:space="preserve">
+    <value>공유 이름</value>
+  </data>
+  <data name="共有名は &quot;drives&quot; 以外のフォルダー名（記号 \ / : 不可）で入力してください。" xml:space="preserve">
+    <value>공유 이름은 "drives"가 아닌 폴더 이름(\, /, : 제외)으로 입력하세요.</value>
+  </data>
+  <data name="共有設定を保存" xml:space="preserve">
+    <value>공유 설정 저장</value>
+  </data>
+  <data name="削除" xml:space="preserve">
+    <value>삭제</value>
+  </data>
+  <data name="同じ共有名が既に登録されています。" xml:space="preserve">
+    <value>같은 공유 이름이 이미 등록되어 있습니다.</value>
+  </data>
+  <data name="均一 CPU: {0} 論理コア · 適用マスク: {1}" xml:space="preserve">
+    <value>균일 CPU: {0} 논리 코어 · 적용 마스크: {1}</value>
+  </data>
+  <data name="存在するホストフォルダーを選択してください。" xml:space="preserve">
+    <value>존재하는 호스트 폴더를 선택하세요.</value>
+  </data>
+  <data name="待ち受け中: http://127.0.0.1:{0}（ゲスト接続先 10.0.2.2）· フォルダー {1} / ドライブ {2}" xml:space="preserve">
+    <value>수신 대기 중: http://127.0.0.1:{0} (게스트 대상 10.0.2.2) · 폴더 {1} / 드라이브 {2}</value>
+  </data>
+  <data name="待ち受け中: http://127.0.0.1:{0}（ゲスト自動連携は NAT モードで有効）· フォルダー {1}" xml:space="preserve">
+    <value>수신 대기 중: http://127.0.0.1:{0} (게스트 자동 연동은 NAT 모드에서 사용 가능) · 폴더 {1}</value>
+  </data>
+  <data name="手動アフィニティマスク" xml:space="preserve">
+    <value>수동 선호도 마스크</value>
+  </data>
+  <data name="手動マスク (Hex)" xml:space="preserve">
+    <value>수동 마스크 (Hex)</value>
+  </data>
+  <data name="無効（OS 任せ）" xml:space="preserve">
+    <value>사용 안 함 (OS 기본값)</value>
+  </data>
+  <data name="現在の空きコミット: {0} MiB · 推奨上限: {1} MiB" xml:space="preserve">
+    <value>현재 사용 가능한 커밋 메모리: {0} MiB · 권장 상한: {1} MiB</value>
+  </data>
+  <data name="自動（P コア優先）" xml:space="preserve">
+    <value>자동 (P 코어 우선)</value>
+  </data>
+  <data name="読み取り専用" xml:space="preserve">
+    <value>읽기 전용</value>
+  </data>
+  <data name="読み書き可" xml:space="preserve">
+    <value>읽기/쓰기</value>
+  </data>
+  <data name="追加" xml:space="preserve">
+    <value>추가</value>
+  </data>
+  <data name="適用 / 保存" xml:space="preserve">
+    <value>적용 / 저장</value>
+  </data>
+  <data name="選択…" xml:space="preserve">
+    <value>선택…</value>
+  </data>
+  <data name="シリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。" xml:space="preserve">
+    <value>시리얼, MLB, SystemUUID, ROM(MAC)을 다시 생성하고 NVRAM을 초기화합니다.</value>
+  </data>
+  <data name="モデル「{0}」でシリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。" xml:space="preserve">
+    <value>모델 "{0}"으로 시리얼, MLB, SystemUUID, ROM(MAC)을 다시 생성하고 NVRAM을 초기화합니다.</value>
+  </data>
+  <data name="Guest Tools 連携" xml:space="preserve">
+    <value>Guest Tools 연동</value>
+  </data>
 </root>

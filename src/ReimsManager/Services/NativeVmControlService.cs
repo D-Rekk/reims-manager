@@ -54,6 +54,7 @@ internal static partial class NativeVmControlService
 
     internal static async Task<string> PowerOffAsync(string vmDirectory, CancellationToken cancellation = default)
     {
+        NativeGuestAndLaunchService.CancelColdRebootMonitor(vmDirectory);
         await InvokeGuestControlAsync(vmDirectory, "-h", null, null, cancellation).ConfigureAwait(false);
         return await StopVmAsync(vmDirectory, exitQemu: false, force: false, cancellation).ConfigureAwait(false);
     }
@@ -63,6 +64,7 @@ internal static partial class NativeVmControlService
 
     internal static async Task<string> ExitAsync(string vmDirectory, CancellationToken cancellation = default)
     {
+        NativeGuestAndLaunchService.CancelColdRebootMonitor(vmDirectory);
         var (_, alive, port) = ReadLiveRuntime(vmDirectory);
         if (alive) {
             string state = await QmpClient.QueryStatusAsync(port, cancellation).ConfigureAwait(false);
@@ -72,8 +74,11 @@ internal static partial class NativeVmControlService
         return await StopVmAsync(vmDirectory, exitQemu: true, force: false, cancellation).ConfigureAwait(false);
     }
 
-    internal static Task<string> ForceExitAsync(string vmDirectory, CancellationToken cancellation = default) =>
-        StopVmAsync(vmDirectory, exitQemu: true, force: true, cancellation);
+    internal static Task<string> ForceExitAsync(string vmDirectory, CancellationToken cancellation = default)
+    {
+        NativeGuestAndLaunchService.CancelColdRebootMonitor(vmDirectory);
+        return StopVmAsync(vmDirectory, exitQemu: true, force: true, cancellation);
+    }
 
     internal static Task<string> SetHostCursorAsync(string vmDirectory, bool hidden, CancellationToken cancellation = default) =>
         Task.Run(() => {
@@ -530,6 +535,143 @@ internal static partial class NativeVmControlService
         var mem = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         if (!GlobalMemoryStatusEx(ref mem)) throw new InvalidOperationException("Cannot query host memory.");
         return cpus <= Environment.ProcessorCount && (ulong)memoryMiB * 1024UL * 1024UL < mem.TotalPhys;
+    }
+
+    internal static Task<string> SetCpuPinningAsync(
+        string vmDirectory,
+        string mode,
+        string? customMaskHex,
+        bool disableEcoQos,
+        CancellationToken cancellation = default)
+    {
+        string normalized = HostTopologyService.NormalizeMode(mode);
+        var topo = HostTopologyService.GetTopology();
+        return Task.Run(() => AtomicFileStore.WithNamedMutex(
+            $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
+            5000,
+            "Another VM operation is in progress. Wait for it to finish, then retry.",
+            () => {
+                cancellation.ThrowIfCancellationRequested();
+                var config = ReadVmConfig(vmDirectory);
+                int vCpus = config["cpus"]?.GetValue<int>() ?? Environment.ProcessorCount;
+                ulong resolved = HostTopologyService.ComputeAffinityMask(topo, vCpus, normalized, customMaskHex);
+                config["cpu_pinning"] = new JsonObject {
+                    ["mode"] = normalized,
+                    ["mask"] = customMaskHex?.Trim() ?? "",
+                    ["disable_ecoqos"] = disableEcoQos
+                };
+                AtomicFileStore.WriteJsonAtomic(Path.Combine(vmDirectory, "state", "config.json"), config, vmDirectory, vmDirectory);
+
+                var (runtime, alive, _) = ReadLiveRuntime(vmDirectory);
+                if (alive && runtime is not null) {
+                    int pid = runtime["pid"]?.GetValue<int>() ?? 0;
+                    long ticks = runtime["start_ticks"]?.GetValue<long>() ?? 0;
+                    var applied = HostTopologyService.ApplyToProcess(pid, ticks, resolved, disableEcoQos);
+                    return $"CPU 割り当てを保存し、実行中の VM へ即時適用しました ({applied.Message})。";
+                }
+                return $"CPU 割り当て設定を保存しました (mode={normalized}, mask=0x{resolved:x})。次回起動時に適用します。";
+            }), cancellation);
+    }
+
+    internal static (List<GuestToolsServer.SharedFolderConfig> Folders, List<GuestToolsServer.SharedDriveConfig> Drives) ReadSharingConfig(JsonObject? config)
+    {
+        var folders = new List<GuestToolsServer.SharedFolderConfig>();
+        if (config?["shared_folders"] is JsonArray fArr) {
+            foreach (var n in fArr) {
+                if (n is not JsonObject o) continue;
+                string name = o["name"]?.GetValue<string>() ?? "";
+                string path = o["path"]?.GetValue<string>() ?? "";
+                bool ro = o["read_only"]?.GetValue<bool>() ?? false;
+                if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(path))
+                    folders.Add(new GuestToolsServer.SharedFolderConfig(name, path, ro));
+            }
+        }
+        var drives = new List<GuestToolsServer.SharedDriveConfig>();
+        if (config?["shared_drives"] is JsonArray dArr) {
+            foreach (var n in dArr) {
+                if (n is not JsonObject o) continue;
+                string name = o["name"]?.GetValue<string>() ?? "";
+                string guid = o["volume_guid"]?.GetValue<string>() ?? "";
+                if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(guid))
+                    drives.Add(new GuestToolsServer.SharedDriveConfig(name, guid));
+            }
+        }
+        return (folders, drives);
+    }
+
+    internal static Task<string> SetSharingAsync(
+        string vmDirectory,
+        IReadOnlyList<GuestToolsServer.SharedFolderConfig> folders,
+        IReadOnlyList<string> optedInDriveLetters,
+        CancellationToken cancellation = default)
+    {
+        var folderArray = new JsonArray();
+        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in folders) {
+            string name = f.Name.Trim();
+            string path = Path.GetFullPath(f.Path.Trim());
+            if (string.IsNullOrEmpty(name) || name is "." or ".." || string.Equals(name, "drives", StringComparison.OrdinalIgnoreCase) ||
+                name.IndexOfAny(['\\', '/', ':']) >= 0)
+                throw new InvalidDataException($"共有フォルダー名が不正です: {f.Name}");
+            if (!seenNames.Add(name))
+                throw new InvalidDataException($"共有フォルダー名が重複しています: {name}");
+            if (!Directory.Exists(path))
+                throw new DirectoryNotFoundException($"共有フォルダーが存在しません: {path}");
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException($"シンボリックリンク・ジャンクション自体は共有できません: {path}");
+            folderArray.Add(new JsonObject {
+                ["name"] = name,
+                ["path"] = path,
+                ["read_only"] = f.ReadOnly
+            });
+        }
+
+        var driveArray = new JsonArray();
+        var seenDrives = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string rawLetter in optedInDriveLetters) {
+            string letter = rawLetter.Trim().TrimEnd(':', '\\', '/').ToUpperInvariant();
+            if (letter.Length != 1 || letter[0] < 'A' || letter[0] > 'Z' || !seenDrives.Add(letter)) continue;
+            if (!GuestToolsServer.TryGetVolumeGuidForMountPoint($"{letter}:\\", out string volumeGuid))
+                throw new InvalidOperationException($"ドライブ {letter}: のボリューム GUID を取得できません。準備ができているか確認してください。");
+            driveArray.Add(new JsonObject {
+                ["name"] = letter,
+                ["volume_guid"] = volumeGuid
+            });
+        }
+
+        return Task.Run(() => AtomicFileStore.WithNamedMutex(
+            $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
+            5000,
+            "Another VM operation is in progress. Wait for it to finish, then retry.",
+            () => {
+                cancellation.ThrowIfCancellationRequested();
+                var config = ReadVmConfig(vmDirectory);
+                config["shared_folders"] = folderArray;
+                config["shared_drives"] = driveArray;
+                AtomicFileStore.WriteJsonAtomic(Path.Combine(vmDirectory, "state", "config.json"), config, vmDirectory, vmDirectory);
+                return $"共有設定を保存しました（フォルダー {folderArray.Count} 件、読み取り専用ドライブ {driveArray.Count} 件）。";
+            }), cancellation);
+    }
+
+    internal static async Task<string> DeployGuestToolsAsync(
+        string vmDirectory,
+        string toolsBaseUrl,
+        string token,
+        string vmId,
+        IReadOnlyList<string> mountPaths,
+        CancellationToken cancellation = default)
+    {
+        byte[] source = File.ReadAllBytes(NativeStatusService.ResolveScriptAssetPath("guest-tools-agent.py"));
+        string scriptB64 = Convert.ToBase64String(source);
+        var payload = new JsonObject {
+            ["schema"] = 1,
+            ["url"] = toolsBaseUrl,
+            ["token"] = token,
+            ["vm_id"] = vmId,
+            ["mount_paths"] = new JsonArray(mountPaths.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray())
+        }.ToJsonString();
+        string command = $"/usr/bin/env python3 -c 'import base64,sys;exec(compile(base64.b64decode(\"{scriptB64}\"),\"reims-guest-tools\",\"exec\"))' --install";
+        return await InvokeGuestControlAsync(vmDirectory, "", command, payload, cancellation).ConfigureAwait(false);
     }
 
     private static void AssertVmStopped(string vmDirectory)

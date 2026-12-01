@@ -42,7 +42,7 @@ public partial class MainWindow : Window
         if (warning is not null) ShowError(warning);
         Loaded += async (_, _) => { if (!selfTest) { LoadLibrary(); await RefreshState(); timer.Start(); } };
         timer.Tick += async (_, _) => { if (!busy) await RefreshState(false); };
-        Closed += (_, _) => { timer.Stop(); clipboardTimer.Stop(); usbLivePollTimer?.Stop(); clipboardCancel.Cancel(); statusCancellation.Cancel(); ConsoleView.Detach(); };
+        Closed += (_, _) => { timer.Stop(); clipboardTimer.Stop(); usbLivePollTimer?.Stop(); clipboardCancel.Cancel(); statusCancellation.Cancel(); DisposeGuestToolsServer(); ConsoleView.Detach(); };
     }
 
     private async Task<string> Execute(string action, string[] arguments, bool elevate = false, string? input = null, CancellationToken cancellation = default)
@@ -222,6 +222,7 @@ public partial class MainWindow : Window
                             Fill(Tap, taps, true); Fill(BridgeTap, taps, true);
                         } finally { loadingHardware = false; }
                         RebaseNetworkDraft();
+                        bool reloadGuestTools = !loadedHardware;
                         if (!loadedHardware && !hardwareDirty) {
                             if (latest.GetProperty("prepared").GetBoolean()) LoadHardware();
                             loadedHardware = true;
@@ -230,6 +231,7 @@ public partial class MainWindow : Window
                             ? UiText.Format($"{latest.GetProperty("cpus")} vCPU  ·  {latest.GetProperty("memory_mib").GetDouble() / 1024:0.###} GiB メモリ  ·  {latest.GetProperty("disk_gib")} GiB ディスク  ·  {latest.GetProperty("resolution").GetString()}")
                             : UiText.T("仮想ディスクはまだ準備されていません");
                         UpdateOverviewSummary();
+                        ApplyGuestToolsState(reloadGuestTools);
                     }
                     UpdateConsole(); UpdatePowerControls();
                 } catch (Exception error) {
@@ -417,6 +419,7 @@ public partial class MainWindow : Window
         foreach (var button in LogicalChildren<Button>(Tabs).Where(x => x.Tag?.ToString() == "SnapshotRestore"))
             button.IsEnabled &= Snapshots.SelectedIndex >= 0;
         UpdateUsbControls();
+        UpdateGuestToolsControls();
 
         ConsoleHeading.Text = currentState switch {
             "stopped" => UiText.T("起動する準備ができました"),
@@ -613,8 +616,8 @@ public partial class MainWindow : Window
         string model = IdentityModel.Text.Trim();
         string[] args = string.IsNullOrWhiteSpace(model) ? [] : ["-Model", model];
         string prompt = string.IsNullOrWhiteSpace(model)
-            ? UiText.T("シリアル・MLB・ROM を更新します。SystemUUID は保持します。")
-            : UiText.Format($"モデル「{model}」でシリアル・MLB・ROM を更新します。SystemUUID は保持します。");
+            ? UiText.T("シリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。")
+            : UiText.Format($"モデル「{model}」でシリアル・MLB・SystemUUID・ROM（MAC）を再生成し、NVRAM を初期化します。");
         if (Confirm(prompt) && await Operate("GenerateIdentity", args)) await ReadIdentity();
     }
     private async void EnableWhpx(object sender, RoutedEventArgs e) => await Operate("EnableWhpx", [], true);
