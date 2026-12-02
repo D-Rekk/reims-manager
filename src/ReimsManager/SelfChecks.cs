@@ -657,7 +657,8 @@ internal static class SelfChecks
             ],
             [new GuestToolsServer.SharedDriveConfig(sysDriveLetter, sysVolGuid)]));
 
-        using var http = new System.Net.Http.HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{gtServer.Port}") };
+        using var httpHandler = new System.Net.Http.HttpClientHandler { UseProxy = false };
+        using var http = new System.Net.Http.HttpClient(httpHandler) { BaseAddress = new Uri($"http://127.0.0.1:{gtServer.Port}") };
         var unauth = await http.GetAsync("/v1/status");
         if (unauth.StatusCode != HttpStatusCode.Unauthorized)
             throw new Exception($"Expected 401 for unauthenticated GuestTools call, got {unauth.StatusCode}");
