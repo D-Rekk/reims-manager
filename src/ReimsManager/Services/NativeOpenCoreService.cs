@@ -29,6 +29,95 @@ internal static partial class NativeOpenCoreService
         ("CryptexFixup", "1.0.5", "25041d94a0fe9a0261caf0ba89b36dfcb21682bf3c697a34bcaddc839576ab30")
     ];
 
+    internal sealed record GoldenGateModelPreset(string Model, string DisplayName);
+    internal sealed record GeneratedSmbiosIdentity(string Model, string Serial, string Mlb, string Uuid, string Rom, string Mac)
+    {
+        internal string ToIdentityJson() => new JsonObject {
+            ["model"] = Model,
+            ["serial"] = Serial,
+            ["mlb"] = Mlb,
+            ["uuid"] = Uuid,
+            ["rom"] = Rom
+        }.ToJsonString();
+    }
+
+    internal static readonly GoldenGateModelPreset[] GoldenGateSafeModels = [
+        new("MacBookPro16,1", "MacBook Pro 16\" (2019 · 推奨 / 安定動作)"),
+        new("MacBookPro16,2", "MacBook Pro 13\" (2020 · Intel Iris Plus)"),
+        new("iMac20,1", "iMac 27\" (2020 · 標準リファレンス)"),
+        new("iMac20,2", "iMac 27\" (2020 · Radeon Pro)"),
+        new("MacPro7,1", "Mac Pro (2019 · Xeon Workstation)")
+    ];
+
+    internal static string GetDefaultGoldenGateIpswCachePath()
+    {
+        string baseDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Reims", "golden-gate-cache");
+        return Path.Combine(baseDir, "UniversalMac_27.2.1_26B131_Restore.ipsw");
+    }
+
+    internal static async Task<string> GenerateStandaloneIdentityJsonAsync(string engineRoot, string model, CancellationToken cancellation = default)
+    {
+        string targetModel = string.IsNullOrWhiteSpace(model) ? "MacBookPro16,1" : model.Trim();
+        string lockPath = NativeStatusService.ResolveScriptAssetPath("golden-gate-engine-lock.json");
+        var ggLock = File.Exists(lockPath)
+            ? AtomicFileStore.ReadJsonNode(lockPath, 1024 * 1024).AsObject()
+            : throw new FileNotFoundException("Golden Gate lock manifest not found.", lockPath);
+
+        string ocVersion = ggLock["opencore"]?["version"]?.GetValue<string>() ?? "1.0.8";
+        string ocUrl = ggLock["opencore"]?["url"]?.GetValue<string>()
+            ?? "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.8/OpenCore-1.0.8-RELEASE.zip";
+        string ocSha = ggLock["opencore"]?["sha256"]?.GetValue<string>()
+            ?? "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b";
+
+        string supportRoot = Path.Combine(ManagerSettings.DataDirectory, "support");
+        string pkgDir = Path.Combine(supportRoot, "opencore", $"OpenCore-{ocVersion}-{ocSha[..12]}");
+        string macserial = Path.Combine(pkgDir, "Utilities", "macserial", "macserial.exe");
+
+        if (!File.Exists(macserial) && !string.IsNullOrWhiteSpace(engineRoot)) {
+            string candidate = Path.Combine(engineRoot, "opencore", "Utilities", "macserial", "macserial.exe");
+            if (File.Exists(candidate)) macserial = candidate;
+        }
+
+        if (!File.Exists(macserial)) {
+            string dlDir = Path.Combine(supportRoot, "downloads");
+            Directory.CreateDirectory(dlDir);
+            string zipPath = Path.Combine(dlDir, $"OpenCore-{ocVersion}-RELEASE.zip");
+            await NativeToolRunner.DownloadResumableAsync(ocUrl, ocSha, 0, zipPath, null, resumable: true, cancellation).ConfigureAwait(false);
+            string marker = pkgDir + ".sha256";
+            if (!File.Exists(marker)) {
+                if (Directory.Exists(pkgDir)) Directory.Delete(pkgDir, recursive: true);
+                NativeToolRunner.ExpandZipSafely(zipPath, pkgDir, cancellation);
+                File.WriteAllText(marker, ocSha, Encoding.ASCII);
+            }
+            macserial = Path.Combine(pkgDir, "Utilities", "macserial", "macserial.exe");
+        }
+        if (!File.Exists(macserial))
+            throw new FileNotFoundException("macserial.exe が見つかりません。", macserial);
+
+        string modelsOut = await NativeToolRunner.RunCheckedAsync(macserial, ["-l"], cancellation: cancellation).ConfigureAwait(false);
+        if (!MacSerialModelRegex().Matches(modelsOut).Any(m => string.Equals(m.Groups[1].Value, targetModel, StringComparison.Ordinal)))
+            throw new InvalidOperationException($"OpenCore macserial がモデル {targetModel} を認識しません。");
+
+        string pairs = await NativeToolRunner.RunCheckedAsync(macserial, ["-m", targetModel, "-n", "1", "-g"], cancellation: cancellation).ConfigureAwait(false);
+        var match = MacSerialPairRegex().Match(pairs);
+        if (!match.Success)
+            throw new InvalidOperationException("macserial から SMBIOS シリアル/MLB を生成できませんでした。");
+
+        string mac = GenerateRandomMac();
+        string rom = mac.Replace(":", "", StringComparison.Ordinal).ToLowerInvariant();
+        string uuid = Guid.NewGuid().ToString("D").ToUpperInvariant();
+        return new JsonObject {
+            ["model"] = targetModel,
+            ["serial"] = match.Groups[1].Value,
+            ["mlb"] = match.Groups[2].Value,
+            ["uuid"] = uuid,
+            ["rom"] = rom,
+            ["mac"] = mac
+        }.ToJsonString();
+    }
+
     internal static async Task<string> PrepareOpenCoreAsync(
         string engineRoot, string toolsRoot, string vmDirectory,
         bool generateIdentity = false, string? identityJson = null, bool applyBootProfile = false,
@@ -140,9 +229,11 @@ internal static partial class NativeOpenCoreService
 
     internal static async Task<string> SetupVmAsync(
         string engineRoot, string toolsRoot, string vmDirectory, string isoPath, int diskGiB, int cpus, int memoryMiB,
-        bool goldenGateProfile = false, CancellationToken cancellation = default)
+        bool goldenGateProfile = false, string? smbiosIdentityJson = null, Action<int, string>? onProgress = null,
+        CancellationToken cancellation = default)
     {
-        if (string.IsNullOrWhiteSpace(isoPath) || !File.Exists(isoPath))
+        bool autoIpsw = goldenGateProfile && (string.IsNullOrWhiteSpace(isoPath) || string.Equals(isoPath, "AUTO", StringComparison.OrdinalIgnoreCase));
+        if (!autoIpsw && (string.IsNullOrWhiteSpace(isoPath) || !File.Exists(isoPath)))
             throw new InvalidOperationException("macOS インストーラーを選択してください。");
 
         JsonObject? pin = null;
@@ -162,11 +253,30 @@ internal static partial class NativeOpenCoreService
                 engineId = AtomicFileStore.ReadJsonNode(engineManifest, 4 * 1024 * 1024)["id"]?.GetValue<string>() ?? "golden-gate";
         }
 
+        string resolvedIso = isoPath;
+        if (autoIpsw) {
+            string lockPath = NativeStatusService.ResolveScriptAssetPath("golden-gate-engine-lock.json");
+            var ggLock = AtomicFileStore.ReadJsonNode(lockPath, 1024 * 1024).AsObject();
+            string ipswUrl = ggLock["golden_gate"]?["ipsw_url"]?.GetValue<string>()
+                ?? throw new InvalidDataException("Golden Gate IPSW URL is missing from lock manifest.");
+            string? ipswSha = ggLock["golden_gate"]?["ipsw_sha256"]?.GetValue<string>();
+            resolvedIso = GetDefaultGoldenGateIpswCachePath();
+            onProgress?.Invoke(2, "Apple macOS 27.2.1 IPSW をダウンロードしています（レジューム対応）…");
+            await NativeToolRunner.DownloadResumableAsync(
+                ipswUrl,
+                ipswSha,
+                0,
+                resolvedIso,
+                (msg, pct) => onProgress?.Invoke(pct is { } p ? Math.Clamp((int)(p * 0.2), 1, 20) : 5, msg),
+                resumable: true,
+                cancellation).ConfigureAwait(false);
+        }
+
         return await Task.Run(() => AtomicFileStore.WithNamedMutex(
             $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
             5000,
             "Another VM operation is in progress. Wait for it to finish, then retry.",
-            () => SetupVmCore(engineRoot, toolsRoot, vmDirectory, isoPath, diskGiB, cpus, memoryMiB, pin, engineId, goldenGateProfile, cancellation)), cancellation).ConfigureAwait(false);
+            () => SetupVmCore(engineRoot, toolsRoot, vmDirectory, resolvedIso, diskGiB, cpus, memoryMiB, pin, engineId, goldenGateProfile, smbiosIdentityJson, onProgress, cancellation)), cancellation).ConfigureAwait(false);
     }
 
     internal static async Task<string> ImportDiskAsync(
@@ -318,7 +428,8 @@ internal static partial class NativeOpenCoreService
 
     private static string SetupVmCore(
         string engineRoot, string toolsRoot, string vmDirectory, string isoPath, int diskGiB, int cpus, int memoryMiB,
-        JsonObject? pin, string engineId, bool goldenGateProfile, CancellationToken cancellation)
+        JsonObject? pin, string engineId, bool goldenGateProfile, string? smbiosIdentityJson, Action<int, string>? onProgress,
+        CancellationToken cancellation)
     {
         AtomicFileStore.AssertVmStopped(vmDirectory);
         string configPath = Path.Combine(vmDirectory, "state", "config.json");
@@ -354,7 +465,22 @@ internal static partial class NativeOpenCoreService
                 if (!File.Exists(ipswBuilder))
                     throw new FileNotFoundException("IPSW builder script missing from Manager installation.", ipswBuilder);
 
-                _ = NativeToolRunner.RunCheckedAsync(
+                string? normalizedSmbios = null;
+                if (!string.IsNullOrWhiteSpace(smbiosIdentityJson)) {
+                    var node = JsonNode.Parse(smbiosIdentityJson)?.AsObject();
+                    if (node is not null) {
+                        var trimmed = new JsonObject {
+                            ["model"] = node["model"]?.GetValue<string>() ?? "MacBookPro16,1",
+                            ["serial"] = node["serial"]?.GetValue<string>() ?? "",
+                            ["mlb"] = node["mlb"]?.GetValue<string>() ?? "",
+                            ["uuid"] = node["uuid"]?.GetValue<string>() ?? "",
+                            ["rom"] = node["rom"]?.GetValue<string>() ?? ""
+                        };
+                        normalizedSmbios = trimmed.ToJsonString();
+                    }
+                }
+
+                _ = NativeToolRunner.RunWithProgressAsync(
                     python,
                     [
                         "-X", "utf8", ipswBuilder,
@@ -365,6 +491,7 @@ internal static partial class NativeOpenCoreService
                         "--qemu-exe", qemuExe,
                         "--qemu-img", qemuImg
                     ],
+                    onProgress: onProgress,
                     timeoutMs: 7_200_000,
                     cancellation: cancellation).GetAwaiter().GetResult();
 
@@ -372,7 +499,16 @@ internal static partial class NativeOpenCoreService
                     NativeToolRunner.RunCheckedAsync(qemuImg, ["create", "-f", "qcow2", "-F", "qcow2", "-b", baseDisk, activeDisk], cancellation: cancellation).GetAwaiter().GetResult();
 
                 SetPendingGoldenGateDiskSource(vmDirectory, baseDisk);
-                _ = PrepareOpenCoreCoreAsync(engineRoot, toolsRoot, vmDirectory, true, null, false, true, "", cancellation, "Enable").GetAwaiter().GetResult();
+                _ = PrepareOpenCoreCoreAsync(
+                    engineRoot, toolsRoot, vmDirectory,
+                    generateIdentity: normalizedSmbios is null,
+                    identityJson: normalizedSmbios,
+                    applyBootProfile: false,
+                    rebuild: true,
+                    firmwareDirectory: "",
+                    cancellation: cancellation,
+                    goldenGateProfile: "Enable",
+                    modelOverride: normalizedSmbios is null ? "MacBookPro16,1" : null).GetAwaiter().GetResult();
                 var oc = AtomicFileStore.ReadJsonNode(ocPath).AsObject();
                 string vars = Path.Combine(vmDirectory, "firmware", "OVMF_VARS.fd");
                 Directory.CreateDirectory(Path.GetDirectoryName(vars)!);

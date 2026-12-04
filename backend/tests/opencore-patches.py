@@ -91,7 +91,7 @@ class OpenCorePatches(unittest.TestCase):
                 },
                 'Misc': {'Security': {'ScanPolicy': 0x301, 'SecureBootModel': 'x86legacy', 'DmgLoading': 'Signed'}},
                 'NVRAM': {
-                    'Add': {APPLE: {'boot-args': '-v keepsyms=1 -reimsmetal', 'csr-active-config': bytes(4)}},
+                    'Add': {APPLE: {'boot-args': '-v keepsyms=1 -reimsmetal amfi_force_policy=8', 'csr-active-config': bytes(4)}},
                     'Delete': {APPLE: ['boot-args']},
                 },
                 'PlatformInfo': {'Generic': {'SystemUUID': 'fixture-identity'}},
@@ -115,8 +115,9 @@ class OpenCorePatches(unittest.TestCase):
             self.assertEqual(enabled['Misc']['Security']['DmgLoading'], 'Any')
             self.assertEqual(enabled['NVRAM']['Add'][APPLE]['csr-active-config'], bytes([0x03, 0x08, 0x00, 0x00]))
             args_enabled = enabled['NVRAM']['Add'][APPLE]['boot-args'].split()
-            for token in ('-lilubetaall', '-crypt_force_avx', 'amfi_get_out_of_my_way=1', 'amfi_force_policy=8', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
+            for token in ('-lilubetaall', '-crypt_force_avx', 'amfi_get_out_of_my_way=1', 'ipc_control_port_options=0', 'auxKCAtBoot=false'):
                 self.assertIn(token, args_enabled)
+            self.assertNotIn('amfi_force_policy=8', args_enabled)
             self.assertNotIn('-reimsmetal', args_enabled)
             self.assertFalse(enabled['Kernel']['Add'][1]['Enabled'])
             self.assertIn('csr-active-config', enabled['NVRAM']['Delete'][APPLE])
@@ -154,7 +155,7 @@ class OpenCorePatches(unittest.TestCase):
                 },
                 'Misc': {'Security': {'ScanPolicy': 0x301, 'SecureBootModel': 'x86legacy', 'DmgLoading': 'Signed'}},
                 'NVRAM': {
-                    'Add': {APPLE: {'boot-args': '-v keepsyms=1 -reimsmetal', 'csr-active-config': bytes(4)}},
+                    'Add': {APPLE: {'boot-args': '-v keepsyms=1 -reimsmetal amfi_force_policy=8', 'csr-active-config': bytes(4)}},
                     'Delete': {APPLE: ['boot-args']},
                 },
             }

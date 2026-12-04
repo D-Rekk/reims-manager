@@ -22,7 +22,7 @@ internal static class VmActionPolicy
             "ListUsb" => state is "running" or "stopped" or "shutdown" or "paused" or "prelaunch" or "suspended",
             "DetachUsb" or "ResetIphoneUsb" => state is "running" or "stopped",
             "SetCpuPinning" or "SetSharing" => state is "stopped" or "shutdown" or "running" or "paused" or "prelaunch" or "suspended",
-            "DeployGuestTools" => state == "running",
+            "DeployGuestTools" or "GetHaoStatus" or "PrepareArm64App" or "RunArm64App" => state == "running",
             "Resume" => state is "paused" or "prelaunch" or "suspended",
             "Exit" => state is "running" or "shutdown",
             "ForceExit" => state is "running" or "paused" or "prelaunch" or "suspended" or "shutdown" or "io-error" or "internal-error" or "guest-panicked" or "watchdog",
@@ -64,6 +64,10 @@ internal static class VmActionPolicy
         "SetCpuPinning" => UiText.T("CPU ピン留め設定を保存"),
         "SetSharing" => UiText.T("共有フォルダー設定を保存"),
         "DeployGuestTools" => UiText.T("Guest Tools を macOS へ導入"),
+        "GetHaoStatus" => UiText.T("ARM64 (Hao) 実行環境を確認"),
+        "PrepareArm64App" => UiText.T("ARM64 アプリを準備"),
+        "RunArm64App" => UiText.T("ARM64 アプリを起動"),
+        "GenerateStandaloneIdentity" => UiText.T("SMBIOS を事前生成"),
         "InstallUsbDk" => UiText.T("USB 転送ドライバーを導入"), _ => action
     };
 }

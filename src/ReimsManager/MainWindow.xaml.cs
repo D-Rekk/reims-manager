@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => { timer.Stop(); clipboardTimer.Stop(); usbLivePollTimer?.Stop(); clipboardCancel.Cancel(); statusCancellation.Cancel(); DisposeGuestToolsServer(); ConsoleView.Detach(); };
     }
 
-    private async Task<string> Execute(string action, string[] arguments, bool elevate = false, string? input = null, CancellationToken cancellation = default)
+    private async Task<string> Execute(string action, string[] arguments, bool elevate = false, string? input = null, CancellationToken cancellation = default, Action<int, string>? onProgress = null)
     {
         if (action == "InstallUsbDk") usbDriverInstallResult = null;
         if (selfTest && controlFixtureBackend is not null) {
@@ -56,13 +56,16 @@ public partial class MainWindow : Window
             }
             return result;
         }
-        if (!HasEngine) throw new InvalidOperationException(UiText.T("先に Reims エンジンを選択してください。"));
-        if (!HasVm && action is not ("GetPrerequisites" or "GetNetworkUplinks" or "EnableWhpx" or "InstallUsbDk" or "InstallTap" or "CreateBridge" or "CollectLogs"))
+        bool allowWithoutEngine = arguments.Any(a => string.Equals(a, "-EngineRootOverride", StringComparison.OrdinalIgnoreCase)) ||
+            action == "GenerateStandaloneIdentity" ||
+            (action == "GetPrerequisites" && arguments.Any(a => string.Equals(a, "-AllowDeferredEngine", StringComparison.OrdinalIgnoreCase)));
+        if (!HasEngine && !allowWithoutEngine) throw new InvalidOperationException(UiText.T("先に Reims エンジンを選択してください。"));
+        if (!HasVm && action is not ("GetPrerequisites" or "GetNetworkUplinks" or "EnableWhpx" or "InstallUsbDk" or "InstallTap" or "CreateBridge" or "CollectLogs" or "GenerateStandaloneIdentity"))
             throw new InvalidOperationException(UiText.T("操作する仮想マシンを選択してください。"));
-        string root = Path.GetFullPath(Root.Text);
+        string root = string.IsNullOrWhiteSpace(Root.Text) ? "" : Path.GetFullPath(Root.Text);
         string output = await Services.ActionRouter.ExecuteAsync(
             action, arguments, root, VmDirectory, HasVm, settings.QemuExecutable, elevate, input,
-            warning => AppendLog(warning), cancellation);
+            warning => AppendLog(warning), cancellation, onProgress);
         if (action == "InstallUsbDk") {
             usbDriverInstallResult = UsbDriverInstallResult.Parse(output);
             usbDriverRestartPending |= usbDriverInstallResult.RestartRequired;
@@ -92,7 +95,23 @@ public partial class MainWindow : Window
         bool success = false;
         try {
             AppendLog($"[{DateTime.Now:HH:mm:ss}] {VmActionPolicy.Label(action)} — {selectedEntry?.Name}\n");
-            AppendLog(await Execute(action, args ?? [], elevate, input) + "\n");
+            string lastProgress = "";
+            string result = await Execute(action, args ?? [], elevate, input, CancellationToken.None, (pct, msg) => {
+                if (!closing) {
+                    Dispatcher.BeginInvoke(() => {
+                        if (!closing) {
+                            OperationStatus.Text = string.IsNullOrWhiteSpace(msg)
+                                ? $"{VmActionPolicy.Label(action)} ({pct}%)"
+                                : $"{VmActionPolicy.Label(action)} ({pct}%): {msg}";
+                        }
+                    });
+                }
+                if (!string.Equals(msg, lastProgress, StringComparison.Ordinal) && (pct == 100 || pct % 5 == 0 || string.IsNullOrEmpty(lastProgress))) {
+                    lastProgress = msg;
+                    if (!closing) Dispatcher.BeginInvoke(() => AppendLog($"  [{pct}%] {msg}\n"));
+                }
+            });
+            AppendLog(result + "\n");
             success = true;
             if (action == "SetHardware") hardwareDirty = false;
             if (action is "SetIdentity" or "GenerateIdentity") identityDirty = false;
@@ -351,9 +370,9 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private string? SelectOrDownloadEngineFolder(string lockFile)
+    private string? SelectOrDownloadEngineFolder(string lockFile, bool autoStart = false)
     {
-        var dialog = new EngineSetupWindow(continueToVm: false, lockFile: lockFile) { Owner = this };
+        var dialog = new EngineSetupWindow(continueToVm: false, lockFile: lockFile, autoStart: autoStart) { Owner = this };
         return dialog.ShowDialog() == true ? dialog.InstalledDirectory : null;
     }
 

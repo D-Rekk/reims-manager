@@ -26,6 +26,23 @@ trap 'rm -f "$rule"' EXIT
 printf '%s ALL=(root) NOPASSWD: /sbin/shutdown -h now, /sbin/shutdown -r now\n' "$account" > "$rule"
 sudo /usr/sbin/visudo -cf "$rule"
 sudo install -o root -g wheel -m 0440 "$rule" /etc/sudoers.d/reims-vm-control
+if [ -d /private/var/db/reims-arm64-tools ]; then
+  echo 'Golden Gate: ARM64 (Hao) 変換ツールと実行用 Python を構成しています…'
+  sudo mkdir -p /usr/local/bin /usr/local/lib/hao/bin/front /usr/local/lib/hao/tools
+  sudo cp -R /private/var/db/reims-arm64-tools/bin/* /usr/local/lib/hao/ 2>/dev/null || true
+  sudo cp -R /private/var/db/reims-arm64-tools/bin/* /usr/local/lib/hao/bin/ 2>/dev/null || true
+  sudo cp -R /private/var/db/reims-arm64-tools/tools/* /usr/local/lib/hao/tools/ 2>/dev/null || true
+  if [ -d /private/var/db/reims-arm64-tools/python ] && [ ! -e /usr/local/lib/hao/python ]; then
+    sudo ln -sfn /private/var/db/reims-arm64-tools/python /usr/local/lib/hao/python
+  fi
+  for tbin in hao hao-stub; do
+    [ -x "/usr/local/lib/hao/$tbin" ] && sudo ln -sfn "/usr/local/lib/hao/$tbin" "/usr/local/bin/$tbin"
+  done
+  if [ -x /usr/local/lib/hao/python/bin/python3 ] && [ ! -e /usr/local/bin/python3 ]; then
+    sudo ln -sfn /usr/local/lib/hao/python/bin/python3 /usr/local/bin/python3
+  fi
+  sudo chmod -R a+rX /private/var/db/reims-arm64-tools /usr/local/lib/hao
+fi
 echo
 echo "Windows 管理ソフトの接続タブに入力してください。ユーザー名: $account"
 sudo /usr/bin/ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256

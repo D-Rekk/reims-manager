@@ -161,6 +161,54 @@ internal static class NativeToolRunner
         return result.StdOut;
     }
 
+    internal static async Task<string> RunWithProgressAsync(
+        string executable,
+        IEnumerable<string> arguments,
+        Action<int, string>? onProgress = null,
+        string? workingDirectory = null,
+        int timeoutMs = 7_200_000,
+        CancellationToken cancellation = default)
+    {
+        var info = new ProcessStartInfo(executable) {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+        if (!string.IsNullOrWhiteSpace(workingDirectory))
+            info.WorkingDirectory = workingDirectory;
+        foreach (string arg in arguments) info.ArgumentList.Add(arg);
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        cts.CancelAfter(timeoutMs);
+        using var process = Process.Start(info) ?? throw new IOException($"Cannot start native tool: {Path.GetFileName(executable)}");
+        using var killReg = cts.Token.Register(() => {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+        });
+
+        var outSb = new StringBuilder();
+        var errTask = process.StandardError.ReadToEndAsync(cts.Token);
+        string? line;
+        while ((line = await process.StandardOutput.ReadLineAsync(cts.Token).ConfigureAwait(false)) is not null) {
+            outSb.AppendLine(line);
+            if (line.StartsWith("PROGRESS|", StringComparison.Ordinal)) {
+                string[] parts = line.Split('|', 3);
+                if (parts.Length == 3 && int.TryParse(parts[1], out int pct))
+                    onProgress?.Invoke(Math.Clamp(pct, 0, 100), parts[2]);
+            }
+        }
+        await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+        string stderr = await errTask.ConfigureAwait(false);
+        string stdout = outSb.ToString();
+        if (process.ExitCode != 0) {
+            string msg = string.Join(" ", new[] { stdout.Trim(), stderr.Trim() }.Where(s => s.Length > 0));
+            throw new IOException($"{Path.GetFileName(executable)} failed ({process.ExitCode}): {msg}".Trim());
+        }
+        return stdout;
+    }
+
     internal static async Task DownloadVerifiedAsync(
         string url,
         string? expectedSha256,
@@ -169,39 +217,70 @@ internal static class NativeToolRunner
         Action<string, double?>? progress = null,
         CancellationToken cancellation = default)
     {
+        await DownloadResumableAsync(url, expectedSha256, expectedBytes, destination, progress, resumable: false, cancellation).ConfigureAwait(false);
+    }
+
+    internal static async Task DownloadResumableAsync(
+        string url,
+        string? expectedSha256,
+        long expectedBytes,
+        string destination,
+        Action<string, double?>? progress = null,
+        bool resumable = true,
+        CancellationToken cancellation = default)
+    {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
             throw new InvalidDataException("An HTTPS release URL is required.");
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
 
         if (!File.Exists(destination)) {
-            string partial = $"{destination}.{Guid.NewGuid():N}.partial";
+            string partial = resumable ? $"{destination}.partial" : $"{destination}.{Guid.NewGuid():N}.partial";
             try {
-                using var response = await DownloadClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
-                response.EnsureSuccessStatusCode();
-                long? total = response.Content.Headers.ContentLength ?? (expectedBytes > 0 ? expectedBytes : null);
-                using (var src = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false))
-                using (var dst = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true)) {
-                    byte[] buffer = new byte[81920];
-                    long copied = 0;
-                    int read;
-                    while ((read = await src.ReadAsync(buffer.AsMemory(), cancellation).ConfigureAwait(false)) > 0) {
-                        await dst.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
-                        copied += read;
-                        double? pct = total > 0 ? Math.Min(100.0, copied * 100.0 / total.Value) : null;
-                        progress?.Invoke($"{copied / (1024.0 * 1024.0):0.1} MB" + (total > 0 ? $" / {total.Value / (1024.0 * 1024.0):0.1} MB" : ""), pct);
+                long existing = resumable && File.Exists(partial) ? new FileInfo(partial).Length : 0;
+                HttpResponseMessage? response = null;
+                try {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, uri);
+                    if (existing > 0)
+                        req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(existing, null);
+                    response = await DownloadClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
+                    if (response.StatusCode == System.Net.HttpStatusCode.RequestedRangeNotSatisfiable && existing > 0) {
+                        response.Dispose();
+                        File.Delete(partial);
+                        existing = 0;
+                        response = await DownloadClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
                     }
-                    await dst.FlushAsync(cancellation).ConfigureAwait(false);
+                    response.EnsureSuccessStatusCode();
+                    bool appending = resumable && existing > 0 && response.StatusCode == System.Net.HttpStatusCode.PartialContent;
+                    long? total = response.Content.Headers.ContentRange?.Length
+                                  ?? (response.Content.Headers.ContentLength is { } cl ? (appending ? existing + cl : cl) : (expectedBytes > 0 ? expectedBytes : null));
+                    using (var src = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false))
+                    using (var dst = new FileStream(partial, appending ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 81920, true)) {
+                        byte[] buffer = new byte[81920];
+                        long copied = appending ? existing : 0;
+                        int read;
+                        while ((read = await src.ReadAsync(buffer.AsMemory(), cancellation).ConfigureAwait(false)) > 0) {
+                            await dst.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
+                            copied += read;
+                            double? pct = total > 0 ? Math.Min(100.0, copied * 100.0 / total.Value) : null;
+                            progress?.Invoke($"{copied / (1024.0 * 1024.0):0.1} MB" + (total > 0 ? $" / {total.Value / (1024.0 * 1024.0):0.1} MB" : ""), pct);
+                        }
+                        await dst.FlushAsync(cancellation).ConfigureAwait(false);
+                    }
+                } finally {
+                    response?.Dispose();
                 }
+
                 if (expectedBytes > 0 && new FileInfo(partial).Length != expectedBytes)
                     throw new InvalidDataException("Release download size mismatch.");
                 if (!string.IsNullOrEmpty(expectedSha256) &&
                     !string.Equals(ComputeSha256Lower(partial), expectedSha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("Download SHA256 mismatch.");
-                File.Move(partial, destination, overwrite: false);
-            } finally {
-                if (File.Exists(partial)) {
+                File.Move(partial, destination, overwrite: resumable);
+            } catch {
+                if (!resumable && File.Exists(partial)) {
                     try { File.Delete(partial); } catch { }
                 }
+                throw;
             }
         }
 

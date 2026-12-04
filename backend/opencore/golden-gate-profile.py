@@ -17,7 +17,6 @@ GOLDEN_GATE_ARGS = (
     '-lilubetaall',
     '-crypt_force_avx',
     'amfi_get_out_of_my_way=1',
-    'amfi_force_policy=8',
     'ipc_control_port_options=0',
     'auxKCAtBoot=false',
 )
@@ -204,7 +203,8 @@ def patch_config(
         security['DmgLoading'] = 'Any'
         quirks['DisableLinkeditJettison'] = True
         add_apple['csr-active-config'] = RELAX_CSR
-        add_apple['boot-args'] = ' '.join(dict.fromkeys([*tokens, *GOLDEN_GATE_ARGS]))
+        cleaned_tokens = [tok for tok in tokens if not tok.startswith('amfi_force_policy=')]
+        add_apple['boot-args'] = ' '.join(dict.fromkeys([*cleaned_tokens, *GOLDEN_GATE_ARGS]))
         _reconcile_golden_gate_kexts(kernel, kexts_dir)
         _reconcile_golden_gate_drivers(uefi, drivers_dir or (kexts_dir.parent / 'Drivers' if kexts_dir else None))
         _reconcile_golden_gate_patches(kernel, kernel_patches)

@@ -58,6 +58,8 @@ public partial class MainWindow
             if (CpuTopologySummary is not null) CpuTopologySummary.Text = "";
             if (MemoryHint is not null) MemoryHint.Text = "";
             if (GuestToolsStatus is not null) GuestToolsStatus.Text = "";
+            if (Arm64ArchStatus is not null) Arm64ArchStatus.Text = "";
+            if (Arm64AppsCombo is not null) { Arm64AppsCombo.ItemsSource = null; Arm64AppsCombo.Text = ""; }
             if (CpuPinMask is not null) { CpuPinMask.Text = ""; CpuPinMask.IsEnabled = false; }
             if (CpuPinMode is not null && CpuPinMode.Items.Count > 0) CpuPinMode.SelectedIndex = 0;
             if (DisableEcoQosCheck is not null) DisableEcoQosCheck.IsChecked = true;
@@ -144,6 +146,7 @@ public partial class MainWindow
                     : UiText.Format($"待ち受け中: http://127.0.0.1:{server.Port}（ゲスト自動連携は NAT モードで有効）· フォルダー {folders.Count}");
             }
         }
+        UpdateArm64DefaultStatus();
 
         if (reloadUserControls) {
             syncingGuestToolsUi = true;
@@ -192,6 +195,83 @@ public partial class MainWindow
         bool canDeploy = CanOperate("DeployGuestTools");
         if (DeployGuestToolsButton is not null) DeployGuestToolsButton.IsEnabled = canDeploy;
         if (SettingDeployGuestToolsButton is not null) SettingDeployGuestToolsButton.IsEnabled = canDeploy;
+        bool canHao = CanOperate("GetHaoStatus");
+        if (RefreshArm64StatusButton is not null) RefreshArm64StatusButton.IsEnabled = canHao;
+        if (PrepareArm64Button is not null) PrepareArm64Button.IsEnabled = CanOperate("PrepareArm64App");
+        if (RunArm64Button is not null) RunArm64Button.IsEnabled = CanOperate("RunArm64App");
+        if (Arm64AppsCombo is not null) Arm64AppsCombo.IsEnabled = canHao;
+    }
+
+    private void UpdateArm64DefaultStatus()
+    {
+        if (Arm64ArchStatus is null || latest.ValueKind != JsonValueKind.Object) return;
+        if (!string.IsNullOrWhiteSpace(Arm64ArchStatus.Text)) return;
+        bool isGg = (latest.TryGetProperty("golden_gate_profile", out var gg) && gg.ValueKind == JsonValueKind.True) ||
+                    (latest.TryGetProperty("rom", out var rm) && (rm.GetString() ?? "").EndsWith("ReimsGraphics.rom", StringComparison.OrdinalIgnoreCase));
+        Arm64ArchStatus.Text = isGg
+            ? UiText.T("x86_64 + ARM64 (Hao) · 「状態確認」でゲスト内の ARM64 アプリを検出します")
+            : UiText.T("x86_64 · Golden Gate 構成時のみ ARM64 実行に対応します");
+    }
+
+    internal static (string Summary, string[] AppPaths) ParseHaoStatusSummary(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        bool available = root.TryGetProperty("available", out var av) && av.ValueKind == JsonValueKind.True;
+        string arch = root.TryGetProperty("arch_label", out var al) ? al.GetString() ?? (available ? "x86_64 + ARM64 (Hao)" : "x86_64") : (available ? "x86_64 + ARM64 (Hao)" : "x86_64");
+        var paths = new List<string>();
+        int armOnlyCount = 0, preparedCount = 0;
+        if (root.TryGetProperty("arm64_apps", out var arr) && arr.ValueKind == JsonValueKind.Array) {
+            foreach (var item in arr.EnumerateArray()) {
+                string? path = item.TryGetProperty("path", out var pp) ? pp.GetString() : null;
+                if (!string.IsNullOrWhiteSpace(path)) paths.Add(path);
+                if (item.TryGetProperty("arm64_only", out var ao) && ao.ValueKind == JsonValueKind.True) armOnlyCount++;
+                if (item.TryGetProperty("prepared", out var pr) && pr.ValueKind == JsonValueKind.True) preparedCount++;
+            }
+        }
+        string summary = available
+            ? UiText.Format($"{arch} · ARM64 専用 {armOnlyCount} 件 / 準備済み {preparedCount} 件")
+            : UiText.Format($"{arch} · Hao ツール未検出（Golden Gate 環境で有効）");
+        return (summary, [.. paths]);
+    }
+
+    private async void RefreshArm64StatusClick(object sender, RoutedEventArgs e)
+    {
+        if (!RequireAction("GetHaoStatus")) return;
+        try {
+            string json = await Execute("GetHaoStatus", []);
+            var (summary, paths) = ParseHaoStatusSummary(json);
+            if (Arm64ArchStatus is not null) Arm64ArchStatus.Text = summary;
+            if (Arm64AppsCombo is not null) {
+                string prev = Arm64AppsCombo.Text;
+                Arm64AppsCombo.ItemsSource = paths;
+                if (!string.IsNullOrWhiteSpace(prev)) Arm64AppsCombo.Text = prev;
+                else if (paths.Length > 0) Arm64AppsCombo.Text = paths[0];
+            }
+            AppendLog($"[{DateTime.Now:HH:mm:ss}] Hao status: {summary}\n");
+        } catch (Exception error) { ShowError(error.Message); }
+    }
+
+    private async void PrepareArm64AppClick(object sender, RoutedEventArgs e)
+    {
+        if (!RequireAction("PrepareArm64App")) return;
+        string appPath = Arm64AppsCombo?.Text.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(appPath)) {
+            ShowError(UiText.T("ゲスト上の macOS .app パスを入力するか、「状態確認」から選択してください（例: /Applications/Sample.app）。"));
+            return;
+        }
+        await Operate("PrepareArm64App", ["-AppPath", appPath]);
+    }
+
+    private async void RunArm64AppClick(object sender, RoutedEventArgs e)
+    {
+        if (!RequireAction("RunArm64App")) return;
+        string appPath = Arm64AppsCombo?.Text.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(appPath)) {
+            ShowError(UiText.T("ゲスト上の macOS .app パスを入力するか、「状態確認」から選択してください（例: /Applications/Sample.app）。"));
+            return;
+        }
+        await Operate("RunArm64App", ["-AppPath", appPath]);
     }
 
     private void OpenSharingSettingsClick(object sender, RoutedEventArgs e)

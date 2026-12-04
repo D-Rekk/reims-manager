@@ -1,29 +1,62 @@
 using System.ComponentModel;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using Microsoft.Win32;
 
 namespace ReimsManager;
 
-internal sealed record NewVmRequest(VmEntry Vm, string Installer, int DiskGiB, int Cpus, int MemoryMiB, bool AutoStart, bool GoldenGateProfile = false);
+internal sealed record NewVmRequest(
+    VmEntry Vm,
+    string Installer,
+    int DiskGiB,
+    int Cpus,
+    int MemoryMiB,
+    bool AutoStart,
+    bool GoldenGateProfile = false,
+    bool GoldenGateAutoDownload = false,
+    string? SmbiosIdentityJson = null,
+    string? SmbiosModel = null);
 
 public partial class NewVmWindow : Window
 {
     private readonly Func<string, string[], bool, CancellationToken, Task<string>> backend;
+    private readonly bool allowDeferredEngine;
+    private readonly bool goldenGateSetupMode;
     private readonly CancellationTokenSource lifetime = new();
     private SetupRequirements? requirements;
     private UsbDriverInstallResult? usbDriverInstallResult;
+    private string? pregeneratedSmbiosJson, pregeneratedSmbiosModel;
     private bool checking, changingSystem, closed, wantsStart = true;
     internal NewVmRequest? Request { get; private set; }
 
-    internal NewVmWindow(Func<string, string[], bool, CancellationToken, Task<string>> call, bool checkOnLoad = true)
+    internal NewVmWindow(
+        Func<string, string[], bool, CancellationToken, Task<string>> call,
+        bool checkOnLoad = true,
+        bool allowDeferredEngine = false,
+        bool goldenGateSetupMode = false)
     {
         backend = call;
+        this.allowDeferredEngine = allowDeferredEngine;
+        this.goldenGateSetupMode = goldenGateSetupMode;
         InitializeComponent();
         ParentFolder.Text = VmLibrary.DefaultRoot;
         CpuCount.Text = Math.Min(4, Environment.ProcessorCount).ToString();
         CpuCount.TextChanged += PlanChanged; MemorySize.TextChanged += PlanChanged;
         StartAfterCreation.Click += (_, _) => wantsStart = StartAfterCreation.IsChecked == true;
+        SmbiosModelCombo.ItemsSource = Services.NativeOpenCoreService.GoldenGateSafeModels;
+        SmbiosModelCombo.SelectedValue = "MacBookPro16,1";
+        UpdateAutoIpswHint();
+        UpdateSmbiosPreview();
+        if (goldenGateSetupMode) {
+            Title = UiText.T("Golden Gate セットアップマネージャー");
+            VmName.Text = "macOS Golden Gate";
+            Capacity.Text = "100";
+            MemorySize.Text = "8192";
+            GoldenGateProfileCheck.IsChecked = true;
+            GoldenGateAutoRadio.IsChecked = true;
+            StepHint.Text = UiText.T("macOS 27 (26B131) を自動取得・容量と安全な SMBIOS を事前設定して「こんにちは」画面まで自動構築します。");
+        }
         if (checkOnLoad) Loaded += async (_, _) => await ReadRequirements();
         Closing += OnClosing;
         Closed += (_, _) => { closed = true; lifetime.Cancel(); };
@@ -92,7 +125,10 @@ public partial class NewVmWindow : Window
         RequirementsSummary.Text = Notice.Text = UiText.T("必要な機能と空きメモリを確認しています…");
         UpdateBusy();
         try {
-            string json = await backend("GetPrerequisites", ["-Cpus", cpus.ToString(), "-MemoryMiB", memory.ToString()], false, lifetime.Token);
+            string[] reqArgs = allowDeferredEngine
+                ? ["-Cpus", cpus.ToString(), "-MemoryMiB", memory.ToString(), "-AllowDeferredEngine"]
+                : ["-Cpus", cpus.ToString(), "-MemoryMiB", memory.ToString()];
+            string json = await backend("GetPrerequisites", reqArgs, false, lifetime.Token);
             if (closed) return false;
             ApplyRequirements(SetupRequirements.Parse(json)); Notice.Text = UsbDriverNotice;
             return requirements!.Ready;
@@ -147,8 +183,14 @@ public partial class NewVmWindow : Window
         RequirementsPage.Visibility = vm ? Visibility.Collapsed : Visibility.Visible;
         VmPage.Visibility = CreateButton.Visibility = BackButton.Visibility = vm ? Visibility.Visible : Visibility.Collapsed;
         NextButton.Visibility = vm ? Visibility.Collapsed : Visibility.Visible;
-        StepTitle.Text = vm ? UiText.T("3 / 3  仮想マシンを作成") : UiText.T("2 / 3  Windows の準備");
-        StepHint.Text = vm ? UiText.T("保存先とインストーラーを選びます。作成前に必要条件とメモリをもう一度確認します。") : UiText.T("必須の項目を確認します。USB・ブリッジ接続の準備は後からでも行えます。");
+        StepTitle.Text = vm
+            ? (goldenGateSetupMode ? UiText.T("3 / 3  Golden Gate 構成・SMBIOS・容量を設定") : UiText.T("3 / 3  仮想マシンを作成"))
+            : UiText.T("2 / 3  Windows の準備");
+        StepHint.Text = vm
+            ? (GoldenGateProfileCheck?.IsChecked == true
+                ? UiText.T("macOS 27 の取得方法、ディスク容量、クラッシュしない SMBIOS モデルを設定して「こんにちは」画面まで自動構築します。")
+                : UiText.T("保存先とインストーラーを選びます。作成前に必要条件とメモリをもう一度確認します。"))
+            : UiText.T("必須の項目を確認します。USB・ブリッジ接続の準備は後からでも行えます。");
     }
     private void Next(object sender, RoutedEventArgs e) { if (!checking && requirements?.Ready == true) ChangePage(true); }
     private async void Back(object sender, RoutedEventArgs e) { ChangePage(false); await ReadRequirements(); }
@@ -160,19 +202,113 @@ public partial class NewVmWindow : Window
             Filter = UiText.T("macOS インストーラー / IPSW|*.iso;*.img;*.ipsw|ISO / IMG|*.iso;*.img|Apple IPSW (macOS 27)|*.ipsw"),
             Title = UiText.T("macOS のインストーラーまたは IPSW を選択")
         };
-        if (dialog.ShowDialog(this) == true) Installer.Text = dialog.FileName;
+        if (dialog.ShowDialog(this) == true) {
+            if (LocalInstallerRadio is not null) LocalInstallerRadio.IsChecked = true;
+            Installer.Text = dialog.FileName;
+        }
     }
     private void InstallerPathChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
         if (GoldenGateProfileCheck is null || VmName is null || Notice is null) return;
         string path = Installer.Text.Trim();
         if (path.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase)) {
+            if (LocalInstallerRadio is not null) LocalInstallerRadio.IsChecked = true;
             GoldenGateProfileCheck.IsChecked = true;
             if (string.Equals(VmName.Text.Trim(), "macOS Tahoe", StringComparison.Ordinal))
                 VmName.Text = "macOS Golden Gate";
-            Notice.Text = UiText.T("IPSW を選択しました。ローカルの macOS VM を使って Golden Gate 仮想ディスクと OpenCore を自動構築し、Golden Gate エンジン（reims-graphics-pci）を自動で準備します。");
+            Notice.Text = UiText.T("IPSW を選択しました。Golden Gate 仮想ディスクと OpenCore（事前生成 SMBIOS）を自動構築します。");
         }
     }
+
+    private void GoldenGateProfileChanged(object sender, RoutedEventArgs e)
+    {
+        if (GoldenGateSourcePanel is null || GoldenGateSmbiosPanel is null || GoldenGateProfileCheck is null) return;
+        bool gg = GoldenGateProfileCheck.IsChecked == true;
+        GoldenGateSourcePanel.Visibility = gg ? Visibility.Visible : Visibility.Collapsed;
+        GoldenGateSmbiosPanel.Visibility = gg ? Visibility.Visible : Visibility.Collapsed;
+        if (!gg) {
+            if (LocalInstallerRadio is not null) LocalInstallerRadio.IsChecked = true;
+        } else {
+            if (string.Equals(Capacity?.Text?.Trim(), "300", StringComparison.Ordinal)) Capacity!.Text = "100";
+            if (string.Equals(VmName?.Text?.Trim(), "macOS Tahoe", StringComparison.Ordinal)) VmName!.Text = "macOS Golden Gate";
+        }
+        SourceModeChanged(sender, e);
+        UpdateSmbiosPreview();
+    }
+
+    private void SourceModeChanged(object sender, RoutedEventArgs e)
+    {
+        if (LocalInstallerRow is null || GoldenGateAutoRadio is null || GoldenGateProfileCheck is null) return;
+        bool autoMode = GoldenGateProfileCheck.IsChecked == true && GoldenGateAutoRadio.IsChecked == true;
+        LocalInstallerRow.Visibility = autoMode ? Visibility.Collapsed : Visibility.Visible;
+        if (VmPage.Visibility == Visibility.Visible) {
+            StepHint.Text = GoldenGateProfileCheck.IsChecked == true
+                ? UiText.T("macOS 27 の取得方法、ディスク容量、クラッシュしない SMBIOS モデルを設定して「こんにちは」画面まで自動構築します。")
+                : UiText.T("保存先とインストーラーを選びます。作成前に必要条件とメモリをもう一度確認します。");
+        }
+    }
+
+    private void SmbiosModelChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (SmbiosPreviewText is null) return;
+        string? model = SmbiosModelCombo?.SelectedValue as string;
+        if (!string.Equals(model, pregeneratedSmbiosModel, StringComparison.Ordinal)) {
+            pregeneratedSmbiosJson = null;
+            pregeneratedSmbiosModel = null;
+        }
+        UpdateSmbiosPreview();
+    }
+
+    private void UpdateAutoIpswHint()
+    {
+        if (AutoIpswCacheHint is null) return;
+        string cachePath = Services.NativeOpenCoreService.GetDefaultGoldenGateIpswCachePath();
+        AutoIpswCacheHint.Text = File.Exists(cachePath)
+            ? UiText.Format($"保存済み IPSW キャッシュを利用します: {cachePath}")
+            : UiText.Format($"Apple 公式 CDN からレジューム対応で取得・キャッシュします: {cachePath}");
+    }
+
+    private void UpdateSmbiosPreview()
+    {
+        if (SmbiosPreviewText is null || SmbiosModelCombo is null) return;
+        string model = SmbiosModelCombo.SelectedValue as string ?? "MacBookPro16,1";
+        if (!string.IsNullOrWhiteSpace(pregeneratedSmbiosJson) && string.Equals(pregeneratedSmbiosModel, model, StringComparison.Ordinal)) {
+            try {
+                using var doc = JsonDocument.Parse(pregeneratedSmbiosJson);
+                var r = doc.RootElement;
+                string serial = r.GetProperty("serial").GetString() ?? "";
+                string mlb = r.GetProperty("mlb").GetString() ?? "";
+                string uuid = r.GetProperty("uuid").GetString() ?? "";
+                string mac = r.TryGetProperty("mac", out var mp) ? mp.GetString() ?? "" : "";
+                SmbiosPreviewText.Text = UiText.Format($"事前生成済み ({model}): Serial={serial}  MLB={mlb}\nUUID={uuid}  MAC={mac}");
+                return;
+            } catch { }
+        }
+        SmbiosPreviewText.Text = UiText.Format($"選択中モデル: {model}（「SMBIOS を事前生成」で作成前に値を確認・再生成できます。未生成時は作成時に自動生成します）");
+    }
+
+    private async void PreGenerateSmbiosClick(object sender, RoutedEventArgs e)
+    {
+        if (checking || changingSystem || closed || SmbiosModelCombo is null) return;
+        string model = SmbiosModelCombo.SelectedValue as string ?? "MacBookPro16,1";
+        checking = true;
+        UpdateBusy();
+        Notice.Text = UiText.Format($"OpenCore macserial で「{model}」の SMBIOS を生成しています…");
+        try {
+            string json = await backend("GenerateStandaloneIdentity", ["-Model", model], false, lifetime.Token);
+            if (closed) return;
+            pregeneratedSmbiosJson = json;
+            pregeneratedSmbiosModel = model;
+            UpdateSmbiosPreview();
+            Notice.Text = UiText.Format($"モデル「{model}」の SMBIOS を生成しました。Golden Gate セットアップ時に自動注入されます。");
+        } catch (Exception error) {
+            if (!closed) Notice.Text = error.Message;
+        } finally {
+            checking = false;
+            UpdateBusy();
+        }
+    }
+
     private void BrowseFolder(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog { Title = UiText.T("VM を保存する親フォルダー") };
@@ -192,19 +328,36 @@ public partial class NewVmWindow : Window
         if (checking || changingSystem || !ValidatePlan(out int cpus, out int memory)) return false;
         try {
             var entry = VmLibrary.PlanCreate(ParentFolder.Text, VmName.Text.Trim());
+            bool isGoldenGateChecked = GoldenGateProfileCheck.IsChecked == true;
+            bool autoGg = isGoldenGateChecked && GoldenGateAutoRadio?.IsChecked == true;
             string installer = Installer.Text.Trim();
             string ext = Path.GetExtension(installer).ToLowerInvariant();
-            if (!Path.IsPathFullyQualified(installer) || !File.Exists(installer) || ext is not (".iso" or ".img" or ".ipsw"))
-                throw new IOException(UiText.T("macOS の ISO / IMG / IPSW を参照ボタンから選択するか、完全なパスを指定してください。"));
+            if (!autoGg) {
+                if (!Path.IsPathFullyQualified(installer) || !File.Exists(installer) || ext is not (".iso" or ".img" or ".ipsw"))
+                    throw new IOException(UiText.T("macOS の ISO / IMG / IPSW を参照ボタンから選択するか、完全なパスを指定してください。"));
+            }
             if (!ManagerValidation.Integer(Capacity.Text, 64, 2048, 1, out int disk)) throw new ArgumentException(UiText.T("ディスク容量は 64〜2048 GiB の整数で指定してください。"));
             if (File.Exists(entry.File) || Directory.Exists(entry.Directory) && Directory.EnumerateFileSystemEntries(entry.Directory).Any())
                 throw new IOException(UiText.T("この保存先にはデータがあります。別の名前または親フォルダーを選んでください。"));
             if (!await ReadRequirements()) { ChangePage(false); return false; }
             if (requirements!.Cpus != cpus || requirements.MemoryMiB != memory)
                 throw new IOException(UiText.T("確認した割り当てが一致しません。再確認してください。"));
-            bool isGoldenGate = GoldenGateProfileCheck.IsChecked == true || ext == ".ipsw";
-            Request = new(entry, Path.GetFullPath(Installer.Text.Trim()), disk, requirements!.Cpus, requirements.MemoryMiB,
-                requirements.StartReady && StartAfterCreation.IsChecked == true, isGoldenGate);
+            bool isGoldenGate = isGoldenGateChecked || ext == ".ipsw";
+            string? selectedModel = isGoldenGate ? (SmbiosModelCombo?.SelectedValue as string ?? "MacBookPro16,1") : null;
+            string? smbiosJson = isGoldenGate && string.Equals(pregeneratedSmbiosModel, selectedModel, StringComparison.Ordinal)
+                ? pregeneratedSmbiosJson
+                : null;
+            Request = new(
+                entry,
+                autoGg ? "AUTO" : Path.GetFullPath(installer),
+                disk,
+                requirements!.Cpus,
+                requirements.MemoryMiB,
+                requirements.StartReady && StartAfterCreation.IsChecked == true,
+                isGoldenGate,
+                autoGg,
+                smbiosJson,
+                selectedModel);
             return true;
         } catch (Exception error) { Notice.Text = error.Message; return false; }
     }

@@ -22,6 +22,185 @@ import urllib.request
 
 CONFIG_PATH = Path.home() / 'Library' / 'Application Support' / 'ReimsGuestTools' / 'config.json'
 AGENT_LABEL = 'com.reims.guesttools'
+PREPARED_APPS_DIR = Path.home() / 'Applications' / 'Reims ARM64 Apps'
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def pick_python_executable() -> str:
+    candidates = [
+        '/usr/local/lib/hao/python/bin/python3',
+        '/private/var/db/reims-arm64-tools/python/bin/python3',
+        '/Library/Frameworks/Python.framework/Versions/Current/bin/python3',
+        '/usr/local/bin/python3',
+        '/opt/homebrew/bin/python3',
+        sys.executable,
+        '/usr/bin/python3',
+    ]
+    for cand in candidates:
+        if not cand or not os.path.isfile(cand) or not os.access(cand, os.X_OK):
+            continue
+        if os.path.realpath(cand) == '/usr/bin/python3':
+            try:
+                res = subprocess.run([cand, '--version'], capture_output=True, text=True, timeout=2)
+                if res.returncode != 0:
+                    continue
+            except Exception:
+                continue
+        return cand
+    return sys.executable or '/usr/bin/python3'
+
+
+def _first_existing(paths: list[str]) -> str | None:
+    for p in paths:
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def find_hao_paths() -> dict:
+    stub = _first_existing([
+        '/usr/local/lib/hao/hao-stub',
+        '/usr/local/lib/hao/bin/hao-stub',
+        '/private/var/db/reims-arm64-tools/bin/hao-stub',
+        '/usr/local/bin/hao-stub',
+    ])
+    watch = _first_existing([
+        '/private/var/db/reims-arm64-tools/tools/hao-watch-apps',
+        '/usr/local/lib/hao/tools/hao-watch-apps',
+        '/usr/local/bin/hao-watch-apps',
+    ])
+    embed = _first_existing([
+        '/private/var/db/reims-arm64-tools/tools/hao-embed',
+        '/usr/local/lib/hao/tools/hao-embed',
+        '/usr/local/bin/hao-embed',
+    ])
+    dylib = _first_existing([
+        '/usr/local/lib/hao/libhao.dylib',
+        '/private/var/db/reims-arm64-tools/bin/libhao.dylib',
+        '/usr/lib/libhao.dylib',
+    ])
+    kext = _first_existing([
+        '/Library/Extensions/HaoExec.kext',
+        '/System/Library/Extensions/HaoExec.kext',
+    ])
+    return {
+        'stub_path': stub,
+        'watch_apps_path': watch,
+        'embed_path': embed,
+        'dylib_path': dylib,
+        'kext_path': kext,
+        'python_path': pick_python_executable(),
+    }
+
+
+def _app_architectures(app_path: Path) -> list[str]:
+    info_plist = app_path / 'Contents' / 'Info.plist'
+    if not info_plist.is_file():
+        return []
+    try:
+        info = plistlib.loads(info_plist.read_bytes())
+        exe_name = info.get('CFBundleExecutable')
+        if not exe_name:
+            return []
+        exe = app_path / 'Contents' / 'MacOS' / exe_name
+        if not exe.is_file():
+            return []
+        res = subprocess.run(['/usr/bin/lipo', '-archs', str(exe)], capture_output=True, text=True, timeout=2)
+        if res.returncode == 0 and res.stdout.strip():
+            return res.stdout.strip().split()
+    except Exception:
+        pass
+    return []
+
+
+def detect_hao_status() -> dict:
+    hp = find_hao_paths()
+    PREPARED_APPS_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    prepared_names = sorted(p.name for p in PREPARED_APPS_DIR.glob('*.app'))
+    apps = []
+    seen = set()
+    for base in (Path('/Applications'), Path.home() / 'Applications'):
+        if not base.is_dir() or base == PREPARED_APPS_DIR:
+            continue
+        for app in sorted(base.glob('*.app')):
+            if app == PREPARED_APPS_DIR or str(app) in seen:
+                continue
+            seen.add(str(app))
+            arches = _app_architectures(app)
+            if any(a in ('arm64', 'arm64e') for a in arches):
+                prep = PREPARED_APPS_DIR / app.name
+                has_x64 = any(a in ('x86_64', 'x86_64h') for a in arches)
+                apps.append({
+                    'name': app.name,
+                    'path': str(app),
+                    'arches': arches,
+                    'arm64_only': not has_x64,
+                    'prepared': prep.exists(),
+                    'prepared_path': str(prep) if prep.exists() else None,
+                })
+    available = bool(hp['stub_path'] and hp['watch_apps_path'])
+    return {
+        'schema': 1,
+        'available': available,
+        'arch_label': 'x86_64 + ARM64 (Hao)' if available else 'x86_64',
+        'prepared_dir': str(PREPARED_APPS_DIR),
+        'prepared_apps': prepared_names,
+        'arm64_apps': apps,
+        **hp,
+    }
+
+
+def _strip_quarantine_and_perms(bundle: Path) -> None:
+    subprocess.run(['/usr/bin/xattr', '-dr', 'com.apple.quarantine', str(bundle)], capture_output=True, check=False)
+
+
+def sync_hao_watch_once(hp: dict | None = None, directory: Path | None = None, set_arm_name: str | None = None) -> tuple[int, str, str]:
+    hp = hp or find_hao_paths()
+    if not hp['watch_apps_path'] or not hp['stub_path']:
+        return 1, '', 'Hao ARM64 tools are not installed in this VM.'
+    scan_dir = directory or Path('/Applications')
+    if not scan_dir.is_dir():
+        return 0, '', ''
+    PREPARED_APPS_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(PREPARED_APPS_DIR, 0o700)
+    cmd = [hp['python_path'], '-I', hp['watch_apps_path'], str(scan_dir), '--output', str(PREPARED_APPS_DIR), '--stub', hp['stub_path']]
+    if set_arm_name:
+        cmd.extend(['--set-arm', set_arm_name])
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    return res.returncode, res.stdout, res.stderr
+
+
+def prepare_arm64_app(app_path_str: str, force_arm: bool = False) -> dict:
+    app = Path(app_path_str.strip()).expanduser()
+    if not app.is_dir() or app.suffix != '.app':
+        raise FileNotFoundError(f'macOS .app bundle not found: {app_path_str}')
+    hp = find_hao_paths()
+    if not hp['watch_apps_path'] or not hp['stub_path']:
+        raise RuntimeError('Golden Gate Hao ARM64 tools are missing in this VM.')
+
+    _strip_quarantine_and_perms(app)
+    arches = _app_architectures(app)
+    has_arm = any(a in ('arm64', 'arm64e') for a in arches)
+    has_x64 = any(a in ('x86_64', 'x86_64h') for a in arches)
+    if has_x64 and not has_arm and not force_arm:
+        return {'schema': 1, 'ok': True, 'prepared_path': str(app), 'mode': 'native_x86_64', 'arches': arches}
+
+    set_arm = app.name if (force_arm or has_x64) else None
+    rc, out, err = sync_hao_watch_once(hp, app.parent, set_arm_name=set_arm)
+    prep = PREPARED_APPS_DIR / app.name
+    if rc == 0 and prep.exists():
+        return {'schema': 1, 'ok': True, 'prepared_path': str(prep), 'mode': 'hao_watch_apps', 'arches': arches}
+
+    raise RuntimeError(f'hao-watch-apps failed ({rc}): {(err or out).strip()}')
+
+
+def run_arm64_app(app_path_str: str, force_arm: bool = False) -> dict:
+    prep_res = prepare_arm64_app(app_path_str, force_arm=force_arm)
+    target = prep_res['prepared_path']
+    open_res = subprocess.run(['/usr/bin/open', target], capture_output=True, text=True, timeout=15)
+    if open_res.returncode != 0:
+        raise RuntimeError(f'open failed ({open_res.returncode}): {open_res.stderr.strip() or open_res.stdout.strip()}')
+    return {**prep_res, 'launched': True}
 
 
 def load_config() -> dict:
@@ -36,8 +215,9 @@ def http_req(url: str, token: str, method: str = 'GET', data: bytes | None = Non
     if headers:
         hdrs.update(headers)
     req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
+    opener = _NO_PROXY_OPENER if (url.startswith('http://10.0.2.2') or url.startswith('http://127.0.0.1')) else urllib.request.build_opener()
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with opener.open(req, timeout=5) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
     except urllib.error.HTTPError as e:
         return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read()
@@ -125,8 +305,17 @@ def run_loop() -> int:
     last_host_text_etag = ''
     last_host_png_etag = ''
     last_mount = 0.0
+    last_hao_sync = 0.0
 
     while True:
+        now = time.monotonic()
+        if now - last_hao_sync > 30.0:
+            try:
+                sync_hao_watch_once()
+            except Exception:
+                pass
+            last_hao_sync = now
+
         cfg = load_config()
         url = (cfg.get('url') or '').rstrip('/')
         token = cfg.get('token') or ''
@@ -135,7 +324,6 @@ def run_loop() -> int:
             time.sleep(2.0)
             continue
 
-        now = time.monotonic()
         if now - last_mount > 15.0:
             try:
                 mount_webdav_shares(url, token, vm_id, cfg.get('mount_paths') or [])
@@ -199,9 +387,10 @@ def install_launchagent(script_dest: Path) -> None:
     agents.mkdir(parents=True, exist_ok=True)
     plist_path = agents / f'{AGENT_LABEL}.plist'
     uid = os.getuid()
+    py_exe = pick_python_executable()
     plist_obj = {
         'Label': AGENT_LABEL,
-        'ProgramArguments': ['/usr/bin/python3', str(script_dest)],
+        'ProgramArguments': [py_exe, str(script_dest)],
         'RunAtLoad': True,
         'KeepAlive': True,
         'StandardOutPath': '/tmp/reims-guesttools.out.log',
@@ -212,8 +401,18 @@ def install_launchagent(script_dest: Path) -> None:
     subprocess.run(['/bin/launchctl', 'bootstrap', f'gui/{uid}', str(plist_path)], capture_output=True, check=False)
 
 
+def _read_arm64_request(args: list[str]) -> tuple[str, bool]:
+    force_arm = '--force-arm' in args
+    if '--stdin-json' in args:
+        obj = json.loads(sys.stdin.read() or '{}')
+        return str(obj.get('app_path') or ''), bool(obj.get('force_arm', force_arm))
+    pos = [a for a in args if not a.startswith('--')]
+    return (pos[0] if pos else ''), force_arm
+
+
 def main() -> int:
-    if len(sys.argv) >= 2 and sys.argv[1] == '--install':
+    argv = sys.argv[1:]
+    if '--install' in argv:
         app_dir = CONFIG_PATH.parent
         app_dir.mkdir(parents=True, exist_ok=True)
         cfg_json = sys.stdin.read()
@@ -225,8 +424,24 @@ def main() -> int:
         if src != dest:
             dest.write_text(src.read_text(encoding='utf-8'), encoding='utf-8')
             os.chmod(dest, 0o755)
+        try:
+            sync_hao_watch_once()
+        except Exception:
+            pass
         install_launchagent(dest)
-        print(json.dumps({'schema': 1, 'installed': True, 'agent': AGENT_LABEL}))
+        hao_info = detect_hao_status()
+        print(json.dumps({'schema': 1, 'installed': True, 'agent': AGENT_LABEL, 'hao_available': hao_info['available'], 'arch_label': hao_info['arch_label']}))
+        return 0
+    if '--hao-status' in argv:
+        print(json.dumps(detect_hao_status(), ensure_ascii=False))
+        return 0
+    if '--prepare-arm64' in argv:
+        app_path, force_arm = _read_arm64_request(argv)
+        print(json.dumps(prepare_arm64_app(app_path, force_arm=force_arm), ensure_ascii=False))
+        return 0
+    if '--run-arm64' in argv:
+        app_path, force_arm = _read_arm64_request(argv)
+        print(json.dumps(run_arm64_app(app_path, force_arm=force_arm), ensure_ascii=False))
         return 0
     return run_loop()
 

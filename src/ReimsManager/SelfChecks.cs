@@ -720,5 +720,44 @@ internal static class SelfChecks
                 !xml.Contains($"/dav/{testVmId}/drives/", StringComparison.Ordinal))
                 throw new Exception("WebDAV PROPFIND root listing missing Work or drives");
         }
+
+        // 4. Golden Gate Setup Manager deferred engine prerequisite + safe SMBIOS presets + Hao ARM64 status checks
+        string deferredJson = await Services.NativeStatusService.GetPrerequisitesJsonAsync("", AppContext.BaseDirectory, 4, 8192, CancellationToken.None, allowDeferredEngine: true);
+        using (var dDoc = JsonDocument.Parse(deferredJson)) {
+            var dChecks = dDoc.RootElement.GetProperty("checks").EnumerateArray().ToArray();
+            var engCheck = dChecks.First(c => c.GetProperty("id").GetString() == "engine");
+            var addonCheck = dChecks.First(c => c.GetProperty("id").GetString() == "guest_addon");
+            if (engCheck.GetProperty("required").GetBoolean() || !engCheck.GetProperty("ready").GetBoolean() ||
+                addonCheck.GetProperty("required").GetBoolean() || !addonCheck.GetProperty("ready").GetBoolean())
+                throw new Exception("Deferred engine prerequisite gate did not allow pre-setup progression.");
+        }
+
+        if (!Services.NativeOpenCoreService.GoldenGateSafeModels.Any(m => m.Model == "MacBookPro16,1") ||
+            !Services.NativeOpenCoreService.GoldenGateSafeModels.Any(m => m.Model == "iMac20,1") ||
+            !Services.NativeOpenCoreService.GoldenGateSafeModels.Any(m => m.Model == "MacPro7,1"))
+            throw new Exception("Golden Gate safe SMBIOS preset list missing required verified models.");
+
+        if (!VmActionPolicy.CanRun("GetHaoStatus", "running", true, true) ||
+            !VmActionPolicy.CanRun("PrepareArm64App", "running", true, true) ||
+            !VmActionPolicy.CanRun("RunArm64App", "running", true, true) ||
+            VmActionPolicy.CanRun("RunArm64App", "stopped", true, true))
+            throw new Exception("VmActionPolicy Hao ARM64 running-state gate failed.");
+
+        string sampleHao = JsonSerializer.Serialize(new {
+            schema = 1,
+            available = true,
+            arch_label = "x86_64 + ARM64 (Hao)",
+            arm64_apps = new[] {
+                new { name = "ArmOnly.app", path = "/Applications/ArmOnly.app", arm64_only = true, prepared = true }
+            }
+        });
+        var (haoSummary, haoPaths) = MainWindow.ParseHaoStatusSummary(sampleHao);
+        if (!haoSummary.Contains("x86_64 + ARM64 (Hao)", StringComparison.Ordinal) || haoPaths.Length != 1 || haoPaths[0] != "/Applications/ArmOnly.app")
+            throw new Exception("MainWindow.ParseHaoStatusSummary returned unexpected result: " + haoSummary);
+
+        try {
+            await Services.NativeVmControlService.PrepareArm64AppAsync(qmpCheckVm, "/Applications/NotAnApp");
+            throw new Exception("PrepareArm64AppAsync accepted non-.app bundle path.");
+        } catch (InvalidDataException) { }
     }
 }

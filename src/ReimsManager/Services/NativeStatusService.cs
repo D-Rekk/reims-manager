@@ -362,7 +362,7 @@ internal static partial class NativeStatusService
             throw new InvalidOperationException("Dedicated TAP RouterDiscovery changed outside Manager; inspect before reapplying or starting IPv6.");
     }
 
-    internal static async Task<string> GetPrerequisitesJsonAsync(string engineRoot, string toolsRoot, int cpus, int memoryMiB, CancellationToken cancellation)
+    internal static async Task<string> GetPrerequisitesJsonAsync(string engineRoot, string toolsRoot, int cpus, int memoryMiB, CancellationToken cancellation, bool allowDeferredEngine = false)
     {
         var checks = new JsonArray();
         bool restartRequired = false;
@@ -412,14 +412,22 @@ internal static partial class NativeStatusService
             }.ToJsonString();
         }
 
-        try {
-            VerifyEnginePackage(engineRoot);
+        bool hasEngineRoot = !string.IsNullOrWhiteSpace(engineRoot) && Directory.Exists(engineRoot);
+        if (allowDeferredEngine && !hasEngineRoot) {
             checks.Add(new JsonObject {
-                ["id"] = "engine", ["label"] = "Reims engine / firmware", ["ready"] = true,
-                ["message"] = "固定版 QEMU・DLL・OpenCore・OVMF・GPU ROM を検出しました。"
+                ["id"] = "engine", ["label"] = "Reims engine / firmware", ["required"] = false, ["ready"] = true,
+                ["message"] = "エンジンは次画面の選択（Golden Gate 自動導入または標準 Tahoe）時に準備します。"
             });
-        } catch (Exception ex) {
-            checks.Add(new JsonObject { ["id"] = "engine", ["label"] = "Reims engine / firmware", ["ready"] = false, ["message"] = ex.Message });
+        } else {
+            try {
+                VerifyEnginePackage(engineRoot);
+                checks.Add(new JsonObject {
+                    ["id"] = "engine", ["label"] = "Reims engine / firmware", ["ready"] = true,
+                    ["message"] = "固定版 QEMU・DLL・OpenCore・OVMF・GPU ROM を検出しました。"
+                });
+            } catch (Exception ex) {
+                checks.Add(new JsonObject { ["id"] = "engine", ["label"] = "Reims engine / firmware", ["ready"] = false, ["message"] = ex.Message });
+            }
         }
 
         bool hasPython = File.Exists(Path.Combine(toolsRoot, "python", "python.exe"));
@@ -429,7 +437,12 @@ internal static partial class NativeStatusService
         });
 
         bool isGgEngine = IsGoldenGateEngine(engineRoot);
-        if (isGgEngine) {
+        if (allowDeferredEngine && !hasEngineRoot) {
+            checks.Add(new JsonObject {
+                ["id"] = "guest_addon", ["label"] = "Metal / WebGL guest addon", ["required"] = false, ["ready"] = true,
+                ["message"] = "選択した構成に合わせて次段階で準備します。"
+            });
+        } else if (isGgEngine) {
             checks.Add(new JsonObject {
                 ["id"] = "guest_addon", ["label"] = "Metal / WebGL guest addon", ["ready"] = true,
                 ["message"] = "Golden Gate (ReimsGraphics) 用のゲスト拡張がエンジンに同梱されています。"

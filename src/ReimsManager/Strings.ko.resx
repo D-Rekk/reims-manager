@@ -1026,4 +1026,123 @@
   <data name="Guest Tools 連携" xml:space="preserve">
     <value>Guest Tools 연동</value>
   </data>
+  <data name="3 / 3  Golden Gate 構成・SMBIOS・容量を設定" xml:space="preserve">
+    <value>3 / 3  Golden Gate 구성·SMBIOS·용량 설정</value>
+  </data>
+  <data name="ARM64 (Apple Silicon) アプリ実行" xml:space="preserve">
+    <value>ARM64 (Apple Silicon) 앱 실행</value>
+  </data>
+  <data name="ARM64 (Hao) 実行環境を確認" xml:space="preserve">
+    <value>ARM64 (Hao) 실행 환경 확인</value>
+  </data>
+  <data name="ARM64 アプリを準備" xml:space="preserve">
+    <value>ARM64 앱 준비</value>
+  </data>
+  <data name="ARM64 アプリを起動" xml:space="preserve">
+    <value>ARM64 앱 실행</value>
+  </data>
+  <data name="ARM64 アプリパス" xml:space="preserve">
+    <value>ARM64 앱 경로</value>
+  </data>
+  <data name="ARM64 実行" xml:space="preserve">
+    <value>ARM64 실행</value>
+  </data>
+  <data name="Apple macOS 27 (26B131) を自動取得・Zero-Donor 構築（既存 Mac / IPSW 不要）" xml:space="preserve">
+    <value>Apple macOS 27 (26B131) 자동 다운로드 · Zero-Donor 구축(기존 Mac/IPSW 불필요)</value>
+  </data>
+  <data name="Apple 公式 CDN からレジューム対応で取得・キャッシュします: {0}" xml:space="preserve">
+    <value>Apple 공식 CDN에서 이어받기 지원으로 다운로드 후 캐시합니다: {0}</value>
+  </data>
+  <data name="Golden Gate セットアップマネージャー" xml:space="preserve">
+    <value>Golden Gate 설정 관리자</value>
+  </data>
+  <data name="Golden Gate セットアップマネージャー…" xml:space="preserve">
+    <value>Golden Gate 설정 관리자...</value>
+  </data>
+  <data name="IPSW を選択しました。Golden Gate 仮想ディスクと OpenCore（事前生成 SMBIOS）を自動構築します。" xml:space="preserve">
+    <value>IPSW를 선택했습니다. 사전 생성된 SMBIOS로 Golden Gate 가상 디스크와 OpenCore를 자동 구축합니다.</value>
+  </data>
+  <data name="OpenCore macserial で「{0}」の SMBIOS を生成しています…" xml:space="preserve">
+    <value>OpenCore macserial로 "{0}" SMBIOS를 생성하는 중...</value>
+  </data>
+  <data name="OpenCore 識別情報 '{0}' が見つかりません。" xml:space="preserve">
+    <value>OpenCore 식별 정보 '{0}'을(를) 찾을 수 없습니다.</value>
+  </data>
+  <data name="SMBIOS を事前生成" xml:space="preserve">
+    <value>SMBIOS 사전 생성</value>
+  </data>
+  <data name="SMBIOS モデル設定（セットアップ前に注入・安定動作モデル選択）" xml:space="preserve">
+    <value>SMBIOS 모델 설정 (설치 전 주입 · 안정 동작 모델 선택)</value>
+  </data>
+  <data name="VM が管理コマンドを拒否しました: {0}" xml:space="preserve">
+    <value>VM이 관리 명령을 거부했습니다: {0}</value>
+  </data>
+  <data name="macOS 27 (26B131) を自動取得・容量と安全な SMBIOS を事前設定して「こんにちは」画面まで自動構築します。" xml:space="preserve">
+    <value>macOS 27 (26B131)을 자동 다운로드하고 디스크 용량과 안전한 SMBIOS를 사전 설정하여 초기 설정 화면까지 자동 구축합니다.</value>
+  </data>
+  <data name="macOS 27 の取得方法、ディスク容量、クラッシュしない SMBIOS モデルを設定して「こんにちは」画面まで自動構築します。" xml:space="preserve">
+    <value>macOS 27 소스, 디스크 용량, 안정 SMBIOS 모델을 설정하여 초기 설정 화면까지 자동 구축합니다.</value>
+  </data>
+  <data name="macOS 27 を自動取得・容量や安全な SMBIOS (MacBookPro16,1 等) を事前設定して「こんにちは」画面まで自動構築" xml:space="preserve">
+    <value>macOS 27 자동 다운로드 · 용량 및 안전 SMBIOS(MacBookPro16,1 등) 사전 설정 후 초기 화면까지 자동 구축</value>
+  </data>
+  <data name="macOS Setup Assistant（「こんにちは」）画面の起動を待機しています…" xml:space="preserve">
+    <value>macOS 설정 지원("안녕하세요") 화면 시작 대기 중...</value>
+  </data>
+  <data name="macOS インストーラー / 取得方法 (ISO / IMG / IPSW)" xml:space="preserve">
+    <value>macOS 설치 이미지 / 소스 (ISO / IMG / IPSW)</value>
+  </data>
+  <data name="macOS セットアップ画面（「こんにちは」）が起動しました。画面の案内に従って初期設定を行ってください。" xml:space="preserve">
+    <value>macOS 설정 화면("안녕하세요")이 시작되었습니다. 화면 안내에 따라 초기 설정을 진행하세요.</value>
+  </data>
+  <data name="x86_64 + ARM64 (Hao) · 「状態確認」でゲスト内の ARM64 アプリを検出します" xml:space="preserve">
+    <value>x86_64 + ARM64 (Hao) · 상태 확인으로 게스트 ARM64 앱을 검색합니다</value>
+  </data>
+  <data name="x86_64 · Golden Gate 構成時のみ ARM64 実行に対応します" xml:space="preserve">
+    <value>x86_64 · Golden Gate 구성에서만 ARM64 실행을 지원합니다</value>
+  </data>
+  <data name="{0} · ARM64 専用 {1} 件 / 準備済み {2} 件" xml:space="preserve">
+    <value>{0} · ARM64 전용 {1}개 / 준비됨 {2}개</value>
+  </data>
+  <data name="{0} · Hao ツール未検出（Golden Gate 環境で有効）" xml:space="preserve">
+    <value>{0} · Hao 도구 미감지 (Golden Gate 환경에서 사용 가능)</value>
+  </data>
+  <data name="「{0}」をライブラリの一覧から削除しますか？&#10;（VM フォルダーや仮想ディスクなどのファイルは削除しません）" xml:space="preserve">
+    <value>라이브러리 목록에서 "{0}"을(를) 제거할까요?
+(VM 폴더와 가상 디스크 파일은 삭제하지 않습니다.)</value>
+  </data>
+  <data name="ゲスト上の macOS .app パスを入力するか、「状態確認」から選択してください（例: /Applications/Sample.app）。" xml:space="preserve">
+    <value>게스트 내 macOS .app 경로를 입력하거나 상태 확인에서 선택하세요 (예: /Applications/Sample.app).</value>
+  </data>
+  <data name="モデル「{0}」の SMBIOS を生成しました。Golden Gate セットアップ時に自動注入されます。" xml:space="preserve">
+    <value>모델 "{0}"의 SMBIOS를 생성했습니다. Golden Gate 설치 시 자동 주입됩니다.</value>
+  </data>
+  <data name="ローカルの ISO / IMG / IPSW ファイルを使用" xml:space="preserve">
+    <value>로컬 ISO / IMG / IPSW 파일 사용</value>
+  </data>
+  <data name="事前生成済み ({0}): Serial={1}  MLB={2}&#10;UUID={3}  MAC={4}" xml:space="preserve">
+    <value>사전 생성됨 ({0}): Serial={1}  MLB={2}
+UUID={3}  MAC={4}</value>
+  </data>
+  <data name="保存済み IPSW キャッシュを利用します: {0}" xml:space="preserve">
+    <value>저장된 IPSW 캐시 사용: {0}</value>
+  </data>
+  <data name="安全な SMBIOS ID を生成しています…" xml:space="preserve">
+    <value>안전한 SMBIOS ID를 생성하는 중...</value>
+  </data>
+  <data name="導入完了: {0}" xml:space="preserve">
+    <value>설치 완료: {0}</value>
+  </data>
+  <data name="準備・実行する ARM64 (.app) のパス" xml:space="preserve">
+    <value>준비/실행할 ARM64 (.app) 경로</value>
+  </data>
+  <data name="状態確認" xml:space="preserve">
+    <value>상태 확인</value>
+  </data>
+  <data name="現在の空きコミット: {0:N0} MiB · 推奨上限: {1:N0} MiB" xml:space="preserve">
+    <value>현재 사용 가능한 커밋 메모리: {0:N0} MiB · 권장 상한: {1:N0} MiB</value>
+  </data>
+  <data name="選択中モデル: {0}（「SMBIOS を事前生成」で作成前に値を確認・再生成できます。未生成時は作成時に自動生成します）" xml:space="preserve">
+    <value>선택된 모델: {0} (SMBIOS 사전 생성으로 미리 확인/재생성하거나 생성 시 자동 생성합니다)</value>
+  </data>
 </root>

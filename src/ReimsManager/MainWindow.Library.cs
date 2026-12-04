@@ -135,50 +135,88 @@ public partial class MainWindow
         } catch (Exception error) { ShowError(error.Message); return null; }
     }
 
-    private async void NewVm(object sender, RoutedEventArgs e)
+    private async void NewVm(object sender, RoutedEventArgs e) => await OpenNewVmWizardAsync(goldenGateMode: false);
+
+    private async void NewGoldenGateVm(object sender, RoutedEventArgs e) => await OpenNewVmWizardAsync(goldenGateMode: true);
+
+    private async Task OpenNewVmWizardAsync(bool goldenGateMode)
     {
         if (IsUiBusy || !DiscardPendingChanges()) return;
         NewVmRequest? request = null;
         string? ggEngineRoot = null;
         busy = true; UpdatePowerControls();
         try {
-            if (!HasEngine && !SelectSetupEngine(continueToVm: true)) return;
-            var wizard = new NewVmWindow((action, arguments, elevate, cancellation) =>
-                Execute(action, arguments, elevate, cancellation: cancellation)) { Owner = this };
+            var wizard = new NewVmWindow(
+                (action, arguments, elevate, cancellation) => Execute(action, arguments, elevate, cancellation: cancellation),
+                checkOnLoad: true,
+                allowDeferredEngine: !HasEngine,
+                goldenGateSetupMode: goldenGateMode) { Owner = this };
             if (wizard.ShowDialog() == true) request = wizard.Request;
-            if (request is not null && (request.GoldenGateProfile || request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase))) {
-                ggEngineRoot = ResolveOrInstallGoldenGateEngineRoot();
+            if (request is null) return;
+            if (request.GoldenGateProfile || request.GoldenGateAutoDownload || request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase)) {
+                ggEngineRoot = ResolveOrInstallGoldenGateEngineRoot(autoInstall: true);
                 if (ggEngineRoot is null) return;
+                if (!HasEngine) ConfigureEngine(ggEngineRoot);
+            } else if (!HasEngine && !SelectSetupEngine(continueToVm: true)) {
+                return;
             }
         } catch (Exception error) { ShowError(error.Message); return; }
         finally { busy = false; UpdatePowerControls(); }
         if (request is null) return;
         try {
+            string? smbiosJson = request.SmbiosIdentityJson;
+            if (request.GoldenGateProfile && string.IsNullOrWhiteSpace(smbiosJson)) {
+                busy = true; OperationStatus.Text = UiText.T("安全な SMBIOS ID を生成しています…"); OperationProgressBanner.Visibility = Visibility.Visible; UpdatePowerControls();
+                try {
+                    string effectiveEngine = !string.IsNullOrWhiteSpace(ggEngineRoot) ? ggEngineRoot : settings.EngineRoot;
+                    smbiosJson = await Services.NativeOpenCoreService.GenerateStandaloneIdentityJsonAsync(
+                        effectiveEngine,
+                        request.SmbiosModel ?? "MacBookPro16,1",
+                        statusCancellation.Token);
+                } finally {
+                    busy = false; OperationProgressBanner.Visibility = Visibility.Collapsed; UpdatePowerControls();
+                }
+            }
+
             var entry = VmLibrary.Create(request.Vm.File, request.Vm.Directory);
             hardwareDirty = identityDirty = false;
             if (!AddVm(entry)) return;
-            Iso.Text = request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase) ? "" : request.Installer;
+            bool isIpswOrAuto = request.GoldenGateAutoDownload || request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase);
+            Iso.Text = isIpswOrAuto ? "" : request.Installer;
             NewDiskSize.Text = request.DiskGiB.ToString();
             Cpus.Text = request.Cpus.ToString(); Memory.Text = request.MemoryMiB.ToString();
             await RefreshState();
             if (entry != selectedEntry) return;
             var setupArgs = new List<string> {
-                "-Iso", request.Installer, "-DiskGiB", request.DiskGiB.ToString(),
-                "-Cpus", request.Cpus.ToString(), "-MemoryMiB", request.MemoryMiB.ToString()
+                "-DiskGiB", request.DiskGiB.ToString(),
+                "-Cpus", request.Cpus.ToString(),
+                "-MemoryMiB", request.MemoryMiB.ToString()
             };
+            if (request.GoldenGateAutoDownload) {
+                setupArgs.Add("-AutoDownloadGoldenGate");
+            } else {
+                setupArgs.Add("-Iso");
+                setupArgs.Add(request.Installer);
+            }
             if (request.GoldenGateProfile) setupArgs.Add("-GoldenGateProfile");
             if (!string.IsNullOrWhiteSpace(ggEngineRoot)) {
                 setupArgs.Add("-EngineRootOverride");
                 setupArgs.Add(ggEngineRoot);
             }
-            if (!await Operate("Setup", [.. setupArgs])) return;
-            ConnectIso.IsChecked = !request.Installer.EndsWith(".ipsw", StringComparison.OrdinalIgnoreCase);
-            if (request.AutoStart) await StartPreparedVm(entry, request.Cpus, request.MemoryMiB);
-            else { StatusDetail.Text = UiText.T("VM の準備ができました。上の「起動」から macOS のインストール・起動を始められます。"); UpdatePowerControls(); }
+            if (!await Operate("Setup", [.. setupArgs], input: smbiosJson)) return;
+            ConnectIso.IsChecked = !isIpswOrAuto;
+            if (request.AutoStart) {
+                await StartPreparedVm(entry, request.Cpus, request.MemoryMiB);
+                if (request.GoldenGateProfile && entry == selectedEntry && currentState == "running" && !closing)
+                    _ = MonitorGoldenGateSetupAssistantAsync(entry, statusCancellation.Token);
+            } else {
+                StatusDetail.Text = UiText.T("VM の準備ができました。上の「起動」から macOS のインストール・起動を始められます。");
+                UpdatePowerControls();
+            }
         } catch (Exception error) { ShowError(error.Message); }
     }
 
-    private string? ResolveOrInstallGoldenGateEngineRoot()
+    private string? ResolveOrInstallGoldenGateEngineRoot(bool autoInstall = false)
     {
         var candidateRoots = new List<string>();
         if (!string.IsNullOrWhiteSpace(settings.EngineRoot))
@@ -195,7 +233,72 @@ public partial class MainWindow
         }
         if (ReimsManager.Services.NativeEngineService.TryFindInstalledGoldenGateEngine(candidateRoots) is { } existing)
             return existing;
-        return SelectOrDownloadEngineFolder("golden-gate-engine-lock.json");
+        return SelectOrDownloadEngineFolder("golden-gate-engine-lock.json", autoStart: autoInstall);
+    }
+
+    private async Task MonitorGoldenGateSetupAssistantAsync(VmEntry entry, CancellationToken cancellation)
+    {
+        string tmpPpm = Path.Combine(Path.GetTempPath(), $"reims-gg-setup-{Guid.NewGuid():N}.ppm");
+        try {
+            StatusDetail.Text = UiText.T("macOS Setup Assistant（「こんにちは」）画面の起動を待機しています…");
+            var deadline = DateTime.UtcNow.AddMinutes(15);
+            while (DateTime.UtcNow < deadline && !cancellation.IsCancellationRequested && !closing && entry == selectedEntry && currentState == "running") {
+                try {
+                    string rtPath = Path.Combine(entry.Directory, "state", "runtime.json");
+                    if (File.Exists(rtPath)) {
+                        var rt = Services.AtomicFileStore.ReadJsonNode(rtPath).AsObject();
+                        int qmpPort = rt["qmp_port"]?.GetValue<int>() ?? 0;
+                        if (qmpPort > 0) {
+                            using var _ = await Services.QmpClient.ExecuteAsync(qmpPort, "screendump", new { filename = tmpPpm }, cancellation);
+                            if (IsBrightSetupScreenPpm(tmpPpm)) {
+                                StatusDetail.Text = UiText.T("macOS セットアップ画面（「こんにちは」）が起動しました。画面の案内に従って初期設定を行ってください。");
+                                AppendLog($"[{DateTime.Now:HH:mm:ss}] Golden Gate: macOS Setup Assistant screen ready.\n");
+                                return;
+                            }
+                        }
+                    }
+                } catch when (!cancellation.IsCancellationRequested) { }
+                await Task.Delay(TimeSpan.FromSeconds(5), cancellation);
+            }
+        } catch (OperationCanceledException) {
+        } finally {
+            try { if (File.Exists(tmpPpm)) File.Delete(tmpPpm); } catch { }
+        }
+    }
+
+    private static bool IsBrightSetupScreenPpm(string ppmPath)
+    {
+        if (!File.Exists(ppmPath)) return false;
+        byte[] raw = File.ReadAllBytes(ppmPath);
+        if (raw.Length < 64 || raw[0] != (byte)'P' || raw[1] != (byte)'6') return false;
+        int idx = 2, tokenCount = 0, width = 0, height = 0;
+        while (tokenCount < 3 && idx < raw.Length) {
+            while (idx < raw.Length && raw[idx] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') idx++;
+            if (idx < raw.Length && raw[idx] == (byte)'#') {
+                while (idx < raw.Length && raw[idx] != (byte)'\n') idx++;
+                continue;
+            }
+            int start = idx;
+            while (idx < raw.Length && raw[idx] is not ((byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n')) idx++;
+            string tok = System.Text.Encoding.ASCII.GetString(raw, start, idx - start);
+            if (int.TryParse(tok, out int val)) {
+                if (tokenCount == 0) width = val;
+                else if (tokenCount == 1) height = val;
+            }
+            tokenCount++;
+        }
+        idx++;
+        if (width < 640 || height < 480 || idx + width * height * 3 > raw.Length) return false;
+        long centerSum = 0, samples = 0;
+        int x0 = width / 4, x1 = width * 3 / 4, y0 = height / 4, y1 = height * 3 / 4;
+        for (int y = y0; y < y1; y += 16) {
+            for (int x = x0; x < x1; x += 16) {
+                int off = idx + (y * width + x) * 3;
+                centerSum += (raw[off] + raw[off + 1] + raw[off + 2]) / 3;
+                samples++;
+            }
+        }
+        return samples > 0 && (centerSum / samples) >= 135;
     }
 
     private async Task StartPreparedVm(VmEntry entry, int cpus, int memory)

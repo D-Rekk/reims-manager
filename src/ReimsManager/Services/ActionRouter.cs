@@ -19,7 +19,8 @@ internal static class ActionRouter
         bool elevate = false,
         string? input = null,
         Action<string>? logWarning = null,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default,
+        Action<int, string>? onProgress = null)
     {
         string toolsRoot = Path.Combine(AppContext.BaseDirectory, "runtimes");
         string explicitEngine = GetArg(arguments, "-EngineRootOverride");
@@ -33,7 +34,7 @@ internal static class ActionRouter
         }
 
         if (!elevate || action is "EnableWhpx" or "InstallUsbDk") {
-            Task<string>? nativeTask = TryRunNativeAsync(action, arguments, engineRoot, vmDirectory, toolsRoot, hasVm, qemuExecutable, input, cancellation);
+            Task<string>? nativeTask = TryRunNativeAsync(action, arguments, engineRoot, vmDirectory, toolsRoot, hasVm, qemuExecutable, input, onProgress, cancellation);
             if (nativeTask is not null)
                 return await nativeTask.ConfigureAwait(false);
         }
@@ -115,6 +116,7 @@ internal static class ActionRouter
         bool hasVm,
         string qemuExecutable,
         string? input,
+        Action<int, string>? onProgress,
         CancellationToken cancellation)
     {
         switch (action) {
@@ -128,7 +130,8 @@ internal static class ActionRouter
                     toolsRoot,
                     GetIntArg(arguments, "-Cpus", 8),
                     GetIntArg(arguments, "-MemoryMiB", 8192),
-                    cancellation);
+                    cancellation,
+                    allowDeferredEngine: HasSwitch(arguments, "-AllowDeferredEngine"));
             case "GetIdentity":
                 return Task.Run(() => {
                     var id = NativeOpenCore.ReadIdentity(engineRoot, vmDirectory);
@@ -181,11 +184,18 @@ internal static class ActionRouter
                     engineRoot,
                     toolsRoot,
                     vmDirectory,
-                    GetArg(arguments, "-Iso"),
+                    HasSwitch(arguments, "-AutoDownloadGoldenGate") ? "AUTO" : GetArg(arguments, "-Iso"),
                     GetIntArg(arguments, "-DiskGiB", 160),
                     GetIntArg(arguments, "-Cpus", 8),
                     GetIntArg(arguments, "-MemoryMiB", 8192),
                     HasSwitch(arguments, "-GoldenGateProfile"),
+                    smbiosIdentityJson: string.IsNullOrWhiteSpace(input) ? null : input,
+                    onProgress: onProgress,
+                    cancellation: cancellation);
+            case "GenerateStandaloneIdentity":
+                return NativeOpenCoreService.GenerateStandaloneIdentityJsonAsync(
+                    engineRoot,
+                    GetArg(arguments, "-Model", "MacBookPro16,1"),
                     cancellation);
             case "ImportDisk":
                 return NativeOpenCoreService.ImportDiskAsync(
@@ -310,6 +320,12 @@ internal static class ActionRouter
                 }
                 return NativeVmControlService.DeployGuestToolsAsync(vmDirectory, url, token, vmId, mounts, cancellation);
             }
+            case "GetHaoStatus":
+                return NativeVmControlService.GetHaoStatusAsync(vmDirectory, cancellation);
+            case "PrepareArm64App":
+                return NativeVmControlService.PrepareArm64AppAsync(vmDirectory, GetArg(arguments, "-AppPath"), HasSwitch(arguments, "-ForceArm"), cancellation);
+            case "RunArm64App":
+                return NativeVmControlService.RunArm64AppAsync(vmDirectory, GetArg(arguments, "-AppPath"), HasSwitch(arguments, "-ForceArm"), cancellation);
             default:
                 return null;
         }
@@ -337,7 +353,7 @@ internal static class ActionRouter
         string action, string defaultEngineRoot, string vmDirectory, bool hasVm, string defaultQemuExecutable)
     {
         if (!hasVm || string.IsNullOrWhiteSpace(vmDirectory) ||
-            action is "Setup" or "ImportDisk" or "GetPrerequisites" or "GetNetworkUplinks" or "EnableWhpx" or "InstallUsbDk") {
+            action is "Setup" or "ImportDisk" or "GetPrerequisites" or "GetNetworkUplinks" or "EnableWhpx" or "InstallUsbDk" or "GenerateStandaloneIdentity") {
             return (defaultEngineRoot, defaultQemuExecutable);
         }
 

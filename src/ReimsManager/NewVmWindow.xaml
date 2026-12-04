@@ -55,8 +55,13 @@
           <StackPanel>
             <Border Style="{StaticResource SettingRowCard}">
               <StackPanel>
-                <TextBlock Text="{local:Loc 'macOS インストーラー (ISO / IMG / IPSW)'}" Style="{StaticResource SettingTitle}" Margin="0,0,0,8"/>
-                <DockPanel>
+                <TextBlock Text="{local:Loc 'macOS インストーラー / 取得方法 (ISO / IMG / IPSW)'}" Style="{StaticResource SettingTitle}" Margin="0,0,0,8"/>
+                <StackPanel x:Name="GoldenGateSourcePanel" Visibility="Collapsed" Margin="0,0,0,8">
+                  <RadioButton x:Name="GoldenGateAutoRadio" Content="{local:Loc 'Apple macOS 27 (26B131) を自動取得・Zero-Donor 構築（既存 Mac / IPSW 不要）'}" Checked="SourceModeChanged" Margin="0,0,0,4"/>
+                  <TextBlock x:Name="AutoIpswCacheHint" Style="{StaticResource SettingDesc}" Margin="22,0,0,8"/>
+                  <RadioButton x:Name="LocalInstallerRadio" Content="{local:Loc 'ローカルの ISO / IMG / IPSW ファイルを使用'}" IsChecked="True" Checked="SourceModeChanged"/>
+                </StackPanel>
+                <DockPanel x:Name="LocalInstallerRow">
                   <Button Content="{local:Loc '参照…'}" Click="BrowseInstaller" DockPanel.Dock="Right" Margin="8,0,0,0"/>
                   <TextBox x:Name="Installer" TextChanged="InstallerPathChanged" AutomationProperties.Name="{local:Loc 'インストーラー'}"/>
                 </DockPanel>
@@ -110,7 +115,15 @@
             <Border Style="{StaticResource SettingRowCard}">
               <StackPanel>
                 <CheckBox x:Name="StartAfterCreation" Content="{local:Loc '準備ができたらインストーラーを起動する'}" IsChecked="True" Margin="0,0,0,8"/>
-                <CheckBox x:Name="GoldenGateProfileCheck" Content="{local:Loc 'Golden Gate (macOS 27 / reims-graphics-pci) 構成を使う'}" IsChecked="False"/>
+                <CheckBox x:Name="GoldenGateProfileCheck" Content="{local:Loc 'Golden Gate (macOS 27 / reims-graphics-pci) 構成を使う'}" IsChecked="False" Checked="GoldenGateProfileChanged" Unchecked="GoldenGateProfileChanged"/>
+                <StackPanel x:Name="GoldenGateSmbiosPanel" Visibility="Collapsed" Margin="0,12,0,0">
+                  <TextBlock Text="{local:Loc 'SMBIOS モデル設定（セットアップ前に注入・安定動作モデル選択）'}" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                  <DockPanel Margin="0,0,0,6">
+                    <Button x:Name="GenerateSmbiosButton" DockPanel.Dock="Right" Content="{local:Loc 'SMBIOS を事前生成'}" Click="PreGenerateSmbiosClick" Style="{StaticResource CompactButton}" Margin="8,0,0,0"/>
+                    <ComboBox x:Name="SmbiosModelCombo" SelectedValuePath="Model" DisplayMemberPath="DisplayName" SelectionChanged="SmbiosModelChanged"/>
+                  </DockPanel>
+                  <TextBlock x:Name="SmbiosPreviewText" Style="{StaticResource SettingDesc}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" TextWrapping="Wrap"/>
+                </StackPanel>
                 <TextBlock Text="{local:Loc 'QEMU・OpenCore・OVMF・GPU ROM・ゲスト用アドオンを自動で準備します。macOS のインストールと初回設定は VM の画面で行ってください。'}" Style="{StaticResource SettingDesc}" Margin="0,10,0,0"/>
               </StackPanel>
             </Border>

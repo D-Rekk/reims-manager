@@ -185,6 +185,7 @@
                 <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center"/>
                 <Button.ContextMenu>
                   <ContextMenu>
+                    <MenuItem Header="{local:Loc 'Golden Gate セットアップマネージャー…'}" Click="NewGoldenGateVm"/>
                     <MenuItem Header="{local:Loc '新しい macOS VM を作成… (Ctrl+N)'}" Click="NewVm"/>
                     <MenuItem Header="{local:Loc '保存済みの VM (.reimsvm) を開く… (Ctrl+O)'}" Click="OpenVm"/>
                     <MenuItem Header="{local:Loc '既存の仮想ディスクを取り込む…'}" Click="ImportVm"/>
@@ -297,6 +298,18 @@
                 </DockPanel>
               </Border>
 
+              <Button Click="NewGoldenGateVm" Style="{StaticResource WelcomeAction}">
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}">
+                    <TextBlock Text="&#xE945;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                  </Border>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.6"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{local:Loc 'Golden Gate セットアップマネージャー'}" Style="{StaticResource SettingTitle}"/>
+                    <TextBlock Text="{local:Loc 'macOS 27 を自動取得・容量や安全な SMBIOS (MacBookPro16,1 等) を事前設定して「こんにちは」画面まで自動構築'}" Style="{StaticResource SettingDesc}"/>
+                  </StackPanel>
+                </DockPanel>
+              </Button>
               <Button Click="NewVm" Style="{StaticResource WelcomeAction}">
                 <DockPanel>
                   <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge}">
@@ -597,6 +610,29 @@
                               <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{local:Loc 'Guest Tools 連携'}" Style="{StaticResource SettingTitle}"/>
                                 <TextBlock x:Name="GuestToolsStatus" Style="{StaticResource SettingDesc}" TextTrimming="CharacterEllipsis"/>
+                              </StackPanel>
+                            </StackPanel>
+                          </DockPanel>
+                        </Border>
+
+                        <!-- Row 1c: ARM64 App Support (Hao) -->
+                        <Border x:Name="Arm64SupportCard" Style="{StaticResource SettingRowCard}">
+                          <DockPanel>
+                            <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                              <ComboBox x:Name="Arm64AppsCombo" IsEditable="True" Width="190" Margin="0,0,6,0"
+                                        ToolTip="{local:Loc '準備・実行する ARM64 (.app) のパス'}"
+                                        AutomationProperties.Name="{local:Loc 'ARM64 アプリパス'}"/>
+                              <Button x:Name="RefreshArm64StatusButton" Content="{local:Loc '状態確認'}" Click="RefreshArm64StatusClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
+                              <Button x:Name="PrepareArm64Button" Content="{local:Loc 'ARM64 アプリを準備'}" Click="PrepareArm64AppClick" Style="{StaticResource CompactButton}" Margin="0,0,6,0"/>
+                              <Button x:Name="RunArm64Button" Content="{local:Loc 'ARM64 実行'}" Click="RunArm64AppClick" Style="{StaticResource CompactButton}"/>
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                              <Border Style="{StaticResource IconBadge}">
+                                <TextBlock Text="&#xE7B8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Loc 'ARM64 (Apple Silicon) アプリ実行'}" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock x:Name="Arm64ArchStatus" Style="{StaticResource SettingDesc}" TextTrimming="CharacterEllipsis"/>
                               </StackPanel>
                             </StackPanel>
                           </DockPanel>

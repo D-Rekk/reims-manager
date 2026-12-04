@@ -661,8 +661,6 @@ internal static partial class NativeVmControlService
         IReadOnlyList<string> mountPaths,
         CancellationToken cancellation = default)
     {
-        byte[] source = File.ReadAllBytes(NativeStatusService.ResolveScriptAssetPath("guest-tools-agent.py"));
-        string scriptB64 = Convert.ToBase64String(source);
         var payload = new JsonObject {
             ["schema"] = 1,
             ["url"] = toolsBaseUrl,
@@ -670,8 +668,63 @@ internal static partial class NativeVmControlService
             ["vm_id"] = vmId,
             ["mount_paths"] = new JsonArray(mountPaths.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray())
         }.ToJsonString();
-        string command = $"/usr/bin/env python3 -c 'import base64,sys;exec(compile(base64.b64decode(\"{scriptB64}\"),\"reims-guest-tools\",\"exec\"))' --install";
-        return await InvokeGuestControlAsync(vmDirectory, "", command, payload, cancellation).ConfigureAwait(false);
+        return await InvokeGuestToolsCliAsync(vmDirectory, "--install", payload, cancellation).ConfigureAwait(false);
+    }
+
+    internal static Task<string> GetHaoStatusAsync(string vmDirectory, CancellationToken cancellation = default) =>
+        InvokeGuestToolsCliAsync(vmDirectory, "--hao-status", null, cancellation);
+
+    internal static Task<string> PrepareArm64AppAsync(
+        string vmDirectory,
+        string appPath,
+        bool forceArm = false,
+        CancellationToken cancellation = default)
+    {
+        string trimmed = (appPath ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(trimmed) || !trimmed.EndsWith(".app", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.IndexOfAny(['\r', '\n', '\0']) >= 0)
+            throw new InvalidDataException("有効な macOS .app バンドルのパスを指定してください。");
+
+        var payload = new JsonObject {
+            ["app_path"] = trimmed,
+            ["force_arm"] = forceArm
+        }.ToJsonString();
+        return InvokeGuestToolsCliAsync(vmDirectory, "--prepare-arm64 --stdin-json", payload, cancellation);
+    }
+
+    internal static Task<string> RunArm64AppAsync(
+        string vmDirectory,
+        string appPath,
+        bool forceArm = false,
+        CancellationToken cancellation = default)
+    {
+        string trimmed = (appPath ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(trimmed) || !trimmed.EndsWith(".app", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.IndexOfAny(['\r', '\n', '\0']) >= 0)
+            throw new InvalidDataException("有効な macOS .app バンドルのパスを指定してください。");
+
+        var payload = new JsonObject {
+            ["app_path"] = trimmed,
+            ["force_arm"] = forceArm
+        }.ToJsonString();
+        return InvokeGuestToolsCliAsync(vmDirectory, "--run-arm64 --stdin-json", payload, cancellation);
+    }
+
+    private static async Task<string> InvokeGuestToolsCliAsync(
+        string vmDirectory,
+        string cliFlags,
+        string? stdinPayload,
+        CancellationToken cancellation)
+    {
+        byte[] source = File.ReadAllBytes(NativeStatusService.ResolveScriptAssetPath("guest-tools-agent.py"));
+        string scriptB64 = Convert.ToBase64String(source);
+        string command =
+            "for _py in /usr/local/lib/hao/python/bin/python3 /private/var/db/reims-arm64-tools/python/bin/python3 " +
+            "/Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/local/bin/python3 /opt/homebrew/bin/python3 /usr/bin/python3; do " +
+            "if [ -x \"$_py\" ] && \"$_py\" --version >/dev/null 2>&1; then " +
+            $"exec \"$_py\" -c 'import base64,sys;exec(compile(base64.b64decode(\"{scriptB64}\"),\"reims-guest-tools\",\"exec\"))' {cliFlags}; " +
+            "fi; done; echo 'No working Python 3 interpreter found in guest.' >&2; exit 1";
+        return await InvokeGuestControlAsync(vmDirectory, "", command, stdinPayload, cancellation).ConfigureAwait(false);
     }
 
     private static void AssertVmStopped(string vmDirectory)

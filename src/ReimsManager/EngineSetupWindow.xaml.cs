@@ -27,7 +27,7 @@ public partial class EngineSetupWindow : Window
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Reims", "Engines", id);
     }
 
-    public EngineSetupWindow(bool continueToVm = false, string lockFile = "engine-lock.json")
+    public EngineSetupWindow(bool continueToVm = false, string lockFile = "engine-lock.json", bool autoStart = false)
     {
         this.continueToVm = continueToVm;
         InitializeComponent();
@@ -53,6 +53,12 @@ public partial class EngineSetupWindow : Window
         }
         Closing += (_,e) => { if (installing) e.Cancel=true; };
         UpdateInstallLabel();
+        if (autoStart) {
+            Loaded += async (_, _) => {
+                await Task.Delay(50);
+                await InstallCoreAsync();
+            };
+        }
     }
 
     private void OnEngineFlavorChanged()
@@ -80,7 +86,9 @@ public partial class EngineSetupWindow : Window
         if (dialog.ShowDialog(this)==true) { Archive.Text=dialog.FileName; Local.IsChecked=true; }
     }
 
-    private async void Install(object sender, RoutedEventArgs e)
+    private async void Install(object sender, RoutedEventArgs e) => await InstallCoreAsync();
+
+    private async Task InstallCoreAsync()
     {
         if (installing) return;
         installing=true; Inputs.IsEnabled=false; InstallButton.IsEnabled=false; CloseButton.IsEnabled=false;
