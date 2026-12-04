@@ -541,6 +541,7 @@ internal static partial class NativeOpenCoreService
                     ["firmware_vars"] = vars,
                     ["audio"] = "dsound",
                     ["microphone"] = false,
+                    ["usb_backend"] = "winusb",
                     ["rom"] = rom
                 };
                 if (NativeStatusService.IsGoldenGateEngine(engineRoot)) {

@@ -406,9 +406,11 @@ internal static class SelfChecks
         string[] tahoeArgs = [.. NativeGuestAndLaunchService.BuildQemuArguments(engineDir, vmDir, cfg, runDir, paused: false, withoutInstaller: true, hideHostCursor: true, goldenGate: false)];
         string tahoeLine = string.Join(" ", tahoeArgs);
         if (!tahoeLine.Contains("apple-gfx-pci") || !tahoeLine.Contains("display-modes") ||
-            !tahoeLine.Contains("hide-host-cursor") || !tahoeLine.Contains("x-speed=16,x-width=32"))
-            throw new Exception("Standard Tahoe QEMU arguments lost expected apple-gfx-pci properties");
-        if (tahoeLine.Contains("memory-backend-ram") || tahoeLine.Contains("reims-graphics-pci"))
+            !tahoeLine.Contains("hide-host-cursor") || !tahoeLine.Contains("x-speed=16,x-width=32") ||
+            !tahoeLine.Contains("usb-audio,id=audio,audiodev=snd0,bus=xhci.0"))
+            throw new Exception("Standard Tahoe QEMU arguments lost expected apple-gfx-pci or usb-audio properties");
+        if (tahoeLine.Contains("memory-backend-ram") || tahoeLine.Contains("reims-graphics-pci") ||
+            tahoeLine.Contains("virtio-sound-pci"))
             throw new Exception("Standard Tahoe QEMU arguments unexpectedly included Golden Gate options");
         string tahoeStripped = string.Join(" ", NativeGuestAndLaunchService.StripVariableLaunchFlags(tahoeArgs));
         if (tahoeStripped.Contains("hide-host-cursor"))
@@ -420,11 +422,19 @@ internal static class SelfChecks
         if (!ggLine.Contains("reims-graphics-pci") || !ggLine.Contains("ReimsGraphics.rom") ||
             !ggLine.Contains("q35,memory-backend=ram,max-ram-below-4g=1G") ||
             !ggLine.Contains("memory-backend-ram,id=ram,size=8192M,share=on") ||
-            !ggLine.Contains("speed=16,width=32"))
-            throw new Exception("Golden Gate QEMU arguments missed required reims-graphics-pci or shared RAM flags");
+            !ggLine.Contains("speed=16,width=32") ||
+            !ggLine.Contains("virtio-sound-pci,id=audio,audiodev=snd0,addr=0x7,streams=1,x-ascending-capabilities=on"))
+            throw new Exception("Golden Gate QEMU arguments missed required reims-graphics-pci, shared RAM, or virtio-sound-pci flags");
         if (ggLine.Contains("apple-gfx-pci") || ggLine.Contains("display-modes") ||
-            ggLine.Contains("hide-host-cursor") || ggLine.Contains("x-speed=16"))
-            throw new Exception("Golden Gate QEMU arguments included unsupported apple-gfx-pci properties");
+            ggLine.Contains("hide-host-cursor") || ggLine.Contains("x-speed=16") ||
+            ggLine.Contains("usb-audio"))
+            throw new Exception("Golden Gate QEMU arguments included unsupported apple-gfx-pci or usb-audio properties");
+        var ggMicCfg = (JsonObject)cfg.DeepClone();
+        ggMicCfg["audio"] = "dsound";
+        ggMicCfg["microphone"] = true;
+        string ggMicLine = string.Join(" ", NativeGuestAndLaunchService.BuildQemuArguments(engineDir, vmDir, ggMicCfg, runDir, paused: false, withoutInstaller: true, hideHostCursor: false, goldenGate: true, romOverride: ggRomPath));
+        if (!ggMicLine.Contains("virtio-sound-pci,id=audioin,audiodev=mic0,addr=0x8,streams=1,input-streams=1,x-ascending-capabilities=on"))
+            throw new Exception("Golden Gate QEMU arguments missed expected virtio-sound-pci microphone input device");
         string[] ggStripped = NativeGuestAndLaunchService.StripVariableLaunchFlags(ggArgs);
         if (ggStripped.Length != ggArgs.Length)
             throw new Exception("StripVariableLaunchFlags unexpectedly altered Golden Gate arguments");

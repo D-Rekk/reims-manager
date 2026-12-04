@@ -749,7 +749,9 @@ internal static partial class NativeGuestAndLaunchService
             "-device", "usb-kbd,id=kbd,bus=xhci.0",
             "-device", "usb-tablet,id=tablet,bus=xhci.0",
             "-audiodev", $"{audio},id=snd0,in.voices=0",
-            "-device", "usb-audio,id=audio,audiodev=snd0,bus=xhci.0",
+            "-device", goldenGate
+                ? "virtio-sound-pci,id=audio,audiodev=snd0,addr=0x7,streams=1,x-ascending-capabilities=on"
+                : "usb-audio,id=audio,audiodev=snd0,bus=xhci.0",
             "-display", "none", "-monitor", "none",
             "-serial", $"file:{QPath(Path.Combine(runDir, "serial.log"))}",
             "-msg", "timestamp=on",
@@ -757,7 +759,15 @@ internal static partial class NativeGuestAndLaunchService
         ]);
 
         if (config["microphone"]?.GetValue<bool>() ?? false) {
-            args.AddRange(["-audiodev", "dsound,id=mic0,in.voices=1", "-device", "usb-audio,id=microphone,input=on,audiodev=mic0,bus=xhci.0"]);
+            if (goldenGate) {
+                string micBackend = audio == "none" ? "none" : "dsound";
+                args.AddRange([
+                    "-audiodev", $"{micBackend},id=mic0,in.voices=1",
+                    "-device", "virtio-sound-pci,id=audioin,audiodev=mic0,addr=0x8,streams=1,input-streams=1,x-ascending-capabilities=on"
+                ]);
+            } else {
+                args.AddRange(["-audiodev", "dsound,id=mic0,in.voices=1", "-device", "usb-audio,id=microphone,input=on,audiodev=mic0,bus=xhci.0"]);
+            }
         }
         if (config["usb_devices"] is JsonArray usbArr) {
             foreach (var n in usbArr) {

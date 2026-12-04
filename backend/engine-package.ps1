@@ -5,6 +5,20 @@ $ErrorActionPreference = 'Stop'
 
 function Get-ReimsEngineLock { Get-Content -Raw -LiteralPath "$PSScriptRoot/engine-lock.json" | ConvertFrom-Json -AsHashtable }
 
+function Get-ReimsGoldenGateEngineLock {
+    $ggPath = Join-Path $PSScriptRoot 'golden-gate-engine-lock.json'
+    if (Test-Path -LiteralPath $ggPath -PathType Leaf) {
+        Get-Content -Raw -LiteralPath $ggPath | ConvertFrom-Json -AsHashtable
+    }
+}
+
+function Get-ReimsEngineLocks {
+    $primary = Get-ReimsEngineLock
+    if ($primary) { $primary }
+    $gg = Get-ReimsGoldenGateEngineLock
+    if ($gg -and (!$primary -or $gg.id -cne $primary.id)) { $gg }
+}
+
 function Join-ReimsPackagePath([string]$Directory, [string]$Relative) {
     if (!$Relative -or $Relative.Contains('\') -or $Relative -match '[:\x00-\x1f]' -or
         $Relative.StartsWith('/') -or @($Relative.Split('/') | Where-Object { $_ -in @('', '.', '..') -or $_ -match '[. ]$|^(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)' }).Count) {
@@ -21,10 +35,16 @@ function Read-ReimsEngine([string]$Directory, [switch]$VerifyFiles) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
     if ((Get-Item -LiteralPath $path).Length -gt 4MB) { throw 'Engine manifest is too large.' }
     $m = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -AsHashtable
-    $pin = Get-ReimsEngineLock
-    if ($m.schema -ne 1 -or $m.id -ne $pin.id) { throw 'Unsupported engine package. Use the engine version paired with this manager.' }
-    foreach ($source in $pin.sources.Keys) {
-        if ($m.sources[$source].commit -ne $pin.sources[$source].commit -or $m.sources[$source].repository -ne $pin.sources[$source].repository) { throw "Unexpected source revision: $source" }
+    $matchedPin = $null
+    foreach ($candidate in @(Get-ReimsEngineLocks)) {
+        if ($candidate -and $candidate.id -ceq $m.id) {
+            $matchedPin = $candidate
+            break
+        }
+    }
+    if ($m.schema -ne 1 -or !$matchedPin) { throw 'Unsupported engine package. Use the engine version paired with this manager.' }
+    foreach ($source in $matchedPin.sources.Keys) {
+        if ($m.sources[$source].commit -ne $matchedPin.sources[$source].commit -or $m.sources[$source].repository -ne $matchedPin.sources[$source].repository) { throw "Unexpected source revision: $source" }
     }
     foreach ($key in @('qemu','qemu_img','qemu_io','seven_zip','firmware_code','firmware_vars','rom','opencore_archive')) {
         $file = Join-ReimsPackagePath $Directory $m.paths[$key]
@@ -38,7 +58,7 @@ function Read-ReimsEngine([string]$Directory, [switch]$VerifyFiles) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-FileHash -LiteralPath $file).Hash -ne $m.files[$name]) { throw "Engine file missing or changed: $name" }
         }
     }
-    if ($m.files[$m.paths.opencore_archive] -ne $pin.opencore.sha256) { throw 'OpenCore archive does not match the official pinned release.' }
+    if ($m.files[$m.paths.opencore_archive] -ne $matchedPin.opencore.sha256) { throw 'OpenCore archive does not match the official pinned release.' }
     if ($VerifyFiles) {
         foreach ($file in Get-ChildItem -LiteralPath $Directory -Recurse -File) {
             $name = [IO.Path]::GetRelativePath($Directory, $file.FullName).Replace('\','/')
@@ -101,7 +121,8 @@ function Get-ReimsArchiveDigest([string]$Archive, [string]$Sha256) {
 function Test-ReimsNativeEngine([string]$Directory, [ValidateRange(1,30000)][int]$TimeoutMilliseconds=30000) {
     $m = Read-ReimsEngine $Directory
     if (!$m) { throw 'Engine manifest not found.' }
-    foreach ($probe in @(@('qemu','--version','QEMU'), @('qemu_img','--version','qemu-img'), @('qemu_io','--version','qemu-io'), @('seven_zip','i','7-Zip'), @('qemu','-accel','whpx'), @('qemu','-device','apple-gfx-pci'))) {
+    $gfxDevice = if ($m.ContainsKey('kind') -and $m.kind -ceq 'golden-gate') { 'reims-graphics-pci' } else { 'apple-gfx-pci' }
+    foreach ($probe in @(@('qemu','--version','QEMU'), @('qemu_img','--version','qemu-img'), @('qemu_io','--version','qemu-io'), @('seven_zip','i','7-Zip'), @('qemu','-accel','whpx'), @('qemu','-device',$gfxDevice))) {
         $info = [Diagnostics.ProcessStartInfo]::new((Join-ReimsPackagePath $Directory $m.paths[$probe[0]]))
         $info.UseShellExecute=$false; $info.CreateNoWindow=$true
         $info.WorkingDirectory=$Directory

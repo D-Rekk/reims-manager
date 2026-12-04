@@ -111,14 +111,24 @@ function Get-ReimsIphoneUsbContext($Runtime) {
     if(!$Runtime -or $Runtime.usb_backend -cne 'winusb' -or !(Get-ReimsVmProcess $Runtime)) { throw 'iPhone 転送には WinUSB 方式で VM を起動してください。USB 設定を変更し、VM を完全終了して起動し直してください。' }
     try{$properties=Invoke-ReimsQmp $Runtime 'device-list-properties' @{typename='usb-host'}}catch{throw 'このエンジンでは iPhone の個別転送を確認できません。エンジンを更新し、VM を完全終了して起動し直してください。'}
     if(!($properties | Where-Object name -CEQ 'host-instance-id')) { throw 'このエンジンは iPhone の個別転送に未対応です。エンジンを更新して VM を起動し直してください。' }
-    $engine=Read-ReimsEngine $ProjectRoot -VerifyFiles
-    if(!$engine -or $Runtime.executable -ine (Join-ReimsPackagePath $ProjectRoot $engine.paths.qemu)) { throw '実行中 VM と検証済みエンジンが一致しません。' }
-    $dlls=@($engine.files.Keys | Where-Object {[IO.Path]::GetFileName($_) -ceq 'libusb-1.0.dll'})
-    if($dlls.Count -ne 1) { throw '検証済みエンジンに iPhone 用 USB ライブラリーがありません。' }
+    $manifestPath = Join-Path $ProjectRoot 'reims-engine.json'
+    if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+        $engine=Read-ReimsEngine $ProjectRoot -VerifyFiles
+        if(!$engine -or $Runtime.executable -ine (Join-ReimsPackagePath $ProjectRoot $engine.paths.qemu)) { throw '実行中 VM と検証済みエンジンが一致しません。' }
+        $dlls=@($engine.files.Keys | Where-Object {[IO.Path]::GetFileName($_) -ceq 'libusb-1.0.dll'})
+        if($dlls.Count -ne 1) { throw '検証済みエンジンに iPhone 用 USB ライブラリーがありません。' }
+        $nativeLib = Join-ReimsPackagePath $ProjectRoot $dlls[0]
+    } else {
+        $qemuExe = Assert-ReimsIphoneUsbOrdinaryPath $Runtime.executable
+        $rootFull = [IO.Path]::GetFullPath($ProjectRoot).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+        if (!$qemuExe.StartsWith($rootFull, [StringComparison]::OrdinalIgnoreCase)) { throw '実行中 VM のエンジンパスが対象エンジン配下ではありません。' }
+        $nativeLib = Assert-ReimsIphoneUsbOrdinaryPath (Join-Path ([IO.Path]::GetDirectoryName($qemuExe)) 'libusb-1.0.dll')
+        if (!(Test-Path -LiteralPath $nativeLib -PathType Leaf)) { throw 'エンジンに iPhone 用 USB ライブラリー (libusb-1.0.dll) がありません。' }
+    }
     $package=Get-ReimsIphoneUsbDriverPackage (Join-Path $env:REIMS_MANAGER_TOOLS_ROOT 'iphone-usb-driver')
     $python=Assert-ReimsIphoneUsbOrdinaryPath (Join-Path $env:REIMS_MANAGER_TOOLS_ROOT 'python/python.exe')
     if(!(Test-Path -LiteralPath $python -PathType Leaf)){throw '同梱 Python がありません。Manager の完全なパッケージを再展開してください。'}
-    @{native_library=(Join-ReimsPackagePath $ProjectRoot $dlls[0]);python=$python;package=$package}
+    @{native_library=$nativeLib;python=$python;package=$package}
 }
 
 function Get-ReimsIphoneUsbIdentity([string]$Instance,$Context) {

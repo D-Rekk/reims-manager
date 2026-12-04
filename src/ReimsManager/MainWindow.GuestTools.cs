@@ -375,25 +375,34 @@ public partial class MainWindow
         if (!RequireAction("DeployGuestTools")) return;
         if (latest.ValueKind != JsonValueKind.Object) return;
         string netMode = latest.TryGetProperty("network", out var nm) ? nm.GetString() ?? "nat" : "nat";
-        if (netMode != "nat") {
-            ShowError(UiText.T("Guest Tools のローカル連携（画像クリップボード / WebDAV 共有）は 127.0.0.1 限定のセキュリティ設計のため、NAT ネットワーク構成時に利用できます。"));
-            return;
-        }
         string vmId = latest.TryGetProperty("vm_id", out var idEl) ? idEl.GetString() ?? "" : "";
         if (string.IsNullOrWhiteSpace(vmId)) {
             ShowError(UiText.T("VM 識別子が取得できません。状態更新後に再試行してください。"));
             return;
         }
-        var server = EnsureGuestToolsServer();
-        var mounts = new List<string>();
-        mounts.AddRange(sharedFolderItems.Select(f => f.Name));
-        mounts.AddRange(sharedDriveItems.Where(d => d.IsChecked).Select(d => $"drives/{d.Letter}"));
-        var payload = new JsonObject {
-            ["url"] = $"http://10.0.2.2:{server.Port}",
-            ["token"] = server.Token,
-            ["vm_id"] = vmId,
-            ["mount_paths"] = new JsonArray(mounts.Select(m => (JsonNode)JsonValue.Create(m)!).ToArray())
-        }.ToJsonString();
-        await Operate("DeployGuestTools", [], elevate: false, input: payload);
+        JsonObject payloadObj;
+        if (netMode == "nat") {
+            var server = EnsureGuestToolsServer();
+            var mounts = new List<string>();
+            mounts.AddRange(sharedFolderItems.Select(f => f.Name));
+            mounts.AddRange(sharedDriveItems.Where(d => d.IsChecked).Select(d => $"drives/{d.Letter}"));
+            payloadObj = new JsonObject {
+                ["url"] = $"http://10.0.2.2:{server.Port}",
+                ["token"] = server.Token,
+                ["vm_id"] = vmId,
+                ["mount_paths"] = new JsonArray(mounts.Select(m => (JsonNode)JsonValue.Create(m)!).ToArray())
+            };
+        } else {
+            payloadObj = new JsonObject {
+                ["url"] = "",
+                ["token"] = "",
+                ["vm_id"] = vmId,
+                ["mount_paths"] = new JsonArray()
+            };
+        }
+        bool ok = await Operate("DeployGuestTools", [], elevate: false, input: payloadObj.ToJsonString());
+        if (ok && netMode != "nat") {
+            AppendLog($"[{DateTime.Now:HH:mm:ss}] " + UiText.T("ブリッジ構成のため Hao ARM64 ウォッチャーのみ導入しました（クリップボード / WebDAV 共有は NAT モードで有効）。") + "\n");
+        }
     }
 }
