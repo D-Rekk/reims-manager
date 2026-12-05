@@ -227,16 +227,24 @@ def _slice_has_lc_main_and_execute(f, offset: int, size: int) -> bool:
         return False
     cmds = f.read(sizeofcmds)
     pos = 0
+    has_main = False
     for _ in range(ncmds):
         if pos + 8 > len(cmds):
             break
         cmd, cmdsize = struct.unpack_from('<II', cmds, pos)
         if cmd == 0x80000028:  # LC_MAIN
-            return True
+            has_main = True
+        elif cmd == 0x32 and pos + 12 <= len(cmds):  # LC_BUILD_VERSION
+            platform = struct.unpack_from('<I', cmds, pos + 8)[0]
+            # 1 = PLATFORM_MACOS, 6 = PLATFORM_MACCATALYST; skip iOS/tvOS/watchOS/visionOS/BridgeOS
+            if platform not in (1, 6):
+                return False
+        elif cmd in (0x25, 0x2f, 0x30):  # LC_VERSION_MIN_IPHONEOS / TVOS / WATCHOS
+            return False
         if cmdsize < 8:
             break
         pos += cmdsize
-    return False
+    return has_main
 
 
 def _is_arm64_only_lc_main(exe: Path) -> bool:
@@ -408,6 +416,15 @@ def _tool_env() -> dict[str, str]:
     if clt_bin not in parts:
         parts.insert(0, clt_bin)
     env['PATH'] = ':'.join(parts)
+    # hao-embed refuses world-writable /tmp (mode 1777) for code-signing work when
+    # running under a root LaunchDaemon with no TMPDIR. Provide a mode-0700 private dir.
+    priv_tmp = Path('/private/var/db/reims-arm64-tools/tmp') if os.geteuid() == 0 else (Path.home() / '.cache' / 'reims-arm64-tmp')
+    try:
+        priv_tmp.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(priv_tmp, 0o700)
+        env['TMPDIR'] = str(priv_tmp)
+    except OSError:
+        pass
     if not env.get('SDKROOT'):
         for sdk in (
             '/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk',
@@ -462,20 +479,25 @@ def embed_arm64_app_in_place(app: Path, hp: dict) -> dict:
         except Exception:
             pass
 
-    cmd = [
-        hp['python_path'], '-I', hp['embed_path'],
-        '--stub', hp['stub_path'],
-        '--in-place',
-        *[str(e) for e in execs],
-    ]
-    res = subprocess.run(cmd, capture_output=True, text=True, env=_tool_env(), timeout=300)
-    if res.returncode != 0:
-        lines = [
-            ln for ln in ((res.stdout or '') + '\n' + (res.stderr or '')).splitlines()
-            if ln.strip() and 'open() failed due to 2' not in ln
+    env = _tool_env()
+    batch_size = 32
+    for start in range(0, len(execs), batch_size):
+        batch = execs[start:start + batch_size]
+        cmd = [
+            hp['python_path'], '-I', hp['embed_path'],
+            '--stub', hp['stub_path'],
+            '--in-place',
+            *[str(e) for e in batch],
         ]
-        detail = ' | '.join(lines[-8:]) or (res.stderr or res.stdout).strip()
-        raise RuntimeError(f'hao-embed --in-place failed ({res.returncode}): {detail}')
+        timeout_sec = min(1800, max(300, len(batch) * 20))
+        res = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=timeout_sec)
+        if res.returncode != 0:
+            lines = [
+                ln for ln in ((res.stdout or '') + '\n' + (res.stderr or '')).splitlines()
+                if ln.strip() and 'open() failed due to 2' not in ln
+            ]
+            detail = ' | '.join(lines[-8:]) or (res.stderr or res.stdout).strip()
+            raise RuntimeError(f'hao-embed --in-place failed ({res.returncode}): {detail}')
 
     _register_launch_services(target_app)
     arches = _app_architectures(target_app)
@@ -489,13 +511,41 @@ def embed_arm64_app_in_place(app: Path, hp: dict) -> dict:
     }
 
 
-def auto_embed_installed_apps(hp: dict | None = None) -> list[dict]:
+def _bundle_is_copy_stable(app: Path, min_age_sec: float = 2.0) -> bool:
+    """Return True only when an .app bundle looks fully copied and readable (not mid-copy)."""
+    now = time.time()
+    info_plist = app / 'Contents' / 'Info.plist'
+    if not info_plist.is_file():
+        return False
+    exe = _app_executable(app)
+    if exe is None or not exe.is_file():
+        return False
+    check_paths = [app, app / 'Contents', info_plist, exe]
+    for p in check_paths:
+        try:
+            st = p.stat()
+        except OSError:
+            return False
+        if now - st.st_mtime < min_age_sec:
+            return False
+    try:
+        with exe.open('rb') as f:
+            if len(f.read(32)) < 32:
+                return False
+    except OSError:
+        return False
+    return True
+
+
+def auto_embed_installed_apps(hp: dict | None = None, min_age_sec: float = 2.0) -> list[dict]:
     hp = hp or find_hao_paths()
     if not (hp.get('embed_path') and hp.get('stub_path') and hp.get('stub_obj_path') and hp.get('clang_path')):
         return []
     scan_dirs: list[Path] = [Path('/Applications')]
     if os.geteuid() == 0:
         for user_home in sorted(Path('/Users').iterdir()):
+            if user_home.name == 'Shared' or not user_home.is_dir():
+                continue
             uapp = user_home / 'Applications'
             if uapp.is_dir():
                 scan_dirs.append(uapp)
@@ -512,6 +562,8 @@ def auto_embed_installed_apps(hp: dict | None = None) -> list[dict]:
             if app.is_symlink() or app == PREPARED_APPS_DIR:
                 continue
             if not os.access(app, os.W_OK):
+                continue
+            if not _bundle_is_copy_stable(app, min_age_sec=min_age_sec):
                 continue
             execs = _scan_arm64_only_executables(app)
             if not execs:
