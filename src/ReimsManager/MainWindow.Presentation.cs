@@ -134,7 +134,7 @@ public partial class MainWindow
 
         Tabs.IsEnabled = !IsUiBusy;
         Library.IsEnabled = LibrarySearch.IsEnabled = WorkspaceNavigation.IsEnabled = SettingsSectionNav.IsEnabled = !IsUiBusy;
-        AddVmMenuButton.IsEnabled = OpenAppSettingsButton.IsEnabled = !IsUiBusy;
+        AddVmMenuButton.IsEnabled = SidebarGoldenGateButton.IsEnabled = OpenAppSettingsButton.IsEnabled = !IsUiBusy;
 
         UpdateSettingsWorkflow();
         if (SettingsOpen || OverlayOpen) ConsoleView.Visibility = Visibility.Hidden;

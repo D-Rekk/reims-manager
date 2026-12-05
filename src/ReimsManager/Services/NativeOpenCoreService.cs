@@ -489,7 +489,8 @@ internal static partial class NativeOpenCoreService
                         "--out-oc-dir", ggOcDir,
                         "--disk-gib", diskGiB.ToString(),
                         "--qemu-exe", qemuExe,
-                        "--qemu-img", qemuImg
+                        "--qemu-img", qemuImg,
+                        "--pins", NativeStatusService.ResolveScriptAssetPath("golden-gate-engine-lock.json")
                     ],
                     onProgress: onProgress,
                     timeoutMs: 7_200_000,

@@ -15,7 +15,7 @@ public sealed class VmConsoleHost : HwndHost
     private const long ChildStyle = 0x40000000, PopupStyle = 0x80000000, VisibleStyle = 0x10000000;
     private const long AppWindow = 0x40000, ToolWindow = 0x80, NoActivate = 0x08000000, Topmost = 8;
     private const uint Passive = 0x0010 | 0x0004 | 0x0200; // NOACTIVATE, NOZORDER, NOOWNERZORDER
-    private nint guest, ownerRoot;
+    private nint guest, ownerRoot, darkBrush;
     private Process? runtime;
     private Snapshot? saved;
     private HwndSource? ownerSource;
@@ -165,6 +165,7 @@ public sealed class VmConsoleHost : HwndHost
 
     private nint OwnerMessage(nint window, int message, nint wparam, nint lparam, ref bool handled)
     {
+        if (message == 0x0138 && lparam == Handle && darkBrush != 0) { handled = true; return darkBrush; } // WM_CTLCOLORSTATIC
         if (message is 0x000a or 0x0018 && wparam == 0 || message == 0x0005 && wparam == 1)
             TrySynchronize(); // Native modal disable/hide/minimize must hide the popup immediately.
         if (message is 0x0003 or 0x0005 or 0x0047 or 0x02e0 or 0x000a or 0x0018) QueueSync();
@@ -186,6 +187,20 @@ public sealed class VmConsoleHost : HwndHost
     protected override bool TabIntoCore(TraversalRequest request) => FocusGuest();
     protected override nint WndProc(nint window, int message, nint wparam, nint lparam, ref bool handled)
     {
+        if (message == 0x0014 && darkBrush != 0 && GetClientRect(window, out var eraseRect)) {
+            FillRect(wparam, ref eraseRect, darkBrush);
+            handled = true;
+            return 1;
+        }
+        if (message == 0x000F && darkBrush != 0) {
+            nint hdc = BeginPaint(window, out var ps);
+            if (hdc != 0) {
+                FillRect(hdc, ref ps.Paint, darkBrush);
+                EndPaint(window, ref ps);
+            }
+            handled = true;
+            return 0;
+        }
         if (message == 0x0021 && FocusGuest()) { handled = true; return 1; } // explicit WM_MOUSEACTIVATE
         return base.WndProc(window, message, wparam, lparam, ref handled);
     }
@@ -194,9 +209,14 @@ public sealed class VmConsoleHost : HwndHost
     {
         nint anchor = CreateWindowEx(0, "static", "Reims VM console", 0x56000000, 0, 0, 1, 1, parent.Handle, 0, 0, 0);
         if (anchor == 0) throw new Win32Exception(Marshal.GetLastPInvokeError());
+        darkBrush = CreateSolidBrush(0x00161210); // #101216 matching ConsoleFrame.Background
         ownerRoot = GetAncestor(parent.Handle, 2);
         ownerSource = HwndSource.FromHwnd(ownerRoot);
-        if (ownerSource is null) { DestroyWindow(anchor); throw new InvalidOperationException(UiText.T("Manager のウィンドウが見つかりません。")); }
+        if (ownerSource is null) {
+            if (darkBrush != 0) { DeleteObject(darkBrush); darkBrush = 0; }
+            DestroyWindow(anchor);
+            throw new InvalidOperationException(UiText.T("Manager のウィンドウが見つかりません。"));
+        }
         ownerSource.AddHook(OwnerMessage);
         return new(this, anchor);
     }
@@ -207,6 +227,7 @@ public sealed class VmConsoleHost : HwndHost
         if (ownerSource is { IsDisposed: false }) ownerSource.RemoveHook(OwnerMessage);
         ownerSource = null; ownerRoot = 0;
         DestroyWindow(window.Handle);
+        if (darkBrush != 0) { DeleteObject(darkBrush); darkBrush = 0; }
     }
     protected override void OnWindowPositionChanged(Rect rectangle) { base.OnWindowPositionChanged(rectangle); TrySynchronize(); }
 
@@ -283,7 +304,12 @@ public sealed class VmConsoleHost : HwndHost
     private static RectNative ScreenRect(Visual visual, Rect rect)
     {
         Point a = visual.PointToScreen(rect.TopLeft), b = visual.PointToScreen(rect.BottomRight);
-        return new RectNative { Left = (int)Math.Ceiling(a.X), Top = (int)Math.Ceiling(a.Y), Right = (int)Math.Floor(b.X), Bottom = (int)Math.Floor(b.Y) };
+        return new RectNative {
+            Left = (int)Math.Round(a.X, MidpointRounding.AwayFromZero),
+            Top = (int)Math.Round(a.Y, MidpointRounding.AwayFromZero),
+            Right = (int)Math.Round(b.X, MidpointRounding.AwayFromZero),
+            Bottom = (int)Math.Round(b.Y, MidpointRounding.AwayFromZero)
+        };
     }
     private static RectNative Intersect(RectNative a, RectNative b) => new() {
         Left = Math.Max(a.Left, b.Left), Top = Math.Max(a.Top, b.Top), Right = Math.Min(a.Right, b.Right), Bottom = Math.Min(a.Bottom, b.Bottom)
@@ -296,6 +322,10 @@ public sealed class VmConsoleHost : HwndHost
     }
     [StructLayout(LayoutKind.Sequential)] private struct GuiThread {
         public uint Size, Flags; public nint Active, Focus, Capture, MenuOwner, MoveSize, Caret; public RectNative CaretRect;
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct PaintStruct {
+        public nint Hdc; public int Erase; public RectNative Paint; public int Restore, IncUpdate;
+        public ulong Reserved0, Reserved1, Reserved2, Reserved3;
     }
     private delegate bool EnumCallback(nint window, nint param);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumCallback callback, nint param);
@@ -322,7 +352,11 @@ public sealed class VmConsoleHost : HwndHost
     [DllImport("user32.dll", SetLastError = true)] private static extern int SetWindowRgn(nint window, nint region, bool redraw);
     [DllImport("gdi32.dll", SetLastError = true)] private static extern nint CreateRectRgn(int left, int top, int right, int bottom);
     [DllImport("gdi32.dll", SetLastError = true)] private static extern int CombineRgn(nint destination, nint first, nint second, int mode);
+    [DllImport("gdi32.dll")] private static extern nint CreateSolidBrush(uint color);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint value);
+    [DllImport("user32.dll")] private static extern int FillRect(nint hdc, ref RectNative rect, nint brush);
+    [DllImport("user32.dll")] private static extern nint BeginPaint(nint window, out PaintStruct paint);
+    [DllImport("user32.dll")] private static extern bool EndPaint(nint window, ref PaintStruct paint);
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern nint CreateWindowEx(int extended, string cls, string name, int style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint param);
 }

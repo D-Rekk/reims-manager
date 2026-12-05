@@ -52,9 +52,11 @@ public partial class NewVmWindow : Window
             Title = UiText.T("Golden Gate セットアップマネージャー");
             VmName.Text = "macOS Golden Gate";
             Capacity.Text = "100";
+            CpuCount.Text = Math.Clamp(Environment.ProcessorCount / 2, 4, 8).ToString();
             MemorySize.Text = "8192";
             GoldenGateProfileCheck.IsChecked = true;
             GoldenGateAutoRadio.IsChecked = true;
+            NextButton.Content = UiText.T("次へ（Golden Gate 設定）");
             StepHint.Text = UiText.T("macOS 27 (26B131) を自動取得・容量と安全な SMBIOS を事前設定して「こんにちは」画面まで自動構築します。");
         }
         if (checkOnLoad) Loaded += async (_, _) => await ReadRequirements();
@@ -183,6 +185,7 @@ public partial class NewVmWindow : Window
         RequirementsPage.Visibility = vm ? Visibility.Collapsed : Visibility.Visible;
         VmPage.Visibility = CreateButton.Visibility = BackButton.Visibility = vm ? Visibility.Visible : Visibility.Collapsed;
         NextButton.Visibility = vm ? Visibility.Collapsed : Visibility.Visible;
+        if (!vm && goldenGateSetupMode) NextButton.Content = UiText.T("次へ（Golden Gate 設定）");
         StepTitle.Text = vm
             ? (goldenGateSetupMode ? UiText.T("3 / 3  Golden Gate 構成・SMBIOS・容量を設定") : UiText.T("3 / 3  仮想マシンを作成"))
             : UiText.T("2 / 3  Windows の準備");
