@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "id": "gg-engine-b0de598f-335289fb-1",
+  "id": "gg-engine-000f4824-335289fb-1",
   "release_repository": "tqmane/reims-golden-gate",
   "asset": "GoldenGateEngine-win-x64.zip",
-  "sha256": "e16db1356d3220d4184dc65637b2ad09c5cd7edcb6002d65783beb0ba8abfcfb",
-  "bytes": 166988676,
+  "sha256": "ec64ddeabd00df32216e9de0a69c28d327e12869d5662fe5fcf11c4158b4c623",
+  "bytes": 166991276,
   "kit_asset": "GoldenGateKit-macos.tar.gz",
-  "kit_sha256": "5a2678f33a8e32dedaa5c7f22bc32f385073a1e7ff83f78886d59e0c6aa1875b",
+  "kit_sha256": "4c949b279746a033b43b1f12bc5c534b94346d5f0b2053ffe197ae2df78ea31f",
   "oc_pack_asset": "GoldenGateOpenCorePack-win.zip",
-  "oc_pack_sha256": "95a503fc7921e4bb466079ed15fe11b3038c73a9ae38ec312d63baed865952a8",
+  "oc_pack_sha256": "7a4e08a162ea17e45590088e90fc7485e1e1b0f31f35579d6d1159cde6109619",
   "sources": {
     "reims": {
       "repository": "https://github.com/tqmane/reims-vgpu",
-      "commit": "b0de598ff77a1ac69c5713a3005e0004b011d788"
+      "commit": "000f4824e0b0d02b5a286965df8892234c9fb89e"
     },
     "qemu": {
       "repository": "https://github.com/tqmane/qemu-reims-vgpu",
@@ -20,7 +20,7 @@
     },
     "metal2vulkan": {
       "repository": "https://github.com/tqmane/metal2vulkan",
-      "commit": "4022b9ab5c03a16e77f374230d154ce26ebe31fe"
+      "commit": "5dc848d63605f7649cd8e452f1c2ed5f0d625a41"
     }
   },
   "opencore": {

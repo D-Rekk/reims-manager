@@ -50,7 +50,7 @@ public partial class NewVmWindow : Window
         UpdateSmbiosPreview();
         if (goldenGateSetupMode) {
             Title = UiText.T("Golden Gate セットアップマネージャー");
-            VmName.Text = "macOS Golden Gate";
+            VmName.Text = PickAvailableVmName(ParentFolder.Text, "macOS Golden Gate");
             Capacity.Text = "100";
             CpuCount.Text = Math.Clamp(Environment.ProcessorCount / 2, 4, 8).ToString();
             MemorySize.Text = "8192";
@@ -59,9 +59,32 @@ public partial class NewVmWindow : Window
             NextButton.Content = UiText.T("次へ（Golden Gate 設定）");
             StepHint.Text = UiText.T("macOS 27 (26B131) を自動取得・容量と安全な SMBIOS を事前設定して「こんにちは」画面まで自動構築します。");
         }
-        if (checkOnLoad) Loaded += async (_, _) => await ReadRequirements();
+        if (allowDeferredEngine && GenerateSmbiosButton is not null)
+            GenerateSmbiosButton.IsEnabled = false;
+        UpdateSmbiosPreview();
+        if (checkOnLoad) Loaded += async (_, _) => {
+            bool ready = await ReadRequirements();
+            if (goldenGateSetupMode && ready && !closed && requirements?.RestartRequired != true)
+                ChangePage(true);
+        };
         Closing += OnClosing;
         Closed += (_, _) => { closed = true; lifetime.Cancel(); };
+    }
+
+    private static string PickAvailableVmName(string parentFolder, string baseName)
+    {
+        for (int i = 1; i <= 99; i++) {
+            string candidate = i == 1 ? baseName : $"{baseName} {i}";
+            try {
+                var planned = VmLibrary.PlanCreate(parentFolder, candidate);
+                bool taken = File.Exists(planned.File) ||
+                    (Directory.Exists(planned.Directory) && Directory.EnumerateFileSystemEntries(planned.Directory).Any());
+                if (!taken) return candidate;
+            } catch {
+                return candidate;
+            }
+        }
+        return baseName;
     }
 
     private void PlanChanged(object sender, RoutedEventArgs e)
@@ -287,7 +310,9 @@ public partial class NewVmWindow : Window
                 return;
             } catch { }
         }
-        SmbiosPreviewText.Text = UiText.Format($"選択中モデル: {model}（「SMBIOS を事前生成」で作成前に値を確認・再生成できます。未生成時は作成時に自動生成します）");
+        SmbiosPreviewText.Text = allowDeferredEngine
+            ? UiText.Format($"選択中モデル: {model}（作成開始時に Golden Gate エンジン導入後、自動で安全な SMBIOS を生成・注入します）")
+            : UiText.Format($"選択中モデル: {model}（「SMBIOS を事前生成」で作成前に値を確認・再生成できます。未生成時は作成時に自動生成します）");
     }
 
     private async void PreGenerateSmbiosClick(object sender, RoutedEventArgs e)

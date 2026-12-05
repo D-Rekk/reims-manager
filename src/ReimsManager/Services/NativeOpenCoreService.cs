@@ -1694,6 +1694,13 @@ internal static partial class NativeOpenCoreService
             if (Directory.Exists(dstKext)) Directory.Delete(dstKext, recursive: true);
             CopyDirectoryRecursive(srcKext, dstKext);
         }
+        foreach (string fallbackBundle in new[] { "Lilu.kext", "RestrictEvents.kext" }) {
+            string dstKext = Path.Combine(ocRootDir, "Kexts", fallbackBundle);
+            if (Directory.Exists(dstKext)) continue;
+            string srcKext = Path.Combine(sidecarDir, "Kexts", fallbackBundle);
+            if (Directory.Exists(srcKext))
+                CopyDirectoryRecursive(srcKext, dstKext);
+        }
         string srcPatches = Path.Combine(sidecarDir, "kernel-patches.json");
         if (File.Exists(srcPatches)) {
             Directory.CreateDirectory(Path.GetDirectoryName(patchesOut)!);
