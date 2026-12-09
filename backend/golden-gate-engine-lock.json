@@ -3,12 +3,12 @@
   "id": "gg-engine-000f4824-335289fb-1",
   "release_repository": "tqmane/reims-golden-gate",
   "asset": "GoldenGateEngine-win-x64.zip",
-  "sha256": "ec64ddeabd00df32216e9de0a69c28d327e12869d5662fe5fcf11c4158b4c623",
-  "bytes": 166991276,
+  "sha256": "3d1882e952cf66ef86144b06b45c60ad7d87748ab4cb42ebbd5985805c0d27bc",
+  "bytes": 167005435,
   "kit_asset": "GoldenGateKit-macos.tar.gz",
-  "kit_sha256": "4c949b279746a033b43b1f12bc5c534b94346d5f0b2053ffe197ae2df78ea31f",
+  "kit_sha256": "979f1be555fe85601806f0dd046b076a791982608882e0710fa876052893aa14",
   "oc_pack_asset": "GoldenGateOpenCorePack-win.zip",
-  "oc_pack_sha256": "7a4e08a162ea17e45590088e90fc7485e1e1b0f31f35579d6d1159cde6109619",
+  "oc_pack_sha256": "ca6827f33239e03d1bf4aba9830571f921f0fa59ebf312f314925576feb8de99",
   "sources": {
     "reims": {
       "repository": "https://github.com/tqmane/reims-vgpu",
