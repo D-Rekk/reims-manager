@@ -20,6 +20,7 @@ public sealed class VmConsoleHost : HwndHost
     private Snapshot? saved;
     private HwndSource? ownerSource;
     private bool syncQueued, ownerClaimed;
+    private long syncSeq;
     private string? syncFailure;
     private RectNative? lastBounds, lastClip;
 
@@ -103,15 +104,19 @@ public sealed class VmConsoleHost : HwndHost
         guest = 0; ownerClaimed = false; lastBounds = lastClip = null; syncFailure = null;
     }
 
-    private void Synchronize()
+    private void Synchronize(bool allowReveal = true)
     {
         if (!Attached || saved is null || Handle == 0) return;
         if (GetAncestor(guest, 2) != guest || ((long)ReadLong(guest, StyleIndex) & ChildStyle) != 0 ||
             GetWindow(guest, 4) != ownerRoot) throw new InvalidOperationException(UiText.T("VM 画面の所有関係が変更されました。"));
-        if (!IsVisible || !IsEnabled || !IsWindowVisible(ownerRoot) || !IsWindowEnabled(ownerRoot) || IsIconic(ownerRoot)) {
+        if (!IsVisible || !IsEnabled || !IsWindowVisible(ownerRoot) || !IsWindowEnabled(ownerRoot) ||
+            IsIconic(ownerRoot) || IsOwnerCloaked(ownerRoot)) {
             HideGuest(); return;
         }
         RectNative bounds = ScreenClientRect(Handle), clip = Intersect(bounds, ScreenClientRect(ownerRoot));
+        if (bounds.Left <= -30000 || bounds.Top <= -30000) {
+            HideGuest(); return;
+        }
         // WPF ancestors no longer clip a top-level HWND automatically.
         for (DependencyObject? ancestor = this; ancestor is Visual visual; ancestor = VisualTreeHelper.GetParent(ancestor)) {
             if (ancestor is UIElement element) {
@@ -125,6 +130,11 @@ public sealed class VmConsoleHost : HwndHost
         if (bounds.Right <= bounds.Left || bounds.Bottom <= bounds.Top || clip.Right <= clip.Left || clip.Bottom <= clip.Top) {
             HideGuest(); return;
         }
+        bool guestVisible = IsWindowVisible(guest);
+        if (!guestVisible && !allowReveal) {
+            QueueSync(revealDelay: true);
+            return;
+        }
         var region = new RectNative { Left = clip.Left - bounds.Left, Top = clip.Top - bounds.Top,
             Right = clip.Right - bounds.Left, Bottom = clip.Bottom - bounds.Top };
         if (lastClip is null || !lastClip.Value.Equals(region)) {
@@ -134,7 +144,7 @@ public sealed class VmConsoleHost : HwndHost
             lastClip = region;
         }
         if (!GetWindowRect(guest, out var actual)) throw new Win32Exception(Marshal.GetLastPInvokeError());
-        if (lastBounds is null || !lastBounds.Value.Equals(bounds) || !actual.Equals(bounds) || !IsWindowVisible(guest)) {
+        if (lastBounds is null || !lastBounds.Value.Equals(bounds) || !actual.Equals(bounds) || !guestVisible) {
             Position(guest, 0, bounds, Passive | 0x0040);
             lastBounds = bounds;
         }
@@ -143,18 +153,28 @@ public sealed class VmConsoleHost : HwndHost
     private void HideGuest()
     {
         if (Attached && IsWindowVisible(guest)) Position(guest, 0, default, Passive | 0x0002 | 0x0001 | 0x0080);
+        lastBounds = null;
+        lastClip = null;
     }
 
-    private void QueueSync()
+    private void QueueSync(bool revealDelay = false)
     {
-        if (!Attached || syncQueued || Dispatcher.HasShutdownStarted) return;
+        if (!Attached || Dispatcher.HasShutdownStarted) return;
+        bool needContextIdle = revealDelay || !IsWindowVisible(guest);
+        if (syncQueued && !needContextIdle) return;
+        long seq = ++syncSeq;
         syncQueued = true;
-        _ = Dispatcher.InvokeAsync(() => { syncQueued = false; TrySynchronize(); }, DispatcherPriority.Loaded);
+        var priority = needContextIdle ? DispatcherPriority.ContextIdle : DispatcherPriority.Loaded;
+        _ = Dispatcher.InvokeAsync(() => {
+            if (seq != syncSeq) return;
+            syncQueued = false;
+            TrySynchronize();
+        }, priority);
     }
 
-    private void TrySynchronize()
+    private void TrySynchronize(bool allowReveal = true)
     {
-        try { Synchronize(); }
+        try { Synchronize(allowReveal); }
         catch (Exception error) when (error is Win32Exception or InvalidOperationException) {
             string message = UiText.T("VM 画面の配置を維持できませんでした。別ウィンドウ表示を使用してください。") + error.Message;
             try { Detach(); }
@@ -166,8 +186,10 @@ public sealed class VmConsoleHost : HwndHost
     private nint OwnerMessage(nint window, int message, nint wparam, nint lparam, ref bool handled)
     {
         if (message == 0x0138 && lparam == Handle && darkBrush != 0) { handled = true; return darkBrush; } // WM_CTLCOLORSTATIC
-        if (message is 0x000a or 0x0018 && wparam == 0 || message == 0x0005 && wparam == 1)
-            TrySynchronize(); // Native modal disable/hide/minimize must hide the popup immediately.
+        if (message is 0x000a or 0x0018 && wparam == 0 || message == 0x0005 && wparam == 1) {
+            TrySynchronize(allowReveal: false); // Native modal disable/hide/minimize must hide the popup immediately.
+            return 0;
+        }
         if (message is 0x0003 or 0x0005 or 0x0047 or 0x02e0 or 0x000a or 0x0018) QueueSync();
         return 0;
     }
@@ -229,7 +251,14 @@ public sealed class VmConsoleHost : HwndHost
         DestroyWindow(window.Handle);
         if (darkBrush != 0) { DeleteObject(darkBrush); darkBrush = 0; }
     }
-    protected override void OnWindowPositionChanged(Rect rectangle) { base.OnWindowPositionChanged(rectangle); TrySynchronize(); }
+    protected override void OnWindowPositionChanged(Rect rectangle)
+    {
+        base.OnWindowPositionChanged(rectangle);
+        // Never reveal a hidden guest synchronously before WPF paints the restored owner window.
+        bool alreadyVisible = Attached && IsWindowVisible(guest);
+        TrySynchronize(allowReveal: alreadyVisible);
+        if (Attached && !alreadyVisible) QueueSync(revealDelay: true);
+    }
 
     private sealed class Snapshot : IDisposable
     {
@@ -333,6 +362,8 @@ public sealed class VmConsoleHost : HwndHost
     [DllImport("user32.dll")] private static extern bool IsWindow(nint window);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(nint window);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint window, int attribute, out int value, int size);
+    private static bool IsOwnerCloaked(nint window) => DwmGetWindowAttribute(window, 14, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
     [DllImport("user32.dll")] private static extern bool IsIconic(nint window);
     [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint command);
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flags);

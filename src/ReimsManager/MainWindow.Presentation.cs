@@ -58,6 +58,7 @@ public partial class MainWindow
         MainWorkspace.Margin = focus ? new Thickness(0) : new Thickness(24, 10, 24, 16);
         ConsoleFrame.BorderThickness = new Thickness(focus ? 0 : 1);
         ConsoleFrame.CornerRadius = new CornerRadius(focus ? 0 : 8);
+        UpdateConsoleViewportBounds();
         SessionCommands.Visibility = focus ? Visibility.Visible : Visibility.Collapsed;
         ApplicationBrand.Visibility = focus ? Visibility.Collapsed : Visibility.Visible;
         SessionTitleHost.Visibility = focus && HasVm ? Visibility.Visible : Visibility.Collapsed;

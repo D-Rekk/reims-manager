@@ -16,13 +16,15 @@ public partial class MainWindow : Window
 {
     private bool busy, refreshing, loadedHardware, completingOperation;
     private readonly ManagerSettings settings;
-    private string currentState = "unprepared";
+    private string currentState = "unprepared", lastOperateResult = "";
     private bool HasVm => selectedEntry?.IsAvailable == true;
     private bool HasEngine => Directory.Exists(Root.Text) && File.Exists(settings.QemuExecutable);
     private JsonElement latest;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly bool selfTest;
     private UsbDriverInstallResult? usbDriverInstallResult;
+    private bool syncingDisplayModes;
+    private DateTime lastDisplaySyncUtc;
 
     public MainWindow(bool test = false)
     {
@@ -93,6 +95,7 @@ public partial class MainWindow : Window
         OperationProgressBanner.Visibility = Visibility.Visible;
         UpdatePowerControls();
         bool success = false;
+        lastOperateResult = "";
         try {
             AppendLog($"[{DateTime.Now:HH:mm:ss}] {VmActionPolicy.Label(action)} — {selectedEntry?.Name}\n");
             string lastProgress = "";
@@ -111,6 +114,7 @@ public partial class MainWindow : Window
                     if (!closing) Dispatcher.BeginInvoke(() => AppendLog($"  [{pct}%] {msg}\n"));
                 }
             });
+            lastOperateResult = result;
             AppendLog(result + "\n");
             success = true;
             if (action == "SetHardware") hardwareDirty = false;
@@ -561,6 +565,126 @@ public partial class MainWindow : Window
         await Operate("ExpandDisk", ["-DiskGiB", size.ToString()]);
     }
 
+    private void ConsoleFrameViewportSizeChanged(object sender, SizeChangedEventArgs e) => UpdateConsoleViewportBounds();
+
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        UpdateConsoleViewportBounds();
+    }
+
+    internal void UpdateConsoleViewportBounds()
+    {
+        if (ConsoleFrameViewport is null || ConsoleView is null) return;
+        double availDipW = ConsoleFrameViewport.ActualWidth;
+        double availDipH = ConsoleFrameViewport.ActualHeight;
+        if (availDipW <= 0 || availDipH <= 0) return;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double sx = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        double sy = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+        int availPxW = Math.Max(1, (int)Math.Floor(availDipW * sx + 1e-6));
+        int availPxH = Math.Max(1, (int)Math.Floor(availDipH * sy + 1e-6));
+        int snapPxW = availPxW >= 16 ? (availPxW & ~15) : availPxW;
+        int snapPxH = availPxH >= 2 ? (availPxH & ~1) : availPxH;
+        int padLeftPx = (availPxW - snapPxW) / 2;
+        int padTopPx = (availPxH - snapPxH) / 2;
+        ConsoleView.Margin = new Thickness(padLeftPx / sx, padTopPx / sy, 0, 0);
+        ConsoleView.Width = snapPxW / sx;
+        ConsoleView.Height = snapPxH / sy;
+    }
+
+    private bool TryResizeWindowForConsolePixels(int targetPxW, int targetPxH)
+    {
+        if (ConsoleFrameViewport is null || WindowState != WindowState.Normal || fullScreen || targetPxW % 16 != 0 || targetPxH % 2 != 0)
+            return false;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        double sx = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        double sy = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+        double curViewportW = ConsoleFrameViewport.ActualWidth;
+        double curViewportH = ConsoleFrameViewport.ActualHeight;
+        if (curViewportW <= 0 || curViewportH <= 0) return false;
+        int curSnapW = ((int)Math.Floor(curViewportW * sx + 1e-6)) & ~15;
+        int curSnapH = ((int)Math.Floor(curViewportH * sy + 1e-6)) & ~1;
+        if (curSnapW == targetPxW && curSnapH == targetPxH) return false;
+
+        double targetDipW = targetPxW / sx;
+        double targetDipH = targetPxH / sy;
+        double newWinW = Width + (targetDipW - curViewportW);
+        double newWinH = Height + (targetDipH - curViewportH);
+        var work = SystemParameters.WorkArea;
+        if (newWinW < MinWidth || newWinH < MinHeight || newWinW > work.Width - 16 || newWinH > work.Height - 16)
+            return false;
+        Width = newWinW;
+        Height = newWinH;
+        if (Left + Width > work.Right) Left = Math.Max(work.Left, work.Right - Width);
+        if (Top + Height > work.Bottom) Top = Math.Max(work.Top, work.Bottom - Height);
+        UpdateLayout();
+        UpdateConsoleViewportBounds();
+        return true;
+    }
+
+    internal async Task SyncGuestDisplayStateAsync(bool force = false)
+    {
+        if (selfTest || useFixtureConsole || syncingDisplayModes || !HasVm || !HasEngine || currentState != "running")
+            return;
+        string vmDir = VmDirectory;
+        if (!Services.NativeOpenCoreService.IsGoldenGateProfile(vmDir)) return;
+        if (!force && (DateTime.UtcNow - lastDisplaySyncUtc) < TimeSpan.FromSeconds(6)) return;
+        syncingDisplayModes = true;
+        try {
+            lastDisplaySyncUtc = DateTime.UtcNow;
+            string json = await Services.NativeVmControlService.QueryDisplayStateAsync(vmDir, statusCancellation.Token);
+            if (!string.Equals(vmDir, VmDirectory, StringComparison.OrdinalIgnoreCase) || closing) return;
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("current", out var cur) || cur.ValueKind != JsonValueKind.Object) return;
+            int curPxW = cur.GetProperty("pixel_width").GetInt32();
+            int curPxH = cur.GetProperty("pixel_height").GetInt32();
+            string curRes = $"{curPxW}x{curPxH}";
+
+            var discovered = new List<string>();
+            if (root.TryGetProperty("modes", out var modes) && modes.ValueKind == JsonValueKind.Array) {
+                foreach (var m in modes.EnumerateArray()) {
+                    if (m.TryGetProperty("pixel_width", out var pw) && m.TryGetProperty("pixel_height", out var ph)) {
+                        string item = $"{pw.GetInt32()}x{ph.GetInt32()}";
+                        if (!discovered.Contains(item, StringComparer.Ordinal)) discovered.Add(item);
+                    }
+                }
+            }
+            if (!discovered.Contains(curRes, StringComparer.Ordinal)) discovered.Insert(0, curRes);
+
+            syncingResolution = true;
+            try {
+                foreach (var combo in new[] { Resolution, ConsoleResolution }) {
+                    if (combo is null || combo.IsDropDownOpen) continue;
+                    var existing = combo.Items.Cast<ComboBoxItem>().Select(x => x.Content?.ToString() ?? "").ToHashSet(StringComparer.Ordinal);
+                    foreach (string modeRes in discovered) {
+                        if (!existing.Contains(modeRes)) combo.Items.Add(new ComboBoxItem { Content = modeRes });
+                    }
+                }
+            } finally { syncingResolution = false; }
+
+            if (!hardwareDirty && !IsUiBusy &&
+                !(Resolution?.IsDropDownOpen == true) && !(ConsoleResolution?.IsDropDownOpen == true)) {
+                SelectResolutionItems(curRes);
+                if (committedHardware is not null) committedHardware = committedHardware with { Resolution = curRes };
+                if (OverviewMediaSummary is not null && latest.ValueKind == JsonValueKind.Object &&
+                    latest.TryGetProperty("audio", out var av)) {
+                    bool audioOn = av.GetString() == "dsound";
+                    bool micOn = latest.TryGetProperty("microphone", out var mv) && mv.GetBoolean();
+                    string audioLabel = audioOn ? (micOn ? UiText.T("スピーカー・マイク有効") : UiText.T("スピーカー有効")) : UiText.T("オーディオ無効");
+                    string isoPath = latest.TryGetProperty("iso", out var iv) ? iv.GetString() ?? "" : "";
+                    string isoPart = !string.IsNullOrWhiteSpace(isoPath) ? $"  ·  {Path.GetFileName(isoPath)}" : "";
+                    OverviewMediaSummary.Text = $"{curRes}  ·  {audioLabel}{isoPart}";
+                }
+            }
+        } catch {
+            // Non-fatal background display sync; VM may still be booting WindowServer.
+        } finally {
+            syncingDisplayModes = false;
+        }
+    }
+
     private async void ApplyResolution(object sender, RoutedEventArgs e) => await ApplyResolutionCore();
 
     private async Task<bool> ApplyResolutionCore()
@@ -568,11 +692,31 @@ public partial class MainWindow : Window
         if (!RequireAction("ApplyResolution") || !loadedHardware || committedHardware is null) return false;
         string resolution = Selected(Resolution);
         if (!ManagerValidation.Resolution(resolution)) return InvalidField(Resolution, UiText.T("対応する解像度を選び直してください。"));
+        if (!selfTest && !useFixtureConsole && ConsoleView.Attached &&
+            Services.NativeOpenCoreService.IsGoldenGateProfile(VmDirectory) &&
+            Services.NativeVmControlService.IsValidResolution(resolution, out int reqW, out int reqH) &&
+            TryResizeWindowForConsolePixels(reqW, reqH)) {
+            await Task.Delay(350);
+        }
         if (!await Operate("ApplyResolution", ["-Resolution", resolution])) return false;
-        committedHardware = committedHardware with { Resolution = resolution };
+        string savedResolution = resolution;
+        if (!selfTest && !string.IsNullOrWhiteSpace(lastOperateResult)) {
+            try {
+                using var doc = JsonDocument.Parse(lastOperateResult);
+                if (doc.RootElement.TryGetProperty("display_applied", out var applied) &&
+                    applied.ValueKind == JsonValueKind.String &&
+                    ManagerValidation.Resolution(applied.GetString() ?? "")) {
+                    savedResolution = applied.GetString()!;
+                    if (!string.Equals(savedResolution, resolution, StringComparison.Ordinal))
+                        SelectResolutionItems(savedResolution);
+                }
+            } catch { }
+        }
+        committedHardware = committedHardware with { Resolution = savedResolution };
         hardwareDirty = CaptureHardwareDraft() != committedHardware;
         ShowSettingsSaved(UiText.T("解像度を適用・保存しました。次回の VM 起動後も保持します。"));
         UpdatePowerControls();
+        _ = SyncGuestDisplayStateAsync(force: true);
         return true;
     }
 

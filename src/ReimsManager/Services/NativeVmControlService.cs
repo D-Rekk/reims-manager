@@ -20,8 +20,18 @@ internal static partial class NativeVmControlService
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9.:-]*$", RegexOptions.CultureInvariant)]
     private static partial Regex GuestHostRegex();
 
-    [GeneratedRegex(@"^(1280x720|1920x1080|2560x1440|3840x2160)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\d{3,4}x\d{3,4}$", RegexOptions.CultureInvariant)]
     private static partial Regex ResolutionRegex();
+
+    internal static bool IsValidResolution(string? resolution, out int width, out int height)
+    {
+        width = 0; height = 0;
+        if (string.IsNullOrWhiteSpace(resolution) || !ResolutionRegex().IsMatch(resolution)) return false;
+        int x = resolution.IndexOf('x');
+        return int.TryParse(resolution.AsSpan(0, x), out width) &&
+               int.TryParse(resolution.AsSpan(x + 1), out height) &&
+               width is >= 640 and <= 7680 && height is >= 480 and <= 4320;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MemoryStatusEx
@@ -93,7 +103,7 @@ internal static partial class NativeVmControlService
 
     internal static Task<string> SetResolutionAsync(string vmDirectory, string resolution, CancellationToken cancellation = default)
     {
-        if (!ResolutionRegex().IsMatch(resolution))
+        if (!IsValidResolution(resolution, out _, out _))
             throw new InvalidDataException($"Invalid resolution: {resolution}");
         return Task.Run(() => AtomicFileStore.WithNamedMutex(
             $"Local\\ReimsManager.VmMutation.{AtomicFileStore.VmMutexIdentity(vmDirectory)}",
@@ -108,9 +118,17 @@ internal static partial class NativeVmControlService
             }), cancellation);
     }
 
+    internal static async Task<string> QueryDisplayStateAsync(string vmDirectory, CancellationToken cancellation = default)
+    {
+        string jsPath = NativeStatusService.ResolveScriptAssetPath("guest-display.js");
+        string js = File.ReadAllText(jsPath, Encoding.UTF8);
+        string command = $"/usr/bin/osascript -l JavaScript - --list <<'REIMS_DISPLAY'\n{js}\nREIMS_DISPLAY";
+        return await InvokeGuestControlAsync(vmDirectory, "", command, null, cancellation).ConfigureAwait(false);
+    }
+
     internal static async Task<string> ApplyResolutionAsync(string vmDirectory, string resolution, CancellationToken cancellation = default)
     {
-        if (!ResolutionRegex().IsMatch(resolution))
+        if (!IsValidResolution(resolution, out _, out _))
             throw new InvalidDataException($"Invalid resolution: {resolution}");
         string jsPath = NativeStatusService.ResolveScriptAssetPath("guest-display.js");
         string js = File.ReadAllText(jsPath, Encoding.UTF8);
@@ -118,12 +136,14 @@ internal static partial class NativeVmControlService
 
         string command = $"/usr/bin/osascript -l JavaScript - {resolution} <<'REIMS_DISPLAY'\n{js}\nREIMS_DISPLAY";
         string result = await InvokeGuestControlAsync(vmDirectory, "", command, null, cancellation).ConfigureAwait(false);
+        string? actualApplied;
         using (var doc = JsonDocument.Parse(result)) {
             if (doc.RootElement.ValueKind != JsonValueKind.Object ||
                 !doc.RootElement.TryGetProperty("display_applied", out var applied) ||
                 applied.ValueKind != JsonValueKind.String ||
-                applied.GetString() != resolution)
+                !IsValidResolution(applied.GetString(), out _, out _))
                 throw new InvalidOperationException("macOS の解像度変更を確認できませんでした。起動時の設定は変更していません。");
+            actualApplied = applied.GetString();
         }
 
         try {
@@ -133,7 +153,7 @@ internal static partial class NativeVmControlService
                 "Another VM operation is in progress. Wait for it to finish, then retry.",
                 () => {
                     var config = ReadVmConfig(vmDirectory);
-                    config["resolution"] = resolution;
+                    config["resolution"] = actualApplied ?? resolution;
                     AtomicFileStore.WriteJsonAtomic(Path.Combine(vmDirectory, "state", "config.json"), config, vmDirectory, vmDirectory);
                 });
         } catch (Exception ex) {
@@ -160,7 +180,7 @@ internal static partial class NativeVmControlService
     {
         if (cpus is < 1 or > 64) throw new InvalidDataException("Invalid CPU count.");
         if (memoryMiB is < 4096 or > 131072 || memoryMiB % 4 != 0) throw new InvalidDataException("メモリは 4 MiB 単位で指定してください。");
-        if (!ResolutionRegex().IsMatch(resolution)) throw new InvalidDataException("Invalid resolution.");
+        if (!IsValidResolution(resolution, out _, out _)) throw new InvalidDataException("Invalid resolution.");
         if (audio is not ("none" or "dsound")) throw new InvalidDataException("Invalid audio backend.");
         if (usbBackend is not ("winusb" or "usbdk")) throw new InvalidDataException("Invalid USB backend.");
         if (withInstaller) throw new InvalidOperationException("インストーラーを接続する場合は ISO を選択してください。");
@@ -722,7 +742,7 @@ internal static partial class NativeVmControlService
             "for _py in /usr/local/lib/hao/python/bin/python3 /private/var/db/reims-arm64-tools/python/bin/python3 " +
             "/Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/local/bin/python3 /opt/homebrew/bin/python3 /usr/bin/python3; do " +
             "if [ -x \"$_py\" ] && \"$_py\" --version >/dev/null 2>&1; then " +
-            $"exec \"$_py\" -c 'import base64,sys;exec(compile(base64.b64decode(\"{scriptB64}\"),\"reims-guest-tools\",\"exec\"))' {cliFlags}; " +
+            $"exec \"$_py\" -c 'import base64,os,sys;_b=\"{scriptB64}\";os.environ[\"REIMS_AGENT_B64\"]=_b;exec(compile(base64.b64decode(_b),\"reims-guest-tools\",\"exec\"),{{\"__name__\":\"__main__\"}})' {cliFlags}; " +
             "fi; done; echo 'No working Python 3 interpreter found in guest.' >&2; exit 1";
         return await InvokeGuestControlAsync(vmDirectory, "", command, stdinPayload, cancellation).ConfigureAwait(false);
     }

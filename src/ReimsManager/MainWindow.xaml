@@ -745,8 +745,8 @@
                     </Grid.RowDefinitions>
 
                     <Border x:Name="ConsoleFrame" Grid.Row="0" Background="#101216" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8">
-                      <Grid>
-                        <local:VmConsoleHost x:Name="ConsoleView" Visibility="Hidden"/>
+                      <Grid x:Name="ConsoleFrameViewport" SizeChanged="ConsoleFrameViewportSizeChanged">
+                        <local:VmConsoleHost x:Name="ConsoleView" Visibility="Hidden" HorizontalAlignment="Left" VerticalAlignment="Top"/>
                         <StackPanel x:Name="ConsolePlaceholder" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="24">
                           <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="38" HorizontalAlignment="Center" Margin="0,0,0,12" Foreground="#9CA6B4"/>
                           <TextBlock x:Name="ConsoleHeading" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" Foreground="#F0F3F7" Margin="0,0,0,6"/>

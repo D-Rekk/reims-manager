@@ -428,9 +428,12 @@ public partial class MainWindow
         }
         if (latest.TryGetProperty("runtime", out var runtime) && runtime.ValueKind == JsonValueKind.Object) {
             try {
+                UpdateConsoleViewportBounds();
                 ConsoleView.Visibility = Visibility.Visible;
                 if (ConsoleView.Attach(runtime.GetProperty("pid").GetInt32(), runtime.GetProperty("start_ticks").GetInt64(), runtime.GetProperty("executable").GetString()!)) {
-                    ConsolePlaceholder.Visibility = Visibility.Collapsed; return;
+                    ConsolePlaceholder.Visibility = Visibility.Collapsed;
+                    _ = SyncGuestDisplayStateAsync();
+                    return;
                 }
             } catch (Exception error) { AppendLog(error.Message + "\n"); }
         }

@@ -79,6 +79,12 @@ internal static class ManagerValidation
         value >= min && value <= max && value % multiple == 0;
 
     internal static bool SnapshotName(string text) => Regex.IsMatch(text, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\z", RegexOptions.CultureInvariant);
-    internal static bool Resolution(string value) => value is "1280x720" or "1920x1080" or "2560x1440" or "3840x2160";
+    internal static bool Resolution(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        int x = value.IndexOf('x');
+        if (x <= 0 || x != value.LastIndexOf('x')) return false;
+        return Integer(value[..x], 640, 7680, 1, out _) && Integer(value[(x + 1)..], 480, 4320, 1, out _);
+    }
     internal static bool Host(string value) => value.Length == 0 || Regex.IsMatch(value, @"\A[A-Za-z0-9][A-Za-z0-9.:-]*\z", RegexOptions.CultureInvariant);
 }
