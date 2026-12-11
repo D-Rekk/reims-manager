@@ -177,13 +177,17 @@ class OpenCorePatches(unittest.TestCase):
                 ('Graft.kext', True),
                 ('ReimsGraphics.kext', True),
                 ('RgfxGate.kext', True),
+                ('RgfxPointerFix.kext', True),
                 ('ReimsMetalCompat.kext', False),
             ])
+            self.assertTrue((kexts_dir/'RgfxPointerFix.kext'/'Contents'/'MacOS'/'RgfxPointerFix').is_file())
+            self.assertTrue((kexts_dir/'RgfxPointerFix.kext'/'Contents'/'Info.plist').is_file())
             reverted = plistlib.loads(reverted_p.read_bytes())
             by_name = {e['BundlePath']: e['Enabled'] for e in reverted['Kernel']['Add']}
             self.assertFalse(by_name['Graft.kext'])
             self.assertFalse(by_name['ReimsGraphics.kext'])
             self.assertFalse(by_name['RgfxGate.kext'])
+            self.assertFalse(by_name['RgfxPointerFix.kext'])
             self.assertTrue(by_name['Lilu.kext'])
             hfs_en = [p for p in enabled['Kernel']['Patch'] if 'getattrlist ENOTTY' in p.get('Comment', '')]
             self.assertEqual(len(hfs_en), 1)
@@ -240,13 +244,65 @@ class OpenCorePatches(unittest.TestCase):
             enabled = plistlib.loads(enabled_p.read_bytes())
             self.assertEqual([e['BundlePath'] for e in enabled['Kernel']['Add']], [
                 'Lilu.kext', 'RestrictEvents.kext', 'CryptexFixup.kext', 'IntelCommpage.kext',
-                'HaoExec.kext', 'Graft.kext', 'ReimsGraphics.kext', 'RgfxGate.kext',
+                'HaoExec.kext', 'Graft.kext', 'ReimsGraphics.kext', 'RgfxGate.kext', 'RgfxPointerFix.kext',
             ])
             drv_paths = [d['Path'] for d in enabled['UEFI']['Drivers'] if d.get('Enabled')]
             self.assertIn('apfs.efi', drv_paths)
             self.assertEqual(len(enabled['Kernel']['Patch']), 3)
             self.assertEqual(enabled['Kernel']['Patch'][0]['Find'], b'\x48\xc7\x05')
             self.assertIn('getattrlist ENOTTY', enabled['Kernel']['Patch'][2]['Comment'])
+
+    def test_rgfx_pointer_fix_bundle_and_only_if_changed_cli(self):
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            kexts_dir = root/'Kexts'
+            kexts_dir.mkdir()
+            plist = root/'config.plist'
+            out_plist = root/'out.plist'
+            plist.write_bytes(plistlib.dumps({'Kernel': {'Add': [{'BundlePath': 'RgfxGate.kext', 'Enabled': True}]}}))
+            previous = sys.argv
+            try:
+                sys.argv = [
+                    'rgfx_pointer_fix.py',
+                    '--kexts-dir', str(kexts_dir),
+                    '--config', str(plist),
+                    '--out-config', str(out_plist),
+                    '--only-if-changed',
+                ]
+                runpy.run_path(str(SCRIPTS/'rgfx_pointer_fix.py'), run_name='__main__')
+            finally:
+                sys.argv = previous
+
+            self.assertTrue(out_plist.is_file())
+            macho = (kexts_dir/'RgfxPointerFix.kext'/'Contents'/'MacOS'/'RgfxPointerFix').read_bytes()
+            magic, cputype, _, filetype = struct.unpack_from('<IIII', macho, 0)
+            self.assertEqual(magic, 0xFEEDFACF)
+            self.assertEqual(cputype, 0x01000007)
+            self.assertEqual(filetype, 11)
+            self.assertIn(b'_kmod_info\x00', macho)
+
+            info = plistlib.loads((kexts_dir/'RgfxPointerFix.kext'/'Contents'/'Info.plist').read_bytes())
+            self.assertTrue(info['AppleKernelExternalComponent'])
+            pers = info['IOKitPersonalities']
+            self.assertEqual(pers['RgfxPointerMouse']['IOPropertyMatch'], {'VendorID': 0x1234, 'ProductID': 0x5247})
+            self.assertEqual(pers['RgfxPointerScroller']['IOPropertyMatch'], {'VendorID': 0x1234, 'ProductID': 0x5248})
+
+            # Second run against already-updated plist with --only-if-changed must not emit duplicate file
+            out2 = root/'out2.plist'
+            previous = sys.argv
+            try:
+                sys.argv = [
+                    'rgfx_pointer_fix.py',
+                    '--kexts-dir', str(kexts_dir),
+                    '--config', str(out_plist),
+                    '--out-config', str(out2),
+                    '--only-if-changed',
+                ]
+                runpy.run_path(str(SCRIPTS/'rgfx_pointer_fix.py'), run_name='__main__')
+            finally:
+                sys.argv = previous
+            self.assertFalse(out2.exists())
 
 
 if __name__ == '__main__':

@@ -913,6 +913,26 @@ internal static partial class NativeOpenCoreService
             outputMsg = goldenGateProfile == "Enable"
                 ? $"Golden Gate (Experimental) プロファイルを適用しました（Darwin 25 用 GPU ブリッジ無効化）。変更前の設定: {backup}"
                 : $"Golden Gate (Experimental) プロファイルを解除し標準プロファイルへ戻しました。変更前の設定: {backup}";
+        } else if (IsGoldenGateProfile(vmDirectory)) {
+            string ocKextsDir = Path.Combine(efiRoot, "EFI", "OC", "Kexts");
+            string pointerFixPy = NativeStatusService.ResolveScriptAssetPath("opencore/rgfx_pointer_fix.py");
+            if (File.Exists(pointerFixPy)) {
+                string backupsDir = Path.Combine(vmDirectory, "backups", "opencore");
+                Directory.CreateDirectory(backupsDir);
+                string candidate = Path.Combine(backupsDir, $"rgfx-pointer-fix-{Guid.NewGuid():N}.plist.candidate");
+                try {
+                    await NativeToolRunner.RunCheckedAsync(
+                        python, ["-X", "utf8", pointerFixPy, "--kexts-dir", ocKextsDir, "--config", plist, "--out-config", candidate, "--only-if-changed"],
+                        cancellation: cancellation).ConfigureAwait(false);
+                    if (File.Exists(candidate)) {
+                        await NativeToolRunner.RunCheckedAsync(ocvalidate, [candidate], cancellation: cancellation).ConfigureAwait(false);
+                        _ = BackupOpenCorePlist(vmDirectory, plist, "rgfx-pointer-fix");
+                        File.Move(candidate, plist, overwrite: true);
+                    }
+                } finally {
+                    if (File.Exists(candidate)) try { File.Delete(candidate); } catch { }
+                }
+            }
         }
 
         if (identityJson is not null) {
@@ -1569,7 +1589,7 @@ internal static partial class NativeOpenCoreService
 
         string? prebuiltDir = TryResolveGoldenGateKextsDir(engineRoot, vmDirectory);
         if (!string.IsNullOrWhiteSpace(prebuiltDir)) {
-            foreach (string bundle in new[] { "Graft.kext", "ReimsGraphics.kext", "RgfxGate.kext" }) {
+            foreach (string bundle in new[] { "Graft.kext", "ReimsGraphics.kext", "RgfxGate.kext", "RgfxPointerFix.kext" }) {
                 string src = Path.Combine(prebuiltDir, bundle);
                 if (!Directory.Exists(src)) continue;
                 string dst = Path.Combine(kextsDest, bundle);
@@ -1679,6 +1699,14 @@ internal static partial class NativeOpenCoreService
             } catch when (!cancellation.IsCancellationRequested) { }
         }
 
+        string pointerFixPy = NativeStatusService.ResolveScriptAssetPath("opencore/rgfx_pointer_fix.py");
+        if (File.Exists(pointerFixPy)) {
+            string python = NativeToolRunner.ResolvePythonExecutable(engineRoot, toolsRoot);
+            await NativeToolRunner.RunCheckedAsync(
+                python, ["-X", "utf8", pointerFixPy, "--kexts-dir", kextsDest],
+                cancellation: cancellation).ConfigureAwait(false);
+        }
+
         return File.Exists(patchesOut) ? patchesOut : null;
     }
 
@@ -1687,7 +1715,7 @@ internal static partial class NativeOpenCoreService
         string srcApfs = Path.Combine(sidecarDir, "Drivers", "apfs.efi");
         if (File.Exists(srcApfs))
             File.Copy(srcApfs, Path.Combine(ocRootDir, "Drivers", "apfs.efi"), overwrite: true);
-        foreach (string bundle in new[] { "HaoExec.kext", "IntelCommpage.kext", "CryptexFixup.kext" }) {
+        foreach (string bundle in new[] { "HaoExec.kext", "IntelCommpage.kext", "CryptexFixup.kext", "RgfxPointerFix.kext" }) {
             string srcKext = Path.Combine(sidecarDir, "Kexts", bundle);
             if (!Directory.Exists(srcKext)) continue;
             string dstKext = Path.Combine(ocRootDir, "Kexts", bundle);

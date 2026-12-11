@@ -39,6 +39,7 @@ GOLDEN_GATE_KEXTS = (
     ('Graft.kext', 'Contents/MacOS/Graft', '20.0.0', '', 'Binds and routes the owned guest kexts'),
     ('ReimsGraphics.kext', 'Contents/MacOS/ReimsGraphics', '20.0.0', '', 'The reims-graphics display, accelerator and device control'),
     ('RgfxGate.kext', 'Contents/MacOS/RgfxGate', '20.0.0', '', 'Installs the reims-graphics Metal bundle and admits it'),
+    ('RgfxPointerFix.kext', 'Contents/MacOS/RgfxPointerFix', '27.0.0', '27.99.99', 'Bind in-kernel IOHIDEventDriver to Reims vGPU Mouse and Scroller'),
 )
 GOLDEN_GATE_ONLY_KEXTS = frozenset((
     'CryptexFixup.kext',
@@ -47,6 +48,7 @@ GOLDEN_GATE_ONLY_KEXTS = frozenset((
     'Graft.kext',
     'ReimsGraphics.kext',
     'RgfxGate.kext',
+    'RgfxPointerFix.kext',
 ))
 
 
@@ -205,6 +207,12 @@ def patch_config(
         add_apple['csr-active-config'] = RELAX_CSR
         cleaned_tokens = [tok for tok in tokens if not tok.startswith('amfi_force_policy=')]
         add_apple['boot-args'] = ' '.join(dict.fromkeys([*cleaned_tokens, *GOLDEN_GATE_ARGS]))
+        if kexts_dir is not None and kexts_dir.is_dir():
+            here = str(pathlib.Path(__file__).resolve().parent)
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import rgfx_pointer_fix
+            rgfx_pointer_fix.ensure_rgfx_pointer_fix_kext(kexts_dir)
         _reconcile_golden_gate_kexts(kernel, kexts_dir)
         _reconcile_golden_gate_drivers(uefi, drivers_dir or (kexts_dir.parent / 'Drivers' if kexts_dir else None))
         _reconcile_golden_gate_patches(kernel, kernel_patches)

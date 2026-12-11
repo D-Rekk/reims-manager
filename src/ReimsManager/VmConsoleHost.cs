@@ -190,6 +190,7 @@ public sealed class VmConsoleHost : HwndHost
             TrySynchronize(allowReveal: false); // Native modal disable/hide/minimize must hide the popup immediately.
             return 0;
         }
+        if (message is 0x020A or 0x020E && ForwardWheelToGuest(message, wparam, lparam)) { handled = true; return 0; }
         if (message is 0x0003 or 0x0005 or 0x0047 or 0x02e0 or 0x000a or 0x0018) QueueSync();
         return 0;
     }
@@ -224,7 +225,22 @@ public sealed class VmConsoleHost : HwndHost
             return 0;
         }
         if (message == 0x0021 && FocusGuest()) { handled = true; return 1; } // explicit WM_MOUSEACTIVATE
+        if (message is 0x020A or 0x020E && ForwardWheelToGuest(message, wparam, lparam)) { handled = true; return 0; }
         return base.WndProc(window, message, wparam, lparam, ref handled);
+    }
+
+    private bool ForwardWheelToGuest(int message, nint wparam, nint lparam)
+    {
+        if (!Attached || guest == 0 || !IsVisible || !IsEnabled || !IsWindowVisible(guest) || !IsWindowEnabled(guest))
+            return false;
+        if (!GetWindowRect(guest, out var rect))
+            return false;
+        long raw = unchecked((long)lparam);
+        int sx = unchecked((short)(raw & 0xFFFF));
+        int sy = unchecked((short)((raw >> 16) & 0xFFFF));
+        if (sx < rect.Left || sx >= rect.Right || sy < rect.Top || sy >= rect.Bottom)
+            return false;
+        return PostMessage(guest, (uint)message, wparam, lparam);
     }
 
     protected override HandleRef BuildWindowCore(HandleRef parent)
@@ -389,5 +405,6 @@ public sealed class VmConsoleHost : HwndHost
     [DllImport("user32.dll")] private static extern nint BeginPaint(nint window, out PaintStruct paint);
     [DllImport("user32.dll")] private static extern bool EndPaint(nint window, ref PaintStruct paint);
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint window);
+    [DllImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)] private static extern bool PostMessage(nint window, uint message, nint wparam, nint lparam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern nint CreateWindowEx(int extended, string cls, string name, int style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint param);
 }
